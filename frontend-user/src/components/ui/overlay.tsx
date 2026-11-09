@@ -5,12 +5,30 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "@/lib/cn";
 
+/** One shared lock: overlapping or re-rendering dialogs must never leave the page unscrollable. */
+let scrollLocks = 0;
+function lockScroll() {
+  if (scrollLocks++ === 0) document.body.style.overflow = "hidden";
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    if (--scrollLocks <= 0) {
+      scrollLocks = 0;
+      document.body.style.overflow = "";
+    }
+  };
+}
+
 function useOverlayBehaviour(open: boolean, onClose: () => void, panel: React.RefObject<HTMLDivElement | null>) {
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  });
   useEffect(() => {
     if (!open) return;
     const previouslyFocused = document.activeElement as HTMLElement | null;
-    const { overflow } = document.body.style;
-    document.body.style.overflow = "hidden";
+    const unlock = lockScroll();
     const focusables = () =>
       panel.current?.querySelectorAll<HTMLElement>(
         'a[href],button:not([disabled]),textarea:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])',
@@ -18,7 +36,7 @@ function useOverlayBehaviour(open: boolean, onClose: () => void, panel: React.Re
     (focusables()?.[0] ?? panel.current)?.focus();
 
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") closeRef.current();
       if (e.key !== "Tab") return;
       const items = focusables();
       if (!items || items.length === 0) return;
@@ -35,10 +53,10 @@ function useOverlayBehaviour(open: boolean, onClose: () => void, panel: React.Re
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = overflow;
+      unlock();
       previouslyFocused?.focus();
     };
-  }, [open, onClose, panel]);
+  }, [open, panel]);
 }
 
 interface OverlayProps {
