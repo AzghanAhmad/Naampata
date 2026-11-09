@@ -1,0 +1,3 @@
+# AP 8.1 / AP 9.1: the admin panel is never indexed.
+User-agent: *
+Disallow: /

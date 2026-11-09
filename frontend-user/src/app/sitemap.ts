@@ -1,0 +1,17 @@
+import type { MetadataRoute } from "next";
+import { env } from "@/config/env";
+import { listingService } from "@/services/listing.service";
+import { LEGAL_PAGES } from "@/constants/legal";
+
+/**
+ * TODO(spec): PRD-02 calls for /sitemap.xml as an index of listing and browse sitemaps. At scale this
+ * becomes generateSitemaps() chunks fed by the API; a single file is enough while the API is mocked.
+ */
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const statics = ["/", "/business", "/about", "/contact", "/how-it-works", ...LEGAL_PAGES.filter((p) => p.published).map((p) => `/${p.slug}`)];
+  const listings = await listingService.allPublicPaths();
+  return [
+    ...statics.map((path) => ({ url: `${env.siteUrl}${path}` })),
+    ...listings.map((l) => ({ url: `${env.siteUrl}${l.path}`, lastModified: l.updatedAt })),
+  ];
+}

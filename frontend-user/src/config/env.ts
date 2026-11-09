@@ -1,0 +1,13 @@
+/** Public, non-secret configuration only. Provider secrets live on the backend (Technical Stack 6.8). */
+export const env = {
+  apiUrl: process.env.NEXT_PUBLIC_API_URL ?? "",
+  siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "",
+  /** "mock" serves data from services/mock until the NestJS API exists. */
+  dataSource: (process.env.NEXT_PUBLIC_DATA_SOURCE ?? "mock") as "mock" | "api",
+  /** PRD-03/Risk Register: set to show a site-wide maintenance or incident line (no redeploy of copy needed beyond env). */
+  statusMessage: process.env.NEXT_PUBLIC_STATUS_MESSAGE ?? "",
+  searchProvider: (process.env.NEXT_PUBLIC_SEARCH_PROVIDER ?? "naampata") as "naampata" | "google",
+} as const;
+
+export const useMocks = env.dataSource === "mock" || !env.apiUrl;

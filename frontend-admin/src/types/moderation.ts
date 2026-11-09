@@ -1,0 +1,216 @@
+export type Feature = "offer" | "event" | "auction" | "request" | "opportunity" | "review" | "chat" | "listing";
+
+export type Threshold = "A" | "B";
+
+/** Every action an admin may take on a queue card (AP 4.4). */
+export type ModerationAction =
+  | "clear"
+  | "remove"
+  | "restore"
+  | "record_violation"
+  | "remove_reply"
+  | "escalate_csam"
+  | "uphold"
+  | "overturn"
+  | "confirm_ban"
+  | "reject_ban"
+  | "release"
+  | "refuse"
+  | "dead_link_remove"
+  | "leave_hidden"
+  | "csam_confirm"
+  | "csam_clear";
+
+export type QueueName = "review" | "appeals" | "held" | "bans" | "csam" | "dead_links" | "rule_hidden";
+
+export interface LabeledValue {
+  label: string;
+  value: string;
+}
+
+export interface ReportEntry {
+  id: string;
+  reason: string;
+  weight: number;
+  reporterTrust: number;
+  reportedAt: string;
+  fromPhoto?: boolean;
+}
+
+export interface CopyrightComplaint {
+  name: string;
+  email: string;
+  link: string;
+  whatCopiedAndWhy: string;
+}
+
+export type ContentVisibility = "visible" | "emergency_hidden" | "rule_hidden";
+
+/** OF/EV/BO 11.4 card extras: one block shared by Offers, Events, Opportunities and Requests. */
+export interface QueueCardMeta {
+  business?: { name: string; href: string };
+  thumbnailAlt?: string;
+  reach?: string;
+  daysLeft?: number;
+  /** Safety Gate result (OF 11.4). */
+  safetyGate?: string;
+  /** BO 11.4: when the poster ticked the legal confirmation. */
+  legalConfirmedAt?: string;
+}
+
+/** CH 11.1: the reported chat as the card shows it. */
+export interface ChatCardContext {
+  /** Last CHAT_REPORT_CONTEXT messages, oldest first. */
+  messages: { from: string; text: string; at: string }[];
+  parties: { name: string; accountAgeDays: number; trustScore: number; plan: string; priorReports: number }[];
+  reporterReportCount: number;
+}
+
+/** RV 11.1: every version, photos, reporter history and fired fraud signals. */
+export interface ReviewCardContext {
+  versions: { version: number; rating: number; text: string; at: string; reported?: boolean }[];
+  photos: string[];
+  listingOrItem: string;
+  reporterReportCount: number;
+  fraudSignals: string[];
+}
+
+export interface ReviewQueueItem {
+  id: string;
+  feature: Feature;
+  title: string;
+  threshold: Threshold;
+  countryCode: string;
+  city: string;
+  accountId: string;
+  accountName: string;
+  accountAgeDays: number;
+  trustScore: number;
+  priorViolations: number;
+  reports: ReportEntry[];
+  enteredAt: string;
+  visibility: ContentVisibility;
+  paidDaysPausedSince?: string;
+  /** Present when a report came from a photo; shown first on the card. */
+  reportedPhoto?: { alt: string; tone: string };
+  fields: LabeledValue[];
+  card?: QueueCardMeta;
+  chatContext?: ChatCardContext;
+  reviewContext?: ReviewCardContext;
+  /** RQ 11.2: reported Request the poster already closed or deleted (Rule 3.9.2). */
+  lowPriority?: boolean;
+  copyright?: CopyrightComplaint;
+  targetHref: string;
+}
+
+export interface AppealItem {
+  id: string;
+  feature: Feature;
+  title: string;
+  snapshot: LabeledValue[];
+  appealText: string;
+  filedAt: string;
+  accountId: string;
+  accountName: string;
+  originalAction: ModerationAction;
+  originalReason: string;
+  originalAdminId: string;
+  originalAdminName: string;
+  decidedAt: string;
+  /** Rulebook 3.10.3: one moderator only, and they made the original decision. */
+  soloOperatorCase: boolean;
+  purchaseBlock?: { reversals: { date: string; store: "Apple" | "Google"; product: string }[] };
+  targetHref: string;
+}
+
+export type HeldKind = "outage" | "held" | "profile_change" | "held_deletion";
+
+export interface HeldItem {
+  id: string;
+  kind: HeldKind;
+  feature: Feature;
+  title: string;
+  holdReason: string;
+  heldSince: string;
+  accountId: string;
+  accountName: string;
+  daysOnItem: number;
+  targetHref: string;
+}
+
+export interface BanConfirmation {
+  id: string;
+  accountId: string;
+  accountName: string;
+  itemTitle: string;
+  matchReason: string;
+  suspendedAt: string;
+  deadlineAt: string;
+  /** Rulebook 3.11.5: unconfirmed at 72 hours, the suspension lifted by itself; the content stays blocked. */
+  autoLiftedAt?: string;
+  targetHref: string;
+}
+
+export interface CsamFlag {
+  id: string;
+  flaggedAt: string;
+  provider: string;
+  matchScore: number;
+  accountId: string;
+}
+
+export interface DeadLinkItem {
+  id: string;
+  feature: Feature;
+  itemTitle: string;
+  url: string;
+  brokenSince: string;
+  unsafe: boolean;
+  accountId: string;
+  targetHref: string;
+}
+
+export interface RuleHiddenItem {
+  id: string;
+  feature: Feature;
+  itemTitle: string;
+  matchedEntry: string;
+  listName: string;
+  hiddenAt: string;
+  accountId: string;
+  targetHref: string;
+}
+
+export interface WatchEntry {
+  id: string;
+  pattern: string;
+  source: string;
+  detectedAt: string;
+  targetLabel: string;
+  targetHref: string;
+}
+
+export interface ReviewFilters {
+  feature?: Feature;
+  threshold?: Threshold;
+  country?: string;
+}
+
+export interface DecisionInput {
+  queue: QueueName;
+  itemId: string;
+  action: ModerationAction;
+  reason: string;
+  note?: string;
+}
+
+export interface QueueCounts {
+  review: number;
+  appeals: number;
+  held: number;
+  bans: number;
+  csam: number;
+  deadLinks: number;
+  ruleHidden: number;
+  watch: number;
+}

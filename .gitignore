@@ -1,0 +1,21 @@
+# dependencies and build output
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+
+# env files (only the examples are tracked)
+.env
+.env.*
+!.env.example
+
+# editor / OS / tooling
+.claude/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+npm-debug.log*
+
+# client documents must never be committed
+*.docx

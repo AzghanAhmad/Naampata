@@ -1,0 +1,26 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { SESSION_COOKIE } from "@/lib/session-cookie";
+
+/**
+ * Coarse route guard: no session cookie, no panel. Permission checks happen per page in <RequirePermission>,
+ * and the API enforces every key again server-side.
+ */
+export function middleware(req: NextRequest) {
+  const hasSession = Boolean(req.cookies.get(SESSION_COOKIE)?.value);
+  const { pathname, search } = req.nextUrl;
+  const isLogin = pathname === "/login" || pathname.startsWith("/invite/");
+
+  if (!hasSession && !isLogin) {
+    const url = req.nextUrl.clone();
+    url.pathname = "/login";
+    url.search = pathname === "/" ? "" : `?next=${encodeURIComponent(pathname + search)}`;
+    return NextResponse.redirect(url);
+  }
+  const res = NextResponse.next();
+  res.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return res;
+}
+
+export const config = {
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|robots.txt).*)"],
+};

@@ -1,0 +1,107 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Check, Crosshair, MapPin, Search } from "lucide-react";
+import { Button, Field, Input, Modal, Select, Skeleton } from "@/components/ui";
+import { geoService } from "@/services/geo.service";
+import { usePlaceStore } from "@/stores/place.store";
+import { requestLocation, useLocationStore } from "@/stores/location.store";
+import { LocationDialogs } from "./location-dialogs";
+import { placeAliases } from "@/services/mock/geo.data";
+import { cn } from "@/lib/cn";
+import type { SearchPlace } from "@/types/search";
+
+/** Country first, then one list of that country's regions and cities; exactly one place (Search S). */
+export function PlaceSelector({ className, compact }: { className?: string; compact?: boolean }) {
+  const { place, setPlace } = usePlaceStore();
+  const open = useLocationStore((s) => s.selectorOpen);
+  const setOpen = (v: boolean) => useLocationStore.getState().set({ selectorOpen: v });
+  const countries = useQuery({ queryKey: ["geo", "countries"], queryFn: geoService.countries });
+  const countryName = countries.data?.find((c) => c.code === place.countryCode)?.name ?? place.countryCode;
+  const label = place.placeName ?? (!place.countryCode ? "Anywhere" : compact ? place.countryCode : `All of ${countryName}`);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className={cn(
+          "inline-flex h-10 min-w-0 items-center gap-2 rounded-xl border border-line bg-surface px-3 text-sm text-ink transition-colors hover:border-slate-300",
+          className,
+        )}
+        aria-label={`Change place, currently ${label}`}
+      >
+        <MapPin className="h-4 w-4 shrink-0 text-brand-500" aria-hidden />
+        <span className="truncate">{label}</span>
+      </button>
+      <LocationDialogs />
+      {open && <PlaceDialog initial={place} onClose={() => setOpen(false)} onSelect={(p) => { setPlace(p); setOpen(false); }} />}
+    </>
+  );
+}
+
+function PlaceDialog({ initial, onClose, onSelect }: { initial: SearchPlace; onClose: () => void; onSelect: (p: SearchPlace) => void }) {
+  const [countryCode, setCountryCode] = useState(initial.countryCode);
+  const [filter, setFilter] = useState("");
+  const countries = useQuery({ queryKey: ["geo", "countries"], queryFn: geoService.countries });
+  const places = useQuery({ queryKey: ["geo", "places", countryCode], queryFn: () => geoService.places(countryCode), enabled: !!countryCode });
+
+  const options = useMemo(() => {
+    const q = filter.trim().toLowerCase();
+    const rows = [
+      ...(places.data?.cities ?? []).map((c) => ({ id: c.id, name: c.name, sub: c.region, kind: "CITY" as const })),
+      ...(places.data?.regions ?? []).map((r) => ({ id: r.id, name: r.name, sub: "Region", kind: "REGION" as const })),
+    ];
+    const alias = placeAliases[q]; // admin place aliases offer the official name (S 4.3.10)
+    return q ? rows.filter((r) => r.name.toLowerCase().includes(q) || r.id === alias) : rows;
+  }, [places.data, filter]);
+
+  return (
+    <Modal open onClose={onClose} title="Choose a place" description="Results are shown for the place you choose. You can change it at any time.">
+      <div className="space-y-4">
+        <Field label="Country" htmlFor="place-country">
+          <Select id="place-country" value={countryCode} onChange={(e) => { setCountryCode(e.target.value); setFilter(""); }}>
+            <option value="">All countries</option>
+            {countries.data?.map((c) => (
+              <option key={c.code} value={c.code}>{c.name}</option>
+            ))}
+          </Select>
+        </Field>
+        <Input placeholder="Find a city or region" disabled={!countryCode} value={filter} onChange={(e) => setFilter(e.target.value)} leftIcon={<Search className="h-4 w-4" />} aria-label="Find a city or region" />
+        <div className="max-h-72 overflow-y-auto rounded-xl border border-line">
+          <button
+            type="button"
+            onClick={() => onSelect({ countryCode })}
+            className="flex w-full items-center justify-between px-4 py-2.5 text-left text-sm hover:bg-navy-50"
+          >
+            <span className="font-medium">{countryCode ? `All of ${countries.data?.find((c) => c.code === countryCode)?.name ?? ""}` : "Anywhere"}</span>
+            {!initial.placeId && initial.countryCode === countryCode && <Check className="h-4 w-4 text-brand-500" />}
+          </button>
+          {!countryCode ? (
+            <p className="border-t border-line px-4 py-4 text-center text-meta">Choose a country to pick a city or region.</p>
+          ) : places.isLoading
+            ? Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="mx-4 my-3 h-4" />)
+            : options.map((o) => (
+                <button
+                  key={o.id}
+                  type="button"
+                  onClick={() => onSelect({ countryCode, placeId: o.id, placeName: o.name, placeKind: o.kind })}
+                  className="flex w-full items-center justify-between border-t border-line px-4 py-2.5 text-left text-sm hover:bg-navy-50"
+                >
+                  <span>
+                    {o.name} <span className="text-muted">· {o.sub}</span>
+                  </span>
+                  {initial.placeId === o.id && <Check className="h-4 w-4 text-brand-500" />}
+                </button>
+              ))}
+          {countryCode && !places.isLoading && options.length === 0 && <p className="px-4 py-6 text-center text-meta">No places match “{filter}”.</p>}
+        </div>
+        <div className="flex justify-end">
+          <Button variant="outline" className="mr-auto" onClick={() => { onClose(); void requestLocation().then((ok) => { if (ok) usePlaceStore.getState().setPlace({ countryCode: useLocationStore.getState().gpsCity?.countryCode ?? "" }); }); }}><Crosshair className="h-4 w-4" />Use my current location</Button>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+        </div>
+      </div>
+    </Modal>
+  );
+}

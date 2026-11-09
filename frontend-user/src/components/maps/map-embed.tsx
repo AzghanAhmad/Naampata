@@ -1,0 +1,107 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { ExternalLink, MapPin, RotateCw } from "lucide-react";
+import { Button, buttonClasses } from "@/components/ui";
+import { mapProvider } from "./map-provider";
+import { encodePlusCode } from "@/lib/plus-code";
+
+interface MapEmbedProps {
+  /** Home-based listings pass area and city only, never the street (ML 5.1.1). */
+  address: string;
+  plusCode?: string;
+  point?: { lat: number; lng: number };
+  /** Home-based listings show an approximate area: view mode, no marker, no "Open in Google Maps" (ML 3.1.3, ML 8.6.2). */
+  approximate?: boolean;
+}
+
+const MAX_RETRIES = 2; // ML 5.1.2
+
+/**
+ * No map ever loads by itself (ML 6.3): a placeholder with the address and a "Show map" button,
+ * then Maps Embed. All provider details live in map-provider.ts.
+ */
+export function MapEmbed({ address, plusCode, point, approximate }: MapEmbedProps) {
+  const [shown, setShown] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [retries, setRetries] = useState(0);
+  const [offline, setOffline] = useState(false);
+  const loaded = useRef(false);
+  // The plus code is worked out by our own code from the pin, never fetched (ML 6.5.3). A home-based map uses the shown point.
+  const code = plusCode ?? (point && !approximate ? encodePlusCode(point.lat, point.lng) : undefined);
+  const src = mapProvider.embedUrl({ plusCode: code, point, approximate });
+  const canEmbed = Boolean(src);
+
+  useEffect(() => {
+    if (!shown) return;
+    loaded.current = false;
+    // The embed gives no load-failure event, so a map that has not reported in by then counts as failed (ML 7.5).
+    const t = window.setTimeout(() => { if (!loaded.current) setFailed(true); }, 15000);
+    return () => window.clearTimeout(t);
+  }, [shown, retries]);
+
+  function show() {
+    if (!navigator.onLine) return setOffline(true);
+    setOffline(false);
+    setFailed(false);
+    setShown(true);
+  }
+  function retry() {
+    if (!navigator.onLine) return setOffline(true);
+    setOffline(false);
+    setFailed(false);
+    setRetries((r) => r + 1);
+  }
+
+  const showMap = shown && canEmbed && !failed;
+  const outOfRetries = retries >= MAX_RETRIES;
+  // A Google error is never shown; failed means address (+ link) only (ML 7.5).
+  const externalOk = !approximate && Boolean(code || point);
+
+  return (
+    <div className="overflow-hidden rounded-2xl border border-line bg-surface">
+      {showMap ? (
+        <iframe
+          key={retries}
+          title={`Map of ${address}`}
+          src={src!}
+          className="h-72 w-full border-0"
+          loading="lazy"
+          referrerPolicy="no-referrer-when-downgrade"
+          onLoad={() => { loaded.current = true; }}
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <div className="flex h-56 flex-col items-center justify-center gap-3 bg-navy-50/60 px-6 text-center">
+          <MapPin className="h-6 w-6 text-brand-500" aria-hidden />
+          <p className="max-w-sm text-sm text-ink">{address}</p>
+          {offline ? (
+            <p className="text-meta" role="status">You are offline. The map needs internet.</p>
+          ) : failed ? (
+            <>
+              <p className="text-meta" role="status">The map could not load. Here is the address.</p>
+              {!outOfRetries && (
+                <Button variant="outline" size="sm" onClick={retry}>
+                  <RotateCw className="h-4 w-4" /> Retry
+                </Button>
+              )}
+            </>
+          ) : canEmbed ? (
+            <Button variant="outline" size="sm" onClick={show}>Show map</Button>
+          ) : (
+            <p className="text-caption">Map not configured in this environment.</p>
+          )}
+          {approximate && !failed && <p className="text-caption">Approximate area</p>}
+        </div>
+      )}
+      <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-3">
+        <p className="text-caption">{approximate ? (showMap ? "Approximate area" : address) : code ? `Plus code ${code}` : address}</p>
+        {externalOk && (
+          <a href={mapProvider.openExternalUrl({ plusCode: code, point })} target="_blank" rel="nofollow noopener noreferrer" className={buttonClasses("ghost", "sm")}>
+            Open in Google Maps <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
