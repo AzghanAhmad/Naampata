@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { SearchResultsView } from "@/features/search/search-results-view";
 import { CardSkeleton } from "@/components/ui";
+import { BrowseView } from "@/features/search/browse-view";
 
 /** Search result pages are noindex (PRD-02). */
 export async function generateMetadata({ searchParams }: { searchParams: Promise<{ q?: string }> }): Promise<Metadata> {
@@ -12,7 +13,11 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   };
 }
 
-export default function SearchPage() {
+/** With nothing typed or filtered yet, /search shows the category browse view; any query or filter shows results. */
+export default async function SearchPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const params = await searchParams;
+  const browsing = Object.values(params).every((v) => v === undefined || v === "");
+  if (browsing) return <BrowseView />;
   return (
     <Suspense fallback={<div className="container-page space-y-3 py-8">{Array.from({ length: 3 }).map((_, i) => <CardSkeleton key={i} />)}</div>}>
       <SearchResultsView />

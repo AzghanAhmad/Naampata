@@ -137,10 +137,10 @@ export function SearchResultsView() {
   const offline = !online;
 
   return (
-    <div className="container-page py-6 lg:py-8">
+    <div className="container-page py-6 lg:py-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-page-title">{state.q ? <>Results for “{state.q}”</> : "Browse businesses"}</h1>
+          <h1 className="animate-rise text-3xl font-black tracking-tighter text-navy-900 sm:text-4xl">{state.q ? <>Results for “{state.q}”</> : "Browse businesses"}</h1>
           {/* Count and group headings are announced when they change (S 3.10.1). */}
           <p className="mt-1 text-meta" aria-live="polite">
             {results.isLoading ? "Searching…" : total !== undefined ? `${resultCount(total)} ${total === 1 ? "business" : "businesses"}` : null}

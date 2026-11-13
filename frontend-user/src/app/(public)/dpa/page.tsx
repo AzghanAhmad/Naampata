@@ -1,7 +1,9 @@
-import { LegalPage, legalMetadata } from "@/features/legal/legal-page";
+import type { Metadata } from "next";
+import { LegalDocument, type Block } from "@/components/content/legal-document";
+import doc from "@/content/dpa.json";
 
-export const metadata = legalMetadata("dpa");
+export const metadata: Metadata = { title: "Data Processing Agreement", alternates: { canonical: "/dpa" } };
 
 export default function Page() {
-  return <LegalPage slug="dpa" />;
+  return <LegalDocument blocks={doc as Block[]} />;
 }

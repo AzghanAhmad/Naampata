@@ -1,17 +1,15 @@
+import Image from "next/image";
 import { cn } from "@/lib/cn";
 
+/** Always shown on navy, so it uses the white wordmark. Compact mode shows the square icon. */
 export function BrandMark({ compact = false, className }: { compact?: boolean; className?: string }) {
+  if (compact) {
+    return <Image src="/icon.png" alt="naampata" width={32} height={32} className={cn("h-8 w-8 shrink-0 rounded-lg", className)} />;
+  }
   return (
-    <div className={cn("flex items-center gap-2.5", className)}>
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-sm font-bold text-white" aria-hidden>
-        N
-      </span>
-      {!compact && (
-        <span className="leading-tight">
-          <span className="block text-sm font-semibold tracking-wide text-white">NAAMPATA</span>
-          <span className="block text-[11px] font-medium tracking-wider text-navy-100/60 uppercase">Admin panel</span>
-        </span>
-      )}
+    <div className={cn("flex flex-col gap-1", className)}>
+      <Image src="/logo-white.png" alt="naampata" width={918} height={195} priority className="h-7 w-auto self-start" />
+      <span className="text-[11px] font-medium tracking-wider text-navy-100/60 uppercase">Admin panel</span>
     </div>
   );
 }

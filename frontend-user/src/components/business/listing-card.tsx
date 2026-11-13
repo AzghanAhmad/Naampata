@@ -15,7 +15,7 @@ export function ListingCard({ listing }: { listing: ListingSummary }) {
   const href = listingPath(listing);
   const hours = listing.hours ? hoursSummary(listing.hours) : null;
   return (
-    <article aria-label={listing.name} className="group relative flex gap-4 rounded-2xl border border-line bg-surface p-4 shadow-card hover-pop sm:p-5">
+    <article aria-label={listing.name} className="group relative flex h-full gap-4 rounded-2xl border border-line bg-surface p-4 shadow-card hover-pop sm:p-5">
       <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-canvas sm:h-24 sm:w-24">
         {/* No placeholder image: a blank slot when the listing has no photo (Search S). */}
         {listing.logoUrl && <Image src={listing.logoUrl} alt="" fill sizes="96px" className="object-cover" />}

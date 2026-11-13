@@ -1,7 +1,9 @@
-import { LegalPage, legalMetadata } from "@/features/legal/legal-page";
+import type { Metadata } from "next";
+import { LegalDocument, type Block } from "@/components/content/legal-document";
+import doc from "@/content/terms.json";
 
-export const metadata = legalMetadata("terms");
+export const metadata: Metadata = { title: "Terms of Service", alternates: { canonical: "/terms" } };
 
 export default function Page() {
-  return <LegalPage slug="terms" />;
+  return <LegalDocument blocks={doc as Block[]} />;
 }

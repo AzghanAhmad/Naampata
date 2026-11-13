@@ -1,7 +1,9 @@
-import { LegalPage, RefundBody, legalMetadata } from "@/features/legal/legal-page";
+import type { Metadata } from "next";
+import { LegalDocument, type Block } from "@/components/content/legal-document";
+import doc from "@/content/refunds.json";
 
-export const metadata = legalMetadata("refunds");
+export const metadata: Metadata = { title: "Refund Policy", alternates: { canonical: "/refunds" } };
 
 export default function Page() {
-  return <LegalPage slug="refunds"><RefundBody /></LegalPage>;
+  return <LegalDocument blocks={doc as Block[]} />;
 }

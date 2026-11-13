@@ -31,6 +31,21 @@ export const listingService = {
     return api.get<Listing>(`/listings/${id}`);
   },
 
+  /** Home page: live listings people contact most. No paid placement, no "verified" wording (Ranking, S 3.x). */
+  async featured(limit = 4): Promise<ListingSummary[]> {
+    if (useMocks) {
+      return delay(
+        listings
+          .filter((l) => l.state === "LIVE")
+          .sort((x, y) => y.counts.contacts - x.counts.contacts)
+          .slice(0, limit)
+          .map(toSummary),
+        0,
+      );
+    }
+    return api.get<ListingSummary[]>("/listings/featured", { query: { limit }, next: { revalidate: 600 } });
+  },
+
   async getRelated(listing: Listing): Promise<ListingSummary[]> {
     if (useMocks) {
       return delay(

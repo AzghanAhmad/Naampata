@@ -1,7 +1,9 @@
-import { CookieList, LegalPage, legalMetadata } from "@/features/legal/legal-page";
+import type { Metadata } from "next";
+import { LegalDocument, type Block } from "@/components/content/legal-document";
+import doc from "@/content/cookies.json";
 
-export const metadata = legalMetadata("cookies");
+export const metadata: Metadata = { title: "Cookie Policy", alternates: { canonical: "/cookies" } };
 
 export default function Page() {
-  return <LegalPage slug="cookies"><CookieList /></LegalPage>;
+  return <LegalDocument blocks={doc as Block[]} />;
 }

@@ -20,6 +20,8 @@ const csp = [
 
 const nextConfig: NextConfig = {
   images: {
+    // Demo photos come from a third-party placeholder host that is slow to answer the optimizer; the browser loads them directly instead.
+    unoptimized: (process.env.NEXT_PUBLIC_DATA_SOURCE ?? "mock") === "mock",
     remotePatterns: [
       // Mock imagery only. Production photos come from the public storage area through Cloudflare (TS 4.5.1).
       { protocol: "https", hostname: "picsum.photos" },

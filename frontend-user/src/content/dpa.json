@@ -1,0 +1,826 @@
+[
+ {
+  "type": "heading",
+  "text": "naampata Legal",
+  "level": 1
+ },
+ {
+  "type": "p",
+  "text": "NAAMPATA (SMC-PRIVATE) LIMITED"
+ },
+ {
+  "type": "p",
+  "text": "Corporate ID: 0330350 | NTN: I739330 | PSEB: Z-25-19606/26"
+ },
+ {
+  "type": "p",
+  "text": "Office No. 4, Taj Market, Neewan Bazaar, Ghakhar, Wazirabad, Gujranwala, Punjab, Pakistan"
+ },
+ {
+  "type": "p",
+  "text": "⟦legal@naampata.com⟧(mailto:legal@naampata.com) | ⟦support@naampata.com⟧(mailto:support@naampata.com) | +92 321 111 6966"
+ },
+ {
+  "type": "p",
+  "text": "Data Processing Agreement"
+ },
+ {
+  "type": "p",
+  "text": "Document 7 of 9 · NAAMPATA (SMC-PRIVATE) LIMITED · B2B Enterprise Instrument — Enterprise Clients & API Partners Only"
+ },
+ {
+  "type": "p",
+  "text": "Effective: June 2026 · ⟦www.naampata.com/legal⟧(http://www.naampata.com/legal)"
+ },
+ {
+  "type": "p",
+  "text": "__NOTICE: __B2B ENTERPRISE INSTRUMENT — NOT PART OF THE CONSUMER LEGAL SUITE (Documents 1–6). This DPA applies EXCLUSIVELY to Enterprise Clients and API Partners under a separate signed Main Agreement that expressly incorporates this DPA by reference. Standard Platform Users and Business Owners are DATA SUBJECTS in relation to NAAMPATA's own data processing — their data relationship is governed exclusively by the Privacy Policy (Document 1). They are NOT \"Processors\" or \"Controllers\" under this DPA."
+ },
+ {
+  "type": "p",
+  "text": "This Data Processing Agreement (\"DPA\") governs the processing of Personal Data by NAAMPATA (SMC-PRIVATE) LIMITED (\"NAAMPATA\") as data Processor on behalf of the Enterprise Client or API Partner (\"Controller\"), pursuant to the Main Agreement. This DPA is incorporated into and forms part of the Main Agreement. In any conflict between this DPA and the Main Agreement specifically on data protection matters, this DPA prevails."
+ },
+ {
+  "type": "heading",
+  "text": "1. DPA-Specific Definitions",
+  "level": 1
+ },
+ {
+  "type": "p",
+  "text": "Term"
+ },
+ {
+  "type": "p",
+  "text": "Definition"
+ },
+ {
+  "type": "p",
+  "text": "\"Enterprise Client\""
+ },
+ {
+  "type": "p",
+  "text": "A corporate entity or institutional organisation accessing the Platform under a signed enterprise licence or commercial agreement that expressly incorporates this DPA by reference."
+ },
+ {
+  "type": "p",
+  "text": "\"API Partner\""
+ },
+ {
+  "type": "p",
+  "text": "A developer or entity authorised to access NAAMPATA's API services pursuant to a signed API agreement that expressly incorporates this DPA by reference."
+ },
+ {
+  "type": "p",
+  "text": "\"Main Agreement\""
+ },
+ {
+  "type": "p",
+  "text": "The separate signed commercial agreement (enterprise licence, API agreement, or B2B contract) between NAAMPATA and the Controller that incorporates this DPA."
+ },
+ {
+  "type": "p",
+  "text": "\"Controller\""
+ },
+ {
+  "type": "p",
+  "text": "The natural or legal person that determines the purposes and means of processing Personal Data (GDPR Article 4(7))."
+ },
+ {
+  "type": "p",
+  "text": "\"Processor\""
+ },
+ {
+  "type": "p",
+  "text": "NAAMPATA — the entity that processes Personal Data on behalf of and under the instructions of the Controller (GDPR Article 4(8))."
+ },
+ {
+  "type": "p",
+  "text": "\"Sub-Processor\""
+ },
+ {
+  "type": "p",
+  "text": "Any third-party processor engaged by NAAMPATA (as Processor) to carry out specific Personal Data processing activities on behalf of the Controller."
+ },
+ {
+  "type": "p",
+  "text": "\"Security Incident\""
+ },
+ {
+  "type": "p",
+  "text": "Any confirmed or reasonably suspected accidental or unlawful destruction, loss, alteration, unauthorised disclosure of, or unauthorised access to, Personal Data processed under this DPA."
+ },
+ {
+  "type": "p",
+  "text": "\"SCCs\""
+ },
+ {
+  "type": "p",
+  "text": "Standard Contractual Clauses for the transfer of personal data to third countries — European Commission Decision 2021/914, Module 2 (Controller-to-Processor), as updated from time to time."
+ },
+ {
+  "type": "p",
+  "text": "\"IDTA\""
+ },
+ {
+  "type": "p",
+  "text": "UK International Data Transfer Agreement approved by the Information Commissioner's Office for UK GDPR international transfers."
+ },
+ {
+  "type": "p",
+  "text": "\"TIA\""
+ },
+ {
+  "type": "p",
+  "text": "Transfer Impact Assessment conducted to evaluate the data protection risks of transferring Personal Data to third countries."
+ },
+ {
+  "type": "p",
+  "text": "\"DPIA\""
+ },
+ {
+  "type": "p",
+  "text": "Data Protection Impact Assessment conducted as required by GDPR Article 35 before high-risk processing activities commence."
+ },
+ {
+  "type": "heading",
+  "text": "2. Controller / Processor Role Clarification",
+  "level": 1
+ },
+ {
+  "type": "p",
+  "text": "Processing Scenario"
+ },
+ {
+  "type": "p",
+  "text": "Controller Role"
+ },
+ {
+  "type": "p",
+  "text": "Processor Role"
+ },
+ {
+  "type": "p",
+  "text": "Framework"
+ },
+ {
+  "type": "p",
+  "text": "Enterprise Client supplies its own customer, employee, or user Personal Data for processing via the Platform"
+ },
+ {
+  "type": "p",
+  "text": "Enterprise Client"
+ },
+ {
+  "type": "p",
+  "text": "NAAMPATA"
+ },
+ {
+  "type": "p",
+  "text": "This DPA applies in full"
+ },
+ {
+  "type": "p",
+  "text": "NAAMPATA processes Platform User data in delivering services to Enterprise Client"
+ },
+ {
+  "type": "p",
+  "text": "Each party may be an independent Controller for its own data; joint controller analysis required"
+ },
+ {
+  "type": "p",
+  "text": "Depends on specific data flows; see Section 12"
+ },
+ {
+  "type": "p",
+  "text": "Document 1 (Privacy Policy) governs NAAMPATA's own controller processing; joint controller analysis per Section 12"
+ },
+ {
+  "type": "p",
+  "text": "API Partner processes NAAMPATA API output data"
+ },
+ {
+  "type": "p",
+  "text": "API Partner (for its own processing of outputs)"
+ },
+ {
+  "type": "p",
+  "text": "NAAMPATA (for generation of API outputs in scope)"
+ },
+ {
+  "type": "p",
+  "text": "This DPA applies to NAAMPATA's processor role in generating outputs"
+ },
+ {
+  "type": "p",
+  "text": "Both parties independently determine purposes for the same Personal Data set"
+ },
+ {
+  "type": "p",
+  "text": "Joint Controllers — joint analysis required"
+ },
+ {
+  "type": "p",
+  "text": "Joint Controller Addendum required per Section 12"
+ },
+ {
+  "type": "heading",
+  "text": "3. Scope of Processing",
+  "level": 1
+ },
+ {
+  "type": "p",
+  "text": "Parameter"
+ },
+ {
+  "type": "p",
+  "text": "Description"
+ },
+ {
+  "type": "p",
+  "text": "Subject-Matter"
+ },
+ {
+  "type": "p",
+  "text": "Processing of Personal Data in connection with the services described in the Main Agreement."
+ },
+ {
+  "type": "p",
+  "text": "Duration"
+ },
+ {
+  "type": "p",
+  "text": "Duration of the Main Agreement plus any legally required post-term retention period, unless otherwise agreed in writing in the Main Agreement."
+ },
+ {
+  "type": "p",
+  "text": "Nature of Processing"
+ },
+ {
+  "type": "p",
+  "text": "Collection, storage, organisation, retrieval, use, disclosure, transmission, alignment, combination, restriction, and deletion of Personal Data as required to deliver the contracted services."
+ },
+ {
+  "type": "p",
+  "text": "Processing Purpose"
+ },
+ {
+  "type": "p",
+  "text": "As specified in the Main Agreement only. NAAMPATA will not process Personal Data for any other purpose except where required by applicable law (with prior notification where possible)."
+ },
+ {
+  "type": "p",
+  "text": "Categories of Personal Data"
+ },
+ {
+  "type": "p",
+  "text": "As specified in the Main Agreement. Special category data (GDPR Article 9) requires separate, explicit written agreement and appropriate additional safeguards before processing commences."
+ },
+ {
+  "type": "p",
+  "text": "Categories of Data Subjects"
+ },
+ {
+  "type": "p",
+  "text": "As specified in the Main Agreement — typically: users, customers, employees, or clients of the Controller."
+ },
+ {
+  "type": "heading",
+  "text": "4. NAAMPATA's Obligations as Processor",
+  "level": 1
+ },
+ {
+  "type": "list",
+  "ordered": false,
+  "items": [
+   "Process Personal Data ONLY on documented, written instructions from the Controller, except where required to do so by applicable law (in which case NAAMPATA will notify the Controller of that legal requirement before processing, unless prohibited by law from doing so).",
+   "Ensure all persons authorised to process the Controller's Personal Data are subject to appropriate written confidentiality obligations.",
+   "Implement and maintain, throughout the duration of the Main Agreement, the technical and organisational security measures described in Section 6 of this DPA.",
+   "Assist the Controller in responding to Data Subject Rights Requests per Section 7 at the timescales specified.",
+   "Assist the Controller in meeting its obligations under GDPR Articles 32–36 (security; breach notification; DPIAs; prior consultation with supervisory authority) to the extent NAAMPATA has access to relevant information.",
+   "On termination or expiry of the Main Agreement, delete or return all Personal Data per Section 15, as directed by the Controller.",
+   "Make available to the Controller all information reasonably necessary to demonstrate compliance with this DPA, and contribute to audits per Section 11.",
+   "Promptly notify the Controller in writing if any instruction from the Controller would, in NAAMPATA's reasonable opinion, infringe GDPR, UK GDPR, or other applicable data protection law.",
+   "Not engage Sub-Processors except as permitted under Section 8 of this DPA."
+  ]
+ },
+ {
+  "type": "heading",
+  "text": "5. Controller's Obligations",
+  "level": 1
+ },
+ {
+  "type": "list",
+  "ordered": false,
+  "items": [
+   "Ensure a valid and appropriate legal basis exists for all Personal Data provided to NAAMPATA for processing under this DPA.",
+   "Ensure all required privacy notices have been provided to, and all necessary consents or other legal bases obtained from, relevant Data Subjects.",
+   "Ensure Personal Data provided to NAAMPATA is accurate, lawfully obtained, and adequately protected in transit.",
+   "Provide complete and accurate documented written processing instructions to NAAMPATA at the commencement of the Main Agreement and update instructions promptly on any material change.",
+   "Not instruct NAAMPATA to process Personal Data in any manner that would violate applicable data protection law or this DPA.",
+   "Promptly notify NAAMPATA of changes to processing instructions, lawful bases, or Data Subject rights requests received directly by the Controller that require NAAMPATA's action."
+  ]
+ },
+ {
+  "type": "heading",
+  "text": "6. Technical & Organisational Security Measures (TOMs)",
+  "level": 1
+ },
+ {
+  "type": "p",
+  "text": "Security Domain"
+ },
+ {
+  "type": "p",
+  "text": "Standard Implemented by NAAMPATA"
+ },
+ {
+  "type": "p",
+  "text": "Encryption at Rest"
+ },
+ {
+  "type": "p",
+  "text": "AES-256 encryption for all Personal Data stored in production databases and AWS S3 file storage systems."
+ },
+ {
+  "type": "p",
+  "text": "Encryption in Transit"
+ },
+ {
+  "type": "p",
+  "text": "TLS 1.2 minimum enforced on all endpoints, APIs, and data transfer channels. TLS 1.0 and TLS 1.1 explicitly disabled."
+ },
+ {
+  "type": "p",
+  "text": "Access Control Architecture"
+ },
+ {
+  "type": "p",
+  "text": "Role-Based Access Control (RBAC) with the principle of least privilege; mandatory two-factor authentication (2FA) for all admin and privileged accounts; session timeout controls."
+ },
+ {
+  "type": "p",
+  "text": "Admin Panel Security"
+ },
+ {
+  "type": "p",
+  "text": "Accessible exclusively from pre-approved, whitelisted IP addresses. Session expiry enforced on all privileged access sessions."
+ },
+ {
+  "type": "p",
+  "text": "Network & Perimeter Security"
+ },
+ {
+  "type": "p",
+  "text": "Web Application Firewall (WAF) with OWASP Core Rule Set on all public endpoints; network segmentation between production and development environments; DDoS mitigation."
+ },
+ {
+  "type": "p",
+  "text": "Vulnerability & Patch Management"
+ },
+ {
+  "type": "p",
+  "text": "Annual third-party penetration testing. Critical security findings remediated within 5 business days. High-severity findings within 30 business days. Patch management process documented."
+ },
+ {
+  "type": "p",
+  "text": "Audit Logging"
+ },
+ {
+  "type": "p",
+  "text": "Immutable, tamper-evident audit logs for all administrative and privileged actions, retained for a minimum of 24 months, with real-time alerting for anomalous access patterns."
+ },
+ {
+  "type": "p",
+  "text": "Physical & Cloud Security"
+ },
+ {
+  "type": "p",
+  "text": "All production data processing conducted on AWS cloud infrastructure. AWS holds SOC 2 Type II and ISO 27001 certification. No NAAMPATA-managed physical servers in production. Physical security managed by AWS per their published security standards."
+ },
+ {
+  "type": "p",
+  "text": "Backup & Disaster Recovery"
+ },
+ {
+  "type": "p",
+  "text": "Daily automated encrypted backups with quarterly tested restoration procedures. Defined and documented Recovery Time Objective (RTO) and Recovery Point Objective (RPO)."
+ },
+ {
+  "type": "p",
+  "text": "Staff Training & Awareness"
+ },
+ {
+  "type": "p",
+  "text": "Annual mandatory data protection and security awareness training for all staff with access to Personal Data. Incident response training for security-relevant roles."
+ },
+ {
+  "type": "p",
+  "text": "Sub-Processor Security"
+ },
+ {
+  "type": "p",
+  "text": "All Sub-Processors required by contract to maintain security measures at least equivalent to those in this Section. Security posture verified before engagement and reviewed periodically."
+ },
+ {
+  "type": "p",
+  "text": "Password & Credential Management"
+ },
+ {
+  "type": "p",
+  "text": "All passwords stored as bcrypt one-way cryptographic hashes. Privileged access credentials rotated on a defined schedule. No plaintext credential storage under any circumstance."
+ },
+ {
+  "type": "p",
+  "text": "These measures are reviewed and updated at a minimum annually and upon any material change to the processing environment, threat landscape, or applicable regulatory requirements. NAAMPATA may satisfy audit rights through provision of current SOC 2 Type II or ISO 27001 certification reports from accredited third-party auditors as a proportionate alternative to full on-site audit, per Section 11."
+ },
+ {
+  "type": "heading",
+  "text": "7. Data Subject Rights Assistance",
+  "level": 1
+ },
+ {
+  "type": "p",
+  "text": "NAAMPATA's Obligation"
+ },
+ {
+  "type": "p",
+  "text": "Timescale"
+ },
+ {
+  "type": "p",
+  "text": "Notify the Controller on receipt of any Data Subject Rights Request (DSAR) relating to Personal Data processed under this DPA"
+ },
+ {
+  "type": "p",
+  "text": "Within 48 hours of receipt by NAAMPATA"
+ },
+ {
+  "type": "p",
+  "text": "Provide relevant data and information to assist the Controller in substantively responding to the DSAR"
+ },
+ {
+  "type": "p",
+  "text": "Within 5 business days of the Controller's specific written instruction"
+ },
+ {
+  "type": "p",
+  "text": "Implement any Controller instruction to restrict, delete, update, or export specific Data Subject data"
+ },
+ {
+  "type": "p",
+  "text": "Within 30 calendar days of written instruction (or sooner if required by applicable law)"
+ },
+ {
+  "type": "p",
+  "text": "Notify the Controller where a Sub-Processor receives a DSAR relating to the Controller's data"
+ },
+ {
+  "type": "p",
+  "text": "Within 48 hours of NAAMPATA becoming aware"
+ },
+ {
+  "type": "p",
+  "text": "Provide data portability export in structured machine-readable format (CSV or JSON) per GDPR Art. 20"
+ },
+ {
+  "type": "p",
+  "text": "Within 30 calendar days of the Controller's specific written instruction"
+ },
+ {
+  "type": "heading",
+  "text": "8. Sub-Processor Authorisation & Management",
+  "level": 1
+ },
+ {
+  "type": "heading",
+  "text": "8.1 General Written Authorisation",
+  "level": 2
+ },
+ {
+  "type": "p",
+  "text": "The Controller grants NAAMPATA general written authorisation to engage Sub-Processors as required to deliver the services under the Main Agreement. Current Sub-Processor categories: cloud hosting infrastructure (AWS); mobile push notifications (Firebase/Google — FCM); web push notifications (APNs — Apple); analytics and crash reporting (Firebase/Google); transactional email delivery; CDN and content delivery (CloudFront/AWS); payment processing (Apple IAP, Google Play Billing, web gateway). Full and current sub-processor list: ⟦www.naampata.com/legal/sub-processors⟧(http://www.naampata.com/legal/sub-processors)."
+ },
+ {
+  "type": "heading",
+  "text": "8.2 New Sub-Processors — Advance Notice",
+  "level": 2
+ },
+ {
+  "type": "p",
+  "text": "NAAMPATA shall provide the Controller with at least 30 calendar days' prior written notice before engaging any new Sub-Processor who will process the Controller's Personal Data. The Controller may object to the new Sub-Processor in writing within 14 calendar days of receiving notice. If NAAMPATA cannot reasonably accommodate the objection while continuing to provide the contracted services, either party may terminate the Main Agreement on 30 calendar days' written notice, without penalty or compensation for loss of anticipated benefits."
+ },
+ {
+  "type": "heading",
+  "text": "8.3 Sub-Processor Flow-Down Obligations",
+  "level": 2
+ },
+ {
+  "type": "p",
+  "text": "NAAMPATA imposes on all Sub-Processors data protection obligations that are at least equivalent to those set out in this DPA, including the security measures in Section 6. NAAMPATA remains fully and directly liable to the Controller for the acts and omissions of each Sub-Processor to the same extent as if NAAMPATA had performed the Sub-Processor's activities itself, subject to the liability provisions in Section 14."
+ },
+ {
+  "type": "heading",
+  "text": "9. International Data Transfers",
+  "level": 1
+ },
+ {
+  "type": "p",
+  "text": "Where Personal Data subject to EU GDPR, UK GDPR, or equivalent legislation is transferred to countries not covered by a relevant adequacy decision (including transfers to Pakistan and the United States), NAAMPATA implements the following transfer mechanisms: (i) Standard Contractual Clauses (SCCs) — European Commission Decision 2021/914, Module 2 (Controller-to-Processor), updated as required; (ii) UK International Data Transfer Agreements (IDTAs) approved by the UK ICO for UK GDPR transfers; and (iii) Transfer Impact Assessments (TIAs) where required by applicable regulatory guidance or supervisory authority instruction. Executed copies of applicable SCCs, IDTAs, and TIA summaries are provided as signed addenda to the Main Agreement, or available on written request from ⟦legal@naampata.com⟧(mailto:legal@naampata.com) within 10 business days of request."
+ },
+ {
+  "type": "heading",
+  "text": "10. Security Incident Notification",
+  "level": 1
+ },
+ {
+  "type": "p",
+  "text": "Notification Obligation"
+ },
+ {
+  "type": "p",
+  "text": "Timescale"
+ },
+ {
+  "type": "p",
+  "text": "Method"
+ },
+ {
+  "type": "p",
+  "text": "Initial notification of confirmed or reasonably suspected Security Incident"
+ },
+ {
+  "type": "p",
+  "text": "Within 24 hours of NAAMPATA becoming aware"
+ },
+ {
+  "type": "p",
+  "text": "Email to Controller's designated security contact"
+ },
+ {
+  "type": "p",
+  "text": "Preliminary details: nature of incident; categories and approximate volume of affected Data Subjects; likely consequences; initial containment and remediation steps taken"
+ },
+ {
+  "type": "p",
+  "text": "Within 24 hours of initial notification (may be supplemented as investigation progresses)"
+ },
+ {
+  "type": "p",
+  "text": "Written notification — initial incident report"
+ },
+ {
+  "type": "p",
+  "text": "Full incident report: root cause analysis; complete scope; all affected data categories and subjects; full remediation plan and timeline"
+ },
+ {
+  "type": "p",
+  "text": "Within 5 business days of initial notification"
+ },
+ {
+  "type": "p",
+  "text": "Formal written report to Controller's designated contact"
+ },
+ {
+  "type": "p",
+  "text": "Supporting documentation for Controller's supervisory authority notification (GDPR Art. 33 — 72-hour deadline)"
+ },
+ {
+  "type": "p",
+  "text": "NAAMPATA provides documentation within 2 business days of the Controller's written request. The Controller remains responsible for filing with the supervisory authority."
+ },
+ {
+  "type": "p",
+  "text": "As directed in writing by the Controller"
+ },
+ {
+  "type": "p",
+  "text": "Assistance with Data Subject notification (GDPR Art. 34 — if required)"
+ },
+ {
+  "type": "p",
+  "text": "Controller determines necessity and content. NAAMPATA assists without undue delay."
+ },
+ {
+  "type": "p",
+  "text": "As directed in writing by the Controller"
+ },
+ {
+  "type": "heading",
+  "text": "11. Audit Rights",
+  "level": 1
+ },
+ {
+  "type": "list",
+  "ordered": false,
+  "items": [
+   "__Documentation Review: __Controller may request documentary evidence of security measures, Sub-Processor agreements, staff training records, audit logs, and security incident records, with minimum 30 calendar days' advance written notice. Maximum frequency: once per calendar year unless there is documented, reasonable suspicion of a material breach of this DPA.",
+   "__Third-Party Certification (Preferred): __NAAMPATA may satisfy audit rights by providing current and valid SOC 2 Type II or ISO 27001 certification reports from independent, accredited third-party auditors. This is NAAMPATA's preferred method and is offered as a proportionate, cost-efficient alternative to full on-site audit.",
+   "__On-Site Audit (Where Necessary): __Where third-party certifications are genuinely insufficient to address a specific, clearly articulated Controller concern, the Controller may appoint a mutually agreed, independent, accredited third-party auditor at the Controller's sole cost and expense. Minimum 30 calendar days' prior written notice required. The auditor must sign a confidentiality agreement acceptable to NAAMPATA before any access is granted.",
+   "__No Disruption to Operations: __All audits must be conducted during NAAMPATA's normal business hours and in a manner that does not disrupt NAAMPATA's normal operations or compromise services provided to other clients."
+  ]
+ },
+ {
+  "type": "heading",
+  "text": "12. Joint Controller Addendum",
+  "level": 1
+ },
+ {
+  "type": "p",
+  "text": "Where NAAMPATA and the Controller determine that both parties qualify as Joint Controllers under GDPR Article 26 with respect to any specific processing activities identified in the Main Agreement or agreed in writing, the parties will execute a Joint Controller Addendum documenting in full: (i) their respective data protection roles and specific responsibilities for each joint processing activity; (ii) the designated point of contact for Data Subjects wishing to exercise their rights; (iii) the mechanism ensuring Data Subjects can effectively exercise their rights against either party; and (iv) the allocation of all data protection compliance obligations including breach notification timelines and DPIA responsibilities. In the absence of a signed and executed Joint Controller Addendum, each party independently discharges its own data protection compliance obligations under applicable law for any activities that may constitute joint processing."
+ },
+ {
+  "type": "heading",
+  "text": "13. Enterprise Client & API Partner Obligations",
+  "level": 1
+ },
+ {
+  "type": "p",
+  "text": "Enterprise Clients and API Partners, in addition to all other obligations in this DPA, agree to: (i) comply with all applicable data protection laws as an independent data Controller in their own right; (ii) obtain all necessary consents, authorisations, and legal bases before sharing any Personal Data with NAAMPATA for processing; (iii) comply with all applicable API usage restrictions, rate limits, data use restrictions, and prohibited use provisions specified in the Main Agreement or the Terms of Service — Users (Document 2); (iv) not use API access to circumvent Platform security controls, scrape data at scales beyond authorised limits, or access data categories not expressly authorised; and (v) immediately notify NAAMPATA in writing at ⟦legal@naampata.com⟧(mailto:legal@naampata.com) (Subject: \"API Key Security Alert\") of any known or reasonably suspected Security Incident affecting Personal Data processed under this DPA."
+ },
+ {
+  "type": "heading",
+  "text": "14. Limitation of Liability — DPA Specific",
+  "level": 1
+ },
+ {
+  "type": "p",
+  "text": "__IMPORTANT: __IMPORTANT: The standard consumer liability cap stated in the Terms of Service — Users (Document 2) does NOT apply to NAAMPATA's obligations under this DPA as between NAAMPATA and the Enterprise Client or API Partner. The DPA-specific liability provisions govern instead."
+ },
+ {
+  "type": "p",
+  "text": "Liability for NAAMPATA's data processing obligations under this DPA is governed by the liability provisions expressly set out in the Main Agreement, which prevail over the standard Terms of Service as between NAAMPATA and the Controller on all DPA-related matters. Where the Main Agreement does not specify a DPA liability cap, the cap applicable to NAAMPATA's DPA obligations shall be the total fees actually paid to NAAMPATA by the Controller under the Main Agreement in the 12 calendar months immediately preceding the event giving rise to the claim. Nothing in this Section 14 limits or excludes liability for: (i) wilful misconduct or gross negligence by NAAMPATA; (ii) death or personal injury; or (iii) any other liability that cannot be lawfully excluded or limited under applicable mandatory data protection law, including under GDPR Article 82."
+ },
+ {
+  "type": "heading",
+  "text": "15. Data Return & Deletion on Termination",
+  "level": 1
+ },
+ {
+  "type": "p",
+  "text": "Within 30 calendar days of the termination or expiry of the Main Agreement for any reason, NAAMPATA will, at the Controller's written direction and choice, either: (a) securely and permanently delete or destroy all Personal Data from all of NAAMPATA's production systems and direct all Sub-Processors to do the same; or (b) return all Personal Data to the Controller in a structured, commonly used, machine-readable format (CSV or JSON as agreed between the parties) and thereafter securely delete all copies from NAAMPATA's systems. NAAMPATA will provide the Controller with written certification of completed deletion (including confirmation from all Sub-Processors) within 30 calendar days of completion. Extended retention beyond this period is permitted exclusively where required by applicable mandatory law or binding court order, in which case NAAMPATA will promptly notify the Controller in writing of the specific legal requirement and anticipated extended retention period."
+ },
+ {
+  "type": "heading",
+  "text": "16. Governing Law of This DPA",
+  "level": 1
+ },
+ {
+  "type": "p",
+  "text": "This DPA is governed by the laws of the Islamic Republic of Pakistan, without prejudice to the mandatory application of EU GDPR, UK GDPR, CCPA/CPRA, or other applicable data protection law by reason of the location of Data Subjects or supervisory authority jurisdiction. In the event of any conflict between this DPA and the Main Agreement on data protection matters, this DPA prevails. In the event of any conflict between this DPA and the NAAMPATA consumer Legal Suite (Documents 1–6) on data processing matters as between NAAMPATA and the Controller, this DPA prevails. Disputes under this DPA shall be resolved pursuant to the dispute resolution mechanism agreed in the Main Agreement, or if none is specified, pursuant to the Governing Law provisions in the Terms of Service — Users (Document 2)."
+ },
+ {
+  "type": "heading",
+  "text": "17. DPA Contacts",
+  "level": 1
+ },
+ {
+  "type": "p",
+  "text": "Query Type"
+ },
+ {
+  "type": "p",
+  "text": "Contact Details"
+ },
+ {
+  "type": "p",
+  "text": "All DPA queries and Data Subject Rights Requests"
+ },
+ {
+  "type": "p",
+  "text": "⟦legal@naampata.com⟧(mailto:legal@naampata.com) | Subject: \"DPA Query\" or \"DSAR — [Right Type]\""
+ },
+ {
+  "type": "p",
+  "text": "Security incidents and breach notification"
+ },
+ {
+  "type": "p",
+  "text": "⟦legal@naampata.com⟧(mailto:legal@naampata.com) | Subject: \"Security Incident — DPA\""
+ },
+ {
+  "type": "p",
+  "text": "Sub-processor new engagement notices"
+ },
+ {
+  "type": "p",
+  "text": "⟦legal@naampata.com⟧(mailto:legal@naampata.com) | Subject: \"Sub-Processor Notice\""
+ },
+ {
+  "type": "p",
+  "text": "Audit requests"
+ },
+ {
+  "type": "p",
+  "text": "⟦legal@naampata.com⟧(mailto:legal@naampata.com) | Subject: \"Audit Request — DPA\""
+ },
+ {
+  "type": "p",
+  "text": "Full and current sub-processor list"
+ },
+ {
+  "type": "p",
+  "text": "⟦www.naampata.com/legal/sub-processors⟧(http://www.naampata.com/legal/sub-processors)"
+ },
+ {
+  "type": "p",
+  "text": "Transfer mechanism documentation (SCCs, IDTAs, TIAs)"
+ },
+ {
+  "type": "p",
+  "text": "⟦legal@naampata.com⟧(mailto:legal@naampata.com) | Subject: \"Transfer Mechanism Documentation\""
+ },
+ {
+  "type": "heading",
+  "text": "Force Majeure",
+  "level": 2
+ },
+ {
+  "type": "p",
+  "text": "NAAMPATA shall not be liable for any failure or delay in performing its obligations under these Terms to the extent caused by circumstances beyond its reasonable control, including: acts of God; natural disasters; pandemic or epidemic; war, armed conflict, or civil unrest; acts or omissions of government or regulatory authorities; cyberattacks or malicious third-party interference; failure of critical internet or telecommunications infrastructure; power outages; or failure of third-party service providers including AWS, Google, Apple, or Firebase. Upon a Force Majeure Event, NAAMPATA will: (i) notify affected users as soon as reasonably practicable; (ii) take commercially reasonable steps to minimise impact and restore service; and (iii) where the event continues for more than sixty (60) calendar days, either party may terminate affected services by written notice, subject to applicable refund provisions under the Subscription & Refund Policy (Document 4). Force Majeure does not excuse payment obligations for services already rendered before the event."
+ },
+ {
+  "type": "heading",
+  "text": "General Provisions",
+  "level": 2
+ },
+ {
+  "type": "p",
+  "text": "Entire Agreement."
+ },
+ {
+  "type": "p",
+  "text": "The NAAMPATA Legal Suite (all 9 documents) constitutes the entire agreement between you and NAAMPATA concerning the Platform and supersedes all prior agreements, understandings, representations, and communications, written or oral, including all prior versions of any Legal Suite document."
+ },
+ {
+  "type": "p",
+  "text": "Severability."
+ },
+ {
+  "type": "p",
+  "text": "If any provision of these Terms is found invalid, illegal, or unenforceable by a court of competent jurisdiction, it shall be modified to the minimum extent necessary to make it valid, legal, and enforceable, or severed if modification is not possible, without affecting the validity and enforceability of the remaining provisions."
+ },
+ {
+  "type": "p",
+  "text": "No Waiver."
+ },
+ {
+  "type": "p",
+  "text": "Failure to enforce any provision of these Terms does not constitute a waiver of that provision or any other provision. Any waiver must be in writing and signed by an authorised NAAMPATA representative to be effective."
+ },
+ {
+  "type": "p",
+  "text": "Assignment."
+ },
+ {
+  "type": "p",
+  "text": "You may not assign, transfer, novate, or sub-licence any of your rights or obligations under these Terms without NAAMPATA's prior written consent. Any purported assignment without consent is void. NAAMPATA may freely assign all of its rights and obligations, including in connection with corporate restructuring, merger, acquisition, or asset sale, with reasonable prior notice of any material change to the contracting entity."
+ },
+ {
+  "type": "p",
+  "text": "No Third-Party Rights."
+ },
+ {
+  "type": "p",
+  "text": "These Terms are for the benefit of the contracting parties only. No third party has any right to enforce any provision under applicable third-party rights legislation."
+ },
+ {
+  "type": "p",
+  "text": "Survival."
+ },
+ {
+  "type": "p",
+  "text": "All provisions that by their nature should survive termination of these Terms shall survive, including: intellectual property ownership, content licences, limitation of liability, exclusion of indirect damages, warranty disclaimer, class action waiver, indemnification, sanctions compliance, governing law, dispute resolution, and these general provisions."
+ },
+ {
+  "type": "p",
+  "text": "Relationship of the Parties."
+ },
+ {
+  "type": "p",
+  "text": "Nothing in these Terms creates any employment, agency, partnership, joint venture, franchise, or fiduciary relationship. The parties are independent contracting parties."
+ },
+ {
+  "type": "p",
+  "text": "Electronic Notices."
+ },
+ {
+  "type": "p",
+  "text": "All notices under these Terms shall be delivered electronically. Notices to you are sent to your registered email address or delivered as in-Platform notifications. Electronic delivery constitutes legally effective written notice for all purposes under these Terms, including under ETO 2002. Notices to NAAMPATA shall be sent to ⟦legal@naampata.com⟧(mailto:legal@naampata.com) with an appropriate subject line as specified in the relevant provision."
+ },
+ {
+  "type": "p",
+  "text": "Language."
+ },
+ {
+  "type": "p",
+  "text": "These Terms are written in English. Where translations are provided for convenience, the English version prevails in all cases of conflict or ambiguity."
+ },
+ {
+  "type": "p",
+  "text": "Future Documents."
+ },
+ {
+  "type": "p",
+  "text": "NAAMPATA may publish additional legal documents (Document 10 onwards) at any time, including without limitation: Payments & Escrow Terms; Enterprise Licence Agreement; Advertising & Sponsored Content Policy; and AI Services Terms. Upon publication at ⟦www.naampata.com/legal⟧(http://www.naampata.com/legal), each additional document is incorporated into and subject to the Legal Suite conflict hierarchy. Material changes take effect no earlier than 14 calendar days after notification."
+ }
+]

@@ -67,7 +67,7 @@ export function CookieConsent() {
 
 export function CookieSettingsLink() {
   return (
-    <button type="button" className="text-sm hover:text-white" onClick={() => window.dispatchEvent(new Event("naampata:cookie-reopen"))}>
+    <button type="button" className="hover:text-white" onClick={() => window.dispatchEvent(new Event("naampata:cookie-reopen"))}>
       Cookie settings
     </button>
   );

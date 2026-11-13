@@ -1,0 +1,922 @@
+[
+ {
+  "type": "heading",
+  "text": "naampata Legal",
+  "level": 1
+ },
+ {
+  "type": "p",
+  "text": "NAAMPATA (SMC-PRIVATE) LIMITED"
+ },
+ {
+  "type": "p",
+  "text": "Corporate ID: 0330350 | NTN: I739330 | PSEB: Z-25-19606/26"
+ },
+ {
+  "type": "p",
+  "text": "Office No. 4, Taj Market, Neewan Bazaar, Ghakhar, Wazirabad, Gujranwala, Punjab, Pakistan"
+ },
+ {
+  "type": "p",
+  "text": "⟦legal@naampata.com⟧(mailto:legal@naampata.com) | ⟦support@naampata.com⟧(mailto:support@naampata.com) | +92 321 111 6966"
+ },
+ {
+  "type": "p",
+  "text": "Cookie Policy"
+ },
+ {
+  "type": "p",
+  "text": "Document 6 of 9 · NAAMPATA (SMC-PRIVATE) LIMITED · Web Application Users"
+ },
+ {
+  "type": "p",
+  "text": "Effective: June 2026 · ⟦www.naampata.com/legal⟧(http://www.naampata.com/legal)"
+ },
+ {
+  "type": "p",
+  "text": "__Legal Suite Reference — Document 6 of 9: __Cookie Policy. Audience: All web application users (⟦www.naampata.com⟧(http://www.naampata.com)). This document forms part of the NAAMPATA Legal Suite (9 documents). All documents are published at ⟦www.naampata.com/legal⟧(http://www.naampata.com/legal) and are incorporated into one integrated legal framework. Governs cookies and web tracking technologies on NAAMPATA web properties. Mobile app tracking is governed by the Privacy Policy (Document 1). Consent is managed via CMP at ⟦www.naampata.com/cookie-settings⟧(http://www.naampata.com/cookie-settings)."
+ },
+ {
+  "type": "p",
+  "text": "This Cookie Policy explains how NAAMPATA (SMC-PRIVATE) LIMITED uses cookies, web beacons, pixel tags, local storage, session storage, and similar tracking technologies (\"Tracking Technologies\") on the NAAMPATA web application (⟦www.naampata.com⟧(http://www.naampata.com) and all subdomains). Mobile application tracking is governed separately by the Privacy Policy (Document 1), Sections 5 and 8."
+ },
+ {
+  "type": "p",
+  "text": "__Cookie Preference Centre: __Manage your cookie and tracking preferences at any time: ⟦www.naampata.com/cookie-settings⟧(http://www.naampata.com/cookie-settings). Non-essential Tracking Technologies are NEVER placed on your device until you provide an active, informed, specific choice through our Consent Management Platform (CMP)."
+ },
+ {
+  "type": "heading",
+  "text": "1. Definitions",
+  "level": 1
+ },
+ {
+  "type": "p",
+  "text": "Term"
+ },
+ {
+  "type": "p",
+  "text": "Definition"
+ },
+ {
+  "type": "p",
+  "text": "\"Cookies\""
+ },
+ {
+  "type": "p",
+  "text": "Small text files placed on your device or browser when you visit a website. Used for session management, preference storage, analytics tracking, and advertising purposes."
+ },
+ {
+  "type": "p",
+  "text": "\"Tracking Technologies\""
+ },
+ {
+  "type": "p",
+  "text": "Cookies and all similar web tracking methods, including web beacons (tracking pixels), pixel tags, local storage objects (LSOs), session storage, IndexedDB, Canvas fingerprinting, and JavaScript-based trackers."
+ },
+ {
+  "type": "p",
+  "text": "\"Strictly Necessary\""
+ },
+ {
+  "type": "p",
+  "text": "Tracking Technologies that are technically essential for the web application to function. May be placed without prior consent under applicable law."
+ },
+ {
+  "type": "p",
+  "text": "\"Non-Essential\""
+ },
+ {
+  "type": "p",
+  "text": "All Tracking Technologies that are not Strictly Necessary — including analytics, functional preference, marketing/remarketing, and affiliate attribution technologies. All require prior informed active consent."
+ },
+ {
+  "type": "p",
+  "text": "\"CMP\""
+ },
+ {
+  "type": "p",
+  "text": "Consent Management Platform — the cookie consent banner and Preference Centre at ⟦www.naampata.com/cookie-settings⟧(http://www.naampata.com/cookie-settings) through which you manage all Tracking Technology preferences."
+ },
+ {
+  "type": "p",
+  "text": "\"First-Party\""
+ },
+ {
+  "type": "p",
+  "text": "Tracking Technologies set directly by NAAMPATA from the naampata.com domain or its subdomains."
+ },
+ {
+  "type": "p",
+  "text": "\"Third-Party\""
+ },
+ {
+  "type": "p",
+  "text": "Tracking Technologies set by third-party domains embedded within the NAAMPATA web application (e.g. Google Analytics, Firebase)."
+ },
+ {
+  "type": "p",
+  "text": "\"Session Cookie\""
+ },
+ {
+  "type": "p",
+  "text": "Expires automatically when you close your browser or end your browsing session."
+ },
+ {
+  "type": "p",
+  "text": "\"Persistent Cookie\""
+ },
+ {
+  "type": "p",
+  "text": "Remains on your device until its specified expiry date or until you manually delete it."
+ },
+ {
+  "type": "heading",
+  "text": "2. Core Principle: Consent Before Placement",
+  "level": 1
+ },
+ {
+  "type": "p",
+  "text": "__NOTICE: __Non-Essential Tracking Technologies are NEVER placed on your device unless and until you provide an active, specific, informed choice through our CMP. Consent is not assumed from continued browsing or inaction. Each category of non-essential technology requires separate consent."
+ },
+ {
+  "type": "p",
+  "text": "On your first visit to the NAAMPATA web application, you will see our CMP consent banner. Your options are: (a) ACCEPT ALL — consent to all categories including analytics, functional preferences, and affiliate attribution; (b) REJECT ALL / ESSENTIAL ONLY — decline all non-essential technologies (the site remains fully functional); or (c) MANAGE PREFERENCES — choose specific categories individually via the Preference Centre at ⟦www.naampata.com/cookie-settings⟧(http://www.naampata.com/cookie-settings). Your choices are stored in a first-party consent record cookie (naampata_consent) and honoured on all subsequent visits. You may change your preferences at any time by returning to ⟦www.naampata.com/cookie-settings⟧(http://www.naampata.com/cookie-settings). Withdrawing consent does not affect the lawfulness of processing conducted before withdrawal."
+ },
+ {
+  "type": "p",
+  "text": "Strictly Necessary Tracking Technologies (authentication session tokens, CSRF protection tokens, load balancer persistence cookies, fraud prevention signals, and consent record storage) are placed automatically as they are technically required for the web application to function. These do not require prior consent under applicable law including GDPR Recital 25."
+ },
+ {
+  "type": "heading",
+  "text": "3. Cookie Categories, Purposes & Legal Bases",
+  "level": 1
+ },
+ {
+  "type": "p",
+  "text": "Category"
+ },
+ {
+  "type": "p",
+  "text": "Purpose & Examples"
+ },
+ {
+  "type": "p",
+  "text": "Legal Basis"
+ },
+ {
+  "type": "p",
+  "text": "Expiry Range"
+ },
+ {
+  "type": "p",
+  "text": "Opt-Out?"
+ },
+ {
+  "type": "p",
+  "text": "Strictly Necessary"
+ },
+ {
+  "type": "p",
+  "text": "Session authentication; CSRF protection; load balancer persistence; consent record storage (naampata_consent); security rate limiting; core fraud prevention. Examples: naampata_session, naampata_csrf, naampata_consent."
+ },
+ {
+  "type": "p",
+  "text": "Legitimate Interests / Legal Obligation — consent not required (GDPR Recital 25)"
+ },
+ {
+  "type": "p",
+  "text": "Session to 12 months depending on type"
+ },
+ {
+  "type": "p",
+  "text": "NO — technically essential; blocking prevents login and core functionality"
+ },
+ {
+  "type": "p",
+  "text": "Functional / Preference"
+ },
+ {
+  "type": "p",
+  "text": "Language preference; display mode (light/dark theme); form field retention; notification preference settings. Example: naampata_pref."
+ },
+ {
+  "type": "p",
+  "text": "Consent — GDPR Art. 6(1)(a)"
+ },
+ {
+  "type": "p",
+  "text": "Up to 12 months"
+ },
+ {
+  "type": "p",
+  "text": "YES — via Preference Centre (⟦www.naampata.com/cookie-settings⟧(http://www.naampata.com/cookie-settings))"
+ },
+ {
+  "type": "p",
+  "text": "Analytics & Performance"
+ },
+ {
+  "type": "p",
+  "text": "Web traffic measurement; page performance monitoring; feature adoption rates; error frequency; user flow analysis; conversion funnel tracking. Current tools: Google Analytics 4 (GA4), Firebase Analytics."
+ },
+ {
+  "type": "p",
+  "text": "Consent — GDPR Art. 6(1)(a)"
+ },
+ {
+  "type": "p",
+  "text": "GA4: up to 26 months (default configuration). Firebase: per session."
+ },
+ {
+  "type": "p",
+  "text": "YES — via Preference Centre; also via GA4 Browser Opt-Out Add-On"
+ },
+ {
+  "type": "p",
+  "text": "Marketing & Remarketing"
+ },
+ {
+  "type": "p",
+  "text": "Advertising conversion tracking; remarketing audience creation; ad performance measurement. NOT CURRENTLY ACTIVE on the Platform. Pre-authorised in the Legal Suite for future introduction only. FRESH INDIVIDUAL CMP CONSENT is required before any marketing cookie is placed — pre-authorisation in the Legal Suite does NOT constitute advance consent from individuals."
+ },
+ {
+  "type": "p",
+  "text": "Consent — GDPR Art. 6(1)(a). Fresh, explicit, individual consent required before any activation. The consent banner will be re-presented for this category."
+ },
+ {
+  "type": "p",
+  "text": "TBD at introduction"
+ },
+ {
+  "type": "p",
+  "text": "YES — via Preference Centre before and after activation"
+ },
+ {
+  "type": "p",
+  "text": "Affiliate Attribution"
+ },
+ {
+  "type": "p",
+  "text": "First-party attribution cookie recording the referral link click event for commission calculation under the Affiliate & Commission Policy (Document 8). 10-day attribution window from click. Example: naampata_aff."
+ },
+ {
+  "type": "p",
+  "text": "Legitimate Interests / Contract — Art. 6(1)(b)/(f)"
+ },
+ {
+  "type": "p",
+  "text": "10 calendar days from qualifying click event"
+ },
+ {
+  "type": "p",
+  "text": "Limited — required for affiliate commission processing per Document 8; override available via manual referral code entry"
+ },
+ {
+  "type": "p",
+  "text": "Security & Fraud Prevention"
+ },
+ {
+  "type": "p",
+  "text": "Bot detection; suspicious behaviour pattern analysis; CSRF token management; API rate limiting enforcement; security incident correlation and anomaly detection."
+ },
+ {
+  "type": "p",
+  "text": "Legitimate Interests / Legal Obligation"
+ },
+ {
+  "type": "p",
+  "text": "Session to 90 days depending on signal type"
+ },
+ {
+  "type": "p",
+  "text": "NO — required for Platform security and fraud prevention"
+ },
+ {
+  "type": "heading",
+  "text": "4. Cookie Inventory",
+  "level": 1
+ },
+ {
+  "type": "p",
+  "text": "Cookie Name / Prefix"
+ },
+ {
+  "type": "p",
+  "text": "Category"
+ },
+ {
+  "type": "p",
+  "text": "Provider"
+ },
+ {
+  "type": "p",
+  "text": "Purpose"
+ },
+ {
+  "type": "p",
+  "text": "Expiry"
+ },
+ {
+  "type": "p",
+  "text": "naampata_session"
+ },
+ {
+  "type": "p",
+  "text": "Strictly Necessary"
+ },
+ {
+  "type": "p",
+  "text": "NAAMPATA"
+ },
+ {
+  "type": "p",
+  "text": "Authenticated user session management token"
+ },
+ {
+  "type": "p",
+  "text": "Session end"
+ },
+ {
+  "type": "p",
+  "text": "naampata_csrf"
+ },
+ {
+  "type": "p",
+  "text": "Strictly Necessary"
+ },
+ {
+  "type": "p",
+  "text": "NAAMPATA"
+ },
+ {
+  "type": "p",
+  "text": "Cross-site request forgery (CSRF) attack protection token"
+ },
+ {
+  "type": "p",
+  "text": "Session end"
+ },
+ {
+  "type": "p",
+  "text": "naampata_consent"
+ },
+ {
+  "type": "p",
+  "text": "Strictly Necessary"
+ },
+ {
+  "type": "p",
+  "text": "NAAMPATA"
+ },
+ {
+  "type": "p",
+  "text": "Stores your CMP consent choices and timestamp"
+ },
+ {
+  "type": "p",
+  "text": "12 months"
+ },
+ {
+  "type": "p",
+  "text": "naampata_aff"
+ },
+ {
+  "type": "p",
+  "text": "Affiliate Attribution"
+ },
+ {
+  "type": "p",
+  "text": "NAAMPATA"
+ },
+ {
+  "type": "p",
+  "text": "Referral code click event attribution for Affiliate Programme"
+ },
+ {
+  "type": "p",
+  "text": "10 days from click"
+ },
+ {
+  "type": "p",
+  "text": "naampata_pref"
+ },
+ {
+  "type": "p",
+  "text": "Functional"
+ },
+ {
+  "type": "p",
+  "text": "NAAMPATA"
+ },
+ {
+  "type": "p",
+  "text": "Language preference; display mode (light/dark theme)"
+ },
+ {
+  "type": "p",
+  "text": "12 months"
+ },
+ {
+  "type": "p",
+  "text": "_ga"
+ },
+ {
+  "type": "p",
+  "text": "Analytics"
+ },
+ {
+  "type": "p",
+  "text": "Google LLC"
+ },
+ {
+  "type": "p",
+  "text": "Google Analytics 4 — unique client identifier for traffic measurement"
+ },
+ {
+  "type": "p",
+  "text": "26 months"
+ },
+ {
+  "type": "p",
+  "text": "_ga_[ID]"
+ },
+ {
+  "type": "p",
+  "text": "Analytics"
+ },
+ {
+  "type": "p",
+  "text": "Google LLC"
+ },
+ {
+  "type": "p",
+  "text": "Google Analytics 4 — session and campaign state container"
+ },
+ {
+  "type": "p",
+  "text": "26 months"
+ },
+ {
+  "type": "p",
+  "text": "_gid"
+ },
+ {
+  "type": "p",
+  "text": "Analytics"
+ },
+ {
+  "type": "p",
+  "text": "Google LLC"
+ },
+ {
+  "type": "p",
+  "text": "Google Analytics — distinguishes individual users within a 24-hour period"
+ },
+ {
+  "type": "p",
+  "text": "24 hours"
+ },
+ {
+  "type": "p",
+  "text": "_gat_gtag_*"
+ },
+ {
+  "type": "p",
+  "text": "Analytics"
+ },
+ {
+  "type": "p",
+  "text": "Google LLC"
+ },
+ {
+  "type": "p",
+  "text": "Google Analytics — request throttling (limits data collection rate)"
+ },
+ {
+  "type": "p",
+  "text": "1 minute"
+ },
+ {
+  "type": "p",
+  "text": "firebase_auth"
+ },
+ {
+  "type": "p",
+  "text": "Strictly Necessary"
+ },
+ {
+  "type": "p",
+  "text": "Google LLC (Firebase)"
+ },
+ {
+  "type": "p",
+  "text": "Firebase Authentication session persistence token"
+ },
+ {
+  "type": "p",
+  "text": "Session / auth-configurable"
+ },
+ {
+  "type": "p",
+  "text": "This inventory reflects the current cookie deployment at the Effective Date of this Policy. NAAMPATA may add, modify, or remove individual cookies as part of normal Platform updates. Material additions to non-essential cookie categories will be disclosed in an updated version of this Policy before deployment. The live Preference Centre at ⟦www.naampata.com/cookie-settings⟧(http://www.naampata.com/cookie-settings) always reflects the current active configuration."
+ },
+ {
+  "type": "heading",
+  "text": "5. Third-Party Tracking Technology Providers",
+  "level": 1
+ },
+ {
+  "type": "p",
+  "text": "Provider"
+ },
+ {
+  "type": "p",
+  "text": "Technology Type"
+ },
+ {
+  "type": "p",
+  "text": "Purpose"
+ },
+ {
+  "type": "p",
+  "text": "Privacy Policy & Opt-Out"
+ },
+ {
+  "type": "p",
+  "text": "Google LLC — Google Analytics (GA4)"
+ },
+ {
+  "type": "p",
+  "text": "Analytics (persistent cookies)"
+ },
+ {
+  "type": "p",
+  "text": "Web traffic measurement; user behaviour analysis; conversion tracking; performance monitoring"
+ },
+ {
+  "type": "p",
+  "text": "policies.google.com/privacy | Opt-out: tools.google.com/dlpage/gaoptout"
+ },
+ {
+  "type": "p",
+  "text": "Google LLC — Firebase Analytics"
+ },
+ {
+  "type": "p",
+  "text": "Analytics (SDK)"
+ },
+ {
+  "type": "p",
+  "text": "App and web performance analytics; crash reporting; user event tracking"
+ },
+ {
+  "type": "p",
+  "text": "policies.google.com/privacy | Via Google account privacy settings"
+ },
+ {
+  "type": "p",
+  "text": "Google LLC — Google Maps / Places API"
+ },
+ {
+  "type": "p",
+  "text": "Functional (API)"
+ },
+ {
+  "type": "p",
+  "text": "Map display on Business listing pages; address autocomplete during Business registration (one-time use only)"
+ },
+ {
+  "type": "p",
+  "text": "policies.google.com/privacy"
+ },
+ {
+  "type": "p",
+  "text": "Google LLC — Firebase Authentication"
+ },
+ {
+  "type": "p",
+  "text": "Strictly Necessary (SDK)"
+ },
+ {
+  "type": "p",
+  "text": "Google OAuth sign-in; web session management and token persistence"
+ },
+ {
+  "type": "p",
+  "text": "policies.google.com/privacy"
+ },
+ {
+  "type": "p",
+  "text": "Meta Platforms Inc. — WhatsApp"
+ },
+ {
+  "type": "p",
+  "text": "Functional (click-to-chat)"
+ },
+ {
+  "type": "p",
+  "text": "Click-to-WhatsApp business contact button functionality on Paid Plan Business profiles"
+ },
+ {
+  "type": "p",
+  "text": "whatsapp.com/legal/privacy-policy"
+ },
+ {
+  "type": "p",
+  "text": "Web Payment Gateway (provider disclosed in account dashboard)"
+ },
+ {
+  "type": "p",
+  "text": "Strictly Necessary (iframe)"
+ },
+ {
+  "type": "p",
+  "text": "Secure web platform subscription payment processing (PCI-DSS Level 1 compliant)"
+ },
+ {
+  "type": "p",
+  "text": "Provider's own privacy policy — linked in the payment interface"
+ },
+ {
+  "type": "p",
+  "text": "NAAMPATA (first-party)"
+ },
+ {
+  "type": "p",
+  "text": "Affiliate Attribution (first-party cookie)"
+ },
+ {
+  "type": "p",
+  "text": "Referral code click attribution for Affiliate Programme commission calculation under Document 8"
+ },
+ {
+  "type": "p",
+  "text": "This Cookie Policy; Affiliate & Commission Policy (Document 8)"
+ },
+ {
+  "type": "p",
+  "text": "Future Advertising Networks (pre-authorised; NOT currently active)"
+ },
+ {
+  "type": "p",
+  "text": "Marketing & Remarketing"
+ },
+ {
+  "type": "p",
+  "text": "Future targeted advertising; conversion tracking; remarketing audiences. Specific providers will be listed here before activation, with fresh individual CMP consent obtained."
+ },
+ {
+  "type": "p",
+  "text": "Will be disclosed at the time of activation with full provider details and opt-out links"
+ },
+ {
+  "type": "heading",
+  "text": "6. Managing Your Cookie Preferences",
+  "level": 1
+ },
+ {
+  "type": "heading",
+  "text": "6.1 CMP Preference Centre (Recommended Method)",
+  "level": 2
+ },
+ {
+  "type": "p",
+  "text": "The most effective and comprehensive method to manage all Tracking Technology preferences is via our CMP Preference Centre at ⟦www.naampata.com/cookie-settings⟧(http://www.naampata.com/cookie-settings). You can: enable or disable specific non-essential categories; withdraw any previously given consent; and update preferences at any time with immediate effect."
+ },
+ {
+  "type": "heading",
+  "text": "6.2 Browser-Level Controls",
+  "level": 2
+ },
+ {
+  "type": "list",
+  "ordered": false,
+  "items": [
+   "Google Chrome: Settings → Privacy and Security → Cookies and Other Site Data",
+   "Mozilla Firefox: Settings → Privacy & Security → Cookies and Site Data",
+   "Apple Safari: Settings → Privacy → Manage Website Data",
+   "Microsoft Edge: Settings → Site permissions → Cookies and site data",
+   "Opera: Settings → Privacy & security → Cookies"
+  ]
+ },
+ {
+  "type": "p",
+  "text": "Important: Blocking Strictly Necessary cookies will prevent you from logging in and will cause the web application to malfunction. Browser-level cookie deletion does not clear non-cookie local storage or session storage. Clearing cookies resets your consent record — the consent banner will be re-displayed on your next visit."
+ },
+ {
+  "type": "heading",
+  "text": "6.3 Google Analytics Opt-Out (Cross-Site)",
+  "level": 2
+ },
+ {
+  "type": "p",
+  "text": "To prevent Google Analytics from collecting your data across all websites: install the Google Analytics Opt-out Browser Add-on at ⟦https://tools\\.google\\.com/dlpage/gaoptout\\⟧(https://tools%5C.google%5C.com/dlpage/gaoptout%5C). This prevents the GA JavaScript (analytics.js, gtag.js) from sending data to Google Analytics for your browser sessions."
+ },
+ {
+  "type": "heading",
+  "text": "6.4 Mobile Device Settings",
+  "level": 2
+ },
+ {
+  "type": "list",
+  "ordered": false,
+  "items": [
+   "iOS: Settings → Safari → Privacy & Security → Block All Cookies (note: may break some website functionality). iOS App Tracking Transparency: Settings → Privacy & Security → Tracking → disable \"Allow Apps to Request to Track\".",
+   "Android: Settings → Privacy → Ads → Opt out of Ads Personalisation. Google account: myaccount.google.com/data-and-privacy → Ad settings."
+  ]
+ },
+ {
+  "type": "heading",
+  "text": "7. Affiliate Attribution Tracking",
+  "level": 1
+ },
+ {
+  "type": "p",
+  "text": "When a Business accesses the Platform via an Affiliate participant's referral link, NAAMPATA places a first-party attribution cookie (naampata_aff) with a 10-day attribution window from the click event. This cookie is used EXCLUSIVELY to attribute the subsequent Business signup to the correct Affiliate participant for commission calculation under the Affiliate & Commission Policy (Document 8). Server-side referral code entry by the Business during signup takes ABSOLUTE precedence over cookie attribution — if both a valid attribution cookie and a manually entered referral code are present, the manually entered code governs without exception."
+ },
+ {
+  "type": "heading",
+  "text": "8. Web Device Fingerprinting (Fraud Prevention Only)",
+  "level": 1
+ },
+ {
+  "type": "p",
+  "text": "For fraud prevention, enforcement of permanent account bans against re-registration, and detection of coordinated abusive behaviour patterns, our web application may collect browser and device signals to generate a probabilistic device identifier. Signals may include: browser type and version; operating system and version; screen resolution and colour depth; time zone and language settings; font availability (Canvas API); and WebGL renderer information. This processing is conducted EXCLUSIVELY for security and fraud prevention — it is NOT used for advertising targeting, commercial user profiling, or third-party data sharing (except with fraud-prevention sub-processors under strict data processing agreements). Lawful basis: Legitimate Interests (GDPR Art. 6(1)(f)) — LIA documented."
+ },
+ {
+  "type": "heading",
+  "text": "9. Future Advertising Technologies",
+  "level": 1
+ },
+ {
+  "type": "p",
+  "text": "__IMPORTANT: __Marketing and remarketing technologies are pre-authorised under the Legal Suite but are NOT currently deployed or active on the Platform. When advertising features are introduced: (1) this Policy will be updated with specific advertising platforms, cookie names, targeting data categories, and opt-out mechanisms; (2) the consent banner will be refreshed requiring FRESH individual CMP consent for the advertising category before any cookie is placed; (3) Businesses using advertising features will be subject to additional Advertising Terms; (4) minimum 14 calendar days' advance notice will be provided to registered users."
+ },
+ {
+  "type": "heading",
+  "text": "10. Consent Records & Audit Trail",
+  "level": 1
+ },
+ {
+  "type": "p",
+  "text": "Each consent event through our CMP is recorded with: UTC timestamp of the consent action; consent choices made (accepted/rejected per category); version identifier and hash of this Cookie Policy at the time of consent; truncated IP address (last octet removed where required by applicable law); and browser type and session identifier. Consent records are retained for a minimum of 7 years as evidence of valid consent under GDPR Article 7. Available on request from ⟦legal@naampata.com⟧(mailto:legal@naampata.com) (Subject: \"Cookie Policy Query\")."
+ },
+ {
+  "type": "heading",
+  "text": "11. Changes to This Cookie Policy",
+  "level": 1
+ },
+ {
+  "type": "p",
+  "text": "We may update this Cookie Policy at any time. Material changes (introduction of a new category, new third-party provider, or change in purpose) will be notified by: updating the Effective Date; displaying a refreshed consent banner requiring you to review and confirm your preferences; and, for registered users, email notification where the change materially affects your rights. Previous versions of this Policy are archived and available on request from ⟦legal@naampata.com⟧(mailto:legal@naampata.com)."
+ },
+ {
+  "type": "heading",
+  "text": "Limitation of Liability",
+  "level": 2
+ },
+ {
+  "type": "p",
+  "text": "TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE TOTAL CUMULATIVE AGGREGATE LIABILITY OF NAAMPATA (SMC-PRIVATE) LIMITED, ITS AFFILIATES, SUBSIDIARIES, DIRECTORS, OFFICERS, EMPLOYEES, AGENTS, CONTRACTORS, LICENSORS, SUCCESSORS, AND ASSIGNS (COLLECTIVELY \"NAAMPATA PARTIES\") TO YOU, ARISING OUT OF OR IN CONNECTION WITH THE PLATFORM, THESE TERMS, OR ANY SERVICES PROVIDED UNDER THEM — WHETHER IN CONTRACT, TORT (INCLUDING NEGLIGENCE), MISREPRESENTATION, STATUTE, OR OTHERWISE — SHALL NOT EXCEED THE GREATER OF: (A) THE TOTAL SUBSCRIPTION AND PLATFORM FEES ACTUALLY PAID BY YOU DIRECTLY TO NAAMPATA (NOT VIA APPLE OR GOOGLE) IN THE THREE (3) CALENDAR MONTHS IMMEDIATELY PRECEDING THE EVENT GIVING RISE TO THE CLAIM; OR (B) PKR 5,000 (FIVE THOUSAND PAKISTANI RUPEES)."
+ },
+ {
+  "type": "p",
+  "text": "For amounts paid through Apple App Store or Google Play Store: NAAMPATA has no access to or control over such funds. The applicable app store's refund policy governs exclusively. This cap applies on a per-claimant, lifetime aggregate basis covering all claims by you, whether from a single event or series of related events."
+ },
+ {
+  "type": "p",
+  "text": "Exclusion of Indirect Losses."
+ },
+ {
+  "type": "p",
+  "text": "TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE NAAMPATA PARTIES SHALL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, EXEMPLARY, PUNITIVE, OR ENHANCED DAMAGES, OR ANY LOSS OF PROFITS, REVENUE, BUSINESS, GOODWILL, DATA, OPPORTUNITY, ANTICIPATED SAVINGS, OR MANAGEMENT TIME, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES, WHETHER IN CONTRACT, TORT, OR UNDER ANY OTHER THEORY."
+ },
+ {
+  "type": "p",
+  "text": "Mandatory Law Carve-Outs."
+ },
+ {
+  "type": "p",
+  "text": "Nothing in this clause limits or excludes liability for: (i) death or personal injury caused by NAAMPATA's proven gross negligence or wilful misconduct; (ii) fraud or fraudulent misrepresentation by NAAMPATA; or (iii) any other liability that cannot be lawfully limited or excluded under applicable mandatory law, including mandatory consumer protection rights in the EU/EEA, UK, and under Pakistan's Consumer Rights Act 2020."
+ },
+ {
+  "type": "heading",
+  "text": "Disclaimer of Warranties",
+  "level": 2
+ },
+ {
+  "type": "p",
+  "text": "THE PLATFORM AND ALL CONTENT, SERVICES, FEATURES, RANKINGS, SEARCH RESULTS, AI OUTPUTS, AND INFORMATION PROVIDED THROUGH THE PLATFORM ARE MADE AVAILABLE \"AS IS\" AND \"AS AVAILABLE\" WITHOUT ANY WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. THE NAAMPATA PARTIES EXPRESSLY DISCLAIM ALL WARRANTIES, INCLUDING IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, SATISFACTORY QUALITY, TITLE, AND NON-INFRINGEMENT. NAAMPATA DOES NOT WARRANT THAT: (A) THE PLATFORM WILL BE UNINTERRUPTED, ERROR-FREE, OR SECURE; (B) DEFECTS WILL BE CORRECTED; (C) THE PLATFORM IS FREE FROM HARMFUL COMPONENTS; (D) SEARCH RESULTS, RANKINGS, OR AI OUTPUTS WILL BE ACCURATE, COMPLETE, OR COMMERCIALLY USEFUL; OR (E) ANY SPECIFIC COMMERCIAL RESULT WILL BE ACHIEVED FROM ANY PLAN, FEATURE, OR LISTING. NOTHING IN THIS CLAUSE EXCLUDES RIGHTS THAT CANNOT LAWFULLY BE EXCLUDED UNDER APPLICABLE MANDATORY CONSUMER PROTECTION LAW."
+ },
+ {
+  "type": "heading",
+  "text": "Force Majeure",
+  "level": 2
+ },
+ {
+  "type": "p",
+  "text": "NAAMPATA shall not be liable for any failure or delay in performing its obligations under these Terms to the extent caused by circumstances beyond its reasonable control, including: acts of God; natural disasters; pandemic or epidemic; war, armed conflict, or civil unrest; acts or omissions of government or regulatory authorities; cyberattacks or malicious third-party interference; failure of critical internet or telecommunications infrastructure; power outages; or failure of third-party service providers including AWS, Google, Apple, or Firebase. Upon a Force Majeure Event, NAAMPATA will: (i) notify affected users as soon as reasonably practicable; (ii) take commercially reasonable steps to minimise impact and restore service; and (iii) where the event continues for more than sixty (60) calendar days, either party may terminate affected services by written notice, subject to applicable refund provisions under the Subscription & Refund Policy (Document 4). Force Majeure does not excuse payment obligations for services already rendered before the event."
+ },
+ {
+  "type": "heading",
+  "text": "Governing Law & Dispute Resolution",
+  "level": 2
+ },
+ {
+  "type": "p",
+  "text": "These Terms and all disputes, claims, or proceedings arising out of or in connection with them — including non-contractual disputes — are governed by and construed in accordance with the laws of the Islamic Republic of Pakistan, including the Companies Act 2017, Contract Act 1872, Electronic Transactions Ordinance 2002 (ETO 2002), Prevention of Electronic Crimes Act 2016 (PECA 2016), Consumer Rights Act 2020, and Competition Act 2010, without regard to conflict-of-law principles."
+ },
+ {
+  "type": "p",
+  "text": "Mandatory pre-litigation resolution: Before commencing any formal proceedings, you must submit a written Dispute Notice to ⟦legal@naampata.com⟧(mailto:legal@naampata.com) (Subject: \"Dispute Notice\"). The parties shall attempt good-faith resolution for thirty (30) calendar days. If unresolved, disputes shall be submitted to the exclusive jurisdiction of the courts of Lahore, Punjab, Pakistan, except that EU/EEA and UK consumers retain the non-waivable right to bring proceedings before courts in their country of residence under applicable mandatory consumer protection law."
+ },
+ {
+  "type": "p",
+  "text": "EU/EEA consumers: EU Online Dispute Resolution — ⟦https://ec\\.europa\\.eu/consumers/odr\\⟧(https://ec%5C.europa%5C.eu/consumers/odr%5C). UK consumers: applicable ADR scheme. Pakistani consumers: Consumer Rights Commission of Pakistan (CRCP) or relevant provincial consumer authority. NAAMPATA is not obligated to participate in any alternative dispute resolution scheme except where required by applicable mandatory law."
+ },
+ {
+  "type": "heading",
+  "text": "General Provisions",
+  "level": 2
+ },
+ {
+  "type": "p",
+  "text": "Entire Agreement."
+ },
+ {
+  "type": "p",
+  "text": "The NAAMPATA Legal Suite (all 9 documents) constitutes the entire agreement between you and NAAMPATA concerning the Platform and supersedes all prior agreements, understandings, representations, and communications, written or oral, including all prior versions of any Legal Suite document."
+ },
+ {
+  "type": "p",
+  "text": "Severability."
+ },
+ {
+  "type": "p",
+  "text": "If any provision of these Terms is found invalid, illegal, or unenforceable by a court of competent jurisdiction, it shall be modified to the minimum extent necessary to make it valid, legal, and enforceable, or severed if modification is not possible, without affecting the validity and enforceability of the remaining provisions."
+ },
+ {
+  "type": "p",
+  "text": "No Waiver."
+ },
+ {
+  "type": "p",
+  "text": "Failure to enforce any provision of these Terms does not constitute a waiver of that provision or any other provision. Any waiver must be in writing and signed by an authorised NAAMPATA representative to be effective."
+ },
+ {
+  "type": "p",
+  "text": "Assignment."
+ },
+ {
+  "type": "p",
+  "text": "You may not assign, transfer, novate, or sub-licence any of your rights or obligations under these Terms without NAAMPATA's prior written consent. Any purported assignment without consent is void. NAAMPATA may freely assign all of its rights and obligations, including in connection with corporate restructuring, merger, acquisition, or asset sale, with reasonable prior notice of any material change to the contracting entity."
+ },
+ {
+  "type": "p",
+  "text": "No Third-Party Rights."
+ },
+ {
+  "type": "p",
+  "text": "These Terms are for the benefit of the contracting parties only. No third party has any right to enforce any provision under applicable third-party rights legislation."
+ },
+ {
+  "type": "p",
+  "text": "Survival."
+ },
+ {
+  "type": "p",
+  "text": "All provisions that by their nature should survive termination of these Terms shall survive, including: intellectual property ownership, content licences, limitation of liability, exclusion of indirect damages, warranty disclaimer, class action waiver, indemnification, sanctions compliance, governing law, dispute resolution, and these general provisions."
+ },
+ {
+  "type": "p",
+  "text": "Relationship of the Parties."
+ },
+ {
+  "type": "p",
+  "text": "Nothing in these Terms creates any employment, agency, partnership, joint venture, franchise, or fiduciary relationship. The parties are independent contracting parties."
+ },
+ {
+  "type": "p",
+  "text": "Electronic Notices."
+ },
+ {
+  "type": "p",
+  "text": "All notices under these Terms shall be delivered electronically. Notices to you are sent to your registered email address or delivered as in-Platform notifications. Electronic delivery constitutes legally effective written notice for all purposes under these Terms, including under ETO 2002. Notices to NAAMPATA shall be sent to ⟦legal@naampata.com⟧(mailto:legal@naampata.com) with an appropriate subject line as specified in the relevant provision."
+ },
+ {
+  "type": "p",
+  "text": "Language."
+ },
+ {
+  "type": "p",
+  "text": "These Terms are written in English. Where translations are provided for convenience, the English version prevails in all cases of conflict or ambiguity."
+ },
+ {
+  "type": "p",
+  "text": "Future Documents."
+ },
+ {
+  "type": "p",
+  "text": "NAAMPATA may publish additional legal documents (Document 10 onwards) at any time, including without limitation: Payments & Escrow Terms; Enterprise Licence Agreement; Advertising & Sponsored Content Policy; and AI Services Terms. Upon publication at ⟦www.naampata.com/legal⟧(http://www.naampata.com/legal), each additional document is incorporated into and subject to the Legal Suite conflict hierarchy. Material changes take effect no earlier than 14 calendar days after notification."
+ }
+]
