@@ -12,7 +12,7 @@ export const useTicket = (id: string) => useQuery({ queryKey: ["support", "ticke
 export function useReply(id: string, onDone?: () => void) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: string) => supportService.reply(id, body),
+    mutationFn: (v: { body: string; files: File[] }) => supportService.reply(id, v.body, v.files),
     onSuccess: (ticket) => {
       qc.setQueryData(["support", "ticket", id], ticket);
       qc.invalidateQueries({ queryKey: ["support"] });

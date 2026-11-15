@@ -114,7 +114,7 @@ function OwnerItemView({ item, listing }: { item: OwnerItem; listing: OwnerListi
     <ItemDetailView
       preview
       data={{ item: { ...item, state: item.state === "DRAFT" || item.state === "PENDING" || item.state === "SCHEDULED" ? "LIVE" : item.state }, business: { id: listing.id, name: listing.name, rating: listing.rating, contact: listing.contact, yearEstablished: listing.yearEstablished }, reviews: [] }}
-      hrefForItem={(id) => `/account/business/items/${id}`}
+      hrefBase="/account/business/items"
     />
   );
 

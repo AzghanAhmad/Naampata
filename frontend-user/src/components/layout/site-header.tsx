@@ -14,7 +14,9 @@ import { useAuthStore } from "@/stores/auth.store";
 import { AccountStateBanner } from "@/components/account/account-state-banner";
 
 const NAV = [
-  { href: "/how-it-works", label: "How it works" },
+  { href: "/offers", label: "Offers" },
+  { href: "/events", label: "Events" },
+  { href: "/opportunities", label: "Opportunities" },
   { href: "/business", label: "For businesses" },
 ];
 
@@ -80,7 +82,7 @@ export function SiteHeader() {
       <AccountStateBanner />
       <Drawer open={menu} onClose={() => setMenu(false)} title="Menu">
         <nav aria-label="Mobile" className="flex flex-col gap-1" onClick={() => setMenu(false)}>
-          {[{ href: "/", label: "Home" }, ...NAV, { href: "/about", label: "About" }, { href: "/contact", label: "Contact us" }].map((n) => (
+          {[{ href: "/", label: "Home" }, ...NAV, { href: "/how-it-works", label: "How it works" }, { href: "/about", label: "About" }, { href: "/contact", label: "Contact us" }].map((n) => (
             <Link key={n.href} href={n.href} className="rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-navy-50">
               {n.label}
             </Link>

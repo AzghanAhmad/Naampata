@@ -49,7 +49,7 @@ export const chatService = {
     }
     return api.get(`/me/chats/${threadId}/messages`);
   },
-  send(threadId: string, text: string): Promise<ChatMessage> {
+  async send(threadId: string, text: string, files: File[] = []): Promise<ChatMessage> {
     if (useMocks) {
       if (typeof navigator !== "undefined" && !navigator.onLine) return fail(0, "OFFLINE", "You're offline.");
       if (BANNED.some((w) => text.toLowerCase().includes(w))) return fail(422, "WORD", "This message contains a word we don't allow.");
@@ -60,17 +60,22 @@ export const chatService = {
       if (sent.length >= 20) return fail(429, "RATE", "Please wait 60 seconds.");
       sent.push(now);
     }
-    const msg: ChatMessage = { id: `m-${Date.now()}`, threadId, fromMe: true, text, images: [], sentAt: new Date().toISOString(), status: "SENT" };
+    // CH: 1-5 photos per message.
+    if (files.length > 5) return fail(422, "IMAGES", "You can send up to 5 photos at once.");
+    const images = useMocks ? files.map((f) => URL.createObjectURL(f)) : [];
+    const msg: ChatMessage = { id: `m-${Date.now()}`, threadId, fromMe: true, text, images, sentAt: new Date().toISOString(), status: "SENT" };
     if (useMocks) {
       messages.push(msg);
       const t = threads.find((x) => x.id === threadId);
       if (t) {
-        t.lastMessage = text;
+        t.lastMessage = text || "Photo";
         t.lastMessageAt = msg.sentAt;
       }
       return delay(msg, 200);
     }
-    return api.post(`/me/chats/${threadId}/messages`, { text });
+    // Chat photos are saved private and shown through short-lived signed links (TS 4.5.1).
+    const uploaded = await Promise.all(files.map((f) => api.uploadFile<{ id: string }>(`/me/chats/${threadId}/images`, f)));
+    return api.post(`/me/chats/${threadId}/messages`, { text, imageIds: uploaded.map((u) => u.id) });
   },
   setArchived(threadId: string, archived: boolean): Promise<void> {
     if (useMocks) {

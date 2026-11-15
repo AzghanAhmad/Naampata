@@ -6,7 +6,7 @@ import { listings } from "./mock/listings.data";
 import { items, reviewsByListing } from "./mock/content.data";
 import { leadRows } from "./mock/account.data";
 import { categories } from "./mock/categories.data";
-import { cities, countries } from "./mock/geo.data";
+import { cities, countries, extraCityMeta } from "./mock/geo.data";
 import type { CategoryRef, FollowerEntry, Listing, ListingStats, ResponseStats } from "@/types/listing";
 import type { ItemBase, ItemKind } from "@/types/item";
 import type { ConsumerRequest, Review } from "@/types/engagement";
@@ -459,7 +459,7 @@ export const businessService = {
 
   /** City centre and time zone from NAAMPATA's city table; never geocoded (BL 4.0.1, 4.5.4, 4.9.10). */
   cityContext(cityId: string): Promise<{ lat: number; lng: number; timezone: string } | null> {
-    if (useMocks) return delay(cityGeo[cityId] ?? null, 50);
+    if (useMocks) return delay(cityGeo[cityId] ?? extraCityMeta[cityId] ?? null, 50);
     return api.get(`/geo/cities/${cityId}/context`);
   },
 
@@ -492,6 +492,8 @@ export const businessService = {
   /** Plausibility check on the server (BL 4.5.13, Rulebook 4.7.4): on land, inside the country, city matches. */
   checkPin(pin: { lat: number; lng: number }, countryCode: string, cityId: string): Promise<PinCheck> {
     if (useMocks) {
+      // A city without a stored radius (or an "Other" city) can't be checked here; the API does it (BL 4.5.13).
+      if (!cityGeo[cityId]) return delay<PinCheck>({ ok: true });
       const ranked = Object.entries(cityGeo)
         .map(([id, g]) => ({ id, km: distanceKm(pin, g), radiusKm: g.radiusKm }))
         .sort((a, b) => a.km - b.km);

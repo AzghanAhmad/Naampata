@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BarChart3, ClipboardList, CreditCard, ExternalLink, FileText, History, LayoutGrid, MessageSquare, Megaphone, Settings, Star, Users } from "lucide-react";
+import { BarChart3, ClipboardList, CreditCard, ExternalLink, FileText, History, LayoutGrid, MessageSquare, Megaphone, Settings, Star, Users, CalendarDays, Gavel } from "lucide-react";
 import { Badge, Skeleton } from "@/components/ui";
 import { SideNav, type SideNavSection } from "@/components/layout/side-nav";
 import { useMyListing } from "../hooks/use-business";
@@ -13,7 +13,9 @@ const sections: SideNavSection[] = [
     items: [
       { href: "/account/business/dashboard", label: "Overview", icon: <LayoutGrid className={icon} /> },
       { href: "/account/business/listing", label: "Listing", icon: <FileText className={icon} /> },
-      { href: "/account/business/items", label: "Offers & more", icon: <Megaphone className={icon} /> },
+      { href: "/account/business/offers", label: "Offers", icon: <Megaphone className={icon} /> },
+      { href: "/account/business/events", label: "Events", icon: <CalendarDays className={icon} /> },
+      { href: "/account/business/items", label: "Auctions & more", icon: <Gavel className={icon} /> },
       { href: "/account/business/requests", label: "Requests", icon: <ClipboardList className={icon} /> },
       { href: "/account/business/reviews", label: "Reviews", icon: <Star className={icon} /> },
       { href: "/account/business/inbox", label: "Inbox", icon: <MessageSquare className={icon} /> },

@@ -42,19 +42,20 @@ function columns(kind: ItemKind): Column<ItemBase>[] {
 }
 
 /** AU 4.4: the owner's list, grouped by state in a fixed order. */
-export function ItemsView() {
-  const [kind, setKind] = useState<ItemKind>("AUCTION");
+export function ItemsView({ fixedKind }: { fixedKind?: ItemKind } = {}) {
+  const [picked, setKind] = useState<ItemKind>("AUCTION");
+  const kind = fixedKind ?? picked;
   const q = useItems(kind);
   const label = ITEM_LABELS[kind];
-  const newHref = `/account/business/items/new?kind=${kind}`;
+  const newHref = fixedKind ? `/account/business/${ITEM_LABELS[kind].segment}/new` : `/account/business/items/new?kind=${kind}`;
   return (
     <>
       <PageHeader
-        title="Offers, events, auctions & opportunities"
+        title={fixedKind ? `Your ${ITEM_LABELS[kind].plural.toLowerCase()}` : "Offers, events, auctions & opportunities"}
         description="You pay only for the days each one is shown. Days are bought in the NAAMPATA app."
         actions={<ButtonLink href={newHref}><Plus className="h-4 w-4" />New {label.noun}</ButtonLink>}
       />
-      <Tabs className="mb-4" items={KINDS.map((k) => ({ value: k, label: ITEM_LABELS[k].plural }))} value={kind} onChange={setKind} />
+      {!fixedKind && <Tabs className="mb-4" items={KINDS.map((k) => ({ value: k, label: ITEM_LABELS[k].plural }))} value={kind} onChange={setKind} />}
       {q.isPending ? (
         <CardSkeleton lines={6} />
       ) : q.isError ? (

@@ -1,3 +1,6 @@
+import { listings as mockListings } from "./mock/listings.data";
+import { items as mockItems } from "./mock/content.data";
+import { LIMITS } from "@/constants/limits";
 import { api } from "@/lib/api-client";
 import { useMocks } from "@/config/env";
 import { delay, fail, paginate } from "./mock/delay";
@@ -6,7 +9,7 @@ import { mockCodes, mockSessionKey, readMockUser, writeMockUser, type CodeChalle
 import { AL } from "@/constants/auth";
 import type { CursorPage } from "@/types/common";
 import type { DeletionStatus, HistoryEntry, HistoryFilter, NotificationCategory, NotificationPreference, Provider, Session, User } from "@/types/user";
-import type { AppNotification, MyReview, ConsumerRequest, FollowedListing, SavedEntry } from "@/types/engagement";
+import type { AppNotification, MyReview, ReviewTarget, ConsumerRequest, FollowedListing, SavedEntry } from "@/types/engagement";
 
 /** A password, or — for an account with no password — a fresh Google/Apple sign-in (AL 3.9 step 1). */
 /** RQ 6.2 (Rule 7.6); the account-age and Paid-listing variants are server-side. */
@@ -220,6 +223,48 @@ export const userService = {
   listMyReviews(): Promise<MyReview[]> {
     if (useMocks) return delay(myReviews.filter((r) => r.state !== "DELETED").map((r) => ({ ...r })));
     return api.get("/me/reviews");
+  },
+  /** Choices for the "what are you reviewing" picker: businesses, or one kind of item (RV 1.3). */
+  reviewTargets(target: ReviewTarget): Promise<{ id: string; name: string; subtitle: string }[]> {
+    if (useMocks) {
+      if (target === "BUSINESS") {
+        return delay(mockListings.filter((l) => l.state === "LIVE").map((l) => ({ id: l.id, name: l.name, subtitle: `${l.primaryCategory.name} · ${l.address.cityName}` })), 150);
+      }
+      // TODO(spec): events and auctions open for reviews only from their start time (RV 3.7).
+      return delay(mockItems.filter((i) => i.kind === target && ["LIVE", "ENDED", "ARCHIVED"].includes(i.state)).map((i) => ({ id: i.id, name: i.title, subtitle: i.listingName })), 150);
+    }
+    return api.get("/me/review-targets", { query: { target } });
+  },
+  /** RV: stars required, up to 2,000 characters, up to 5 photos; one review per account per business or item; it starts as Checking. */
+  async createReview(input: { target: ReviewTarget; targetId: string; stars: number; text: string; files: File[] }): Promise<MyReview> {
+    if (useMocks) {
+      if (typeof navigator !== "undefined" && !navigator.onLine) return fail(0, "OFFLINE", "You need internet to post a review.");
+      if (input.stars < 1) return fail(422, "STARS", "Choose a star rating.");
+      if (input.files.length > LIMITS.review.photos) return fail(422, "PHOTOS", `You can add up to ${LIMITS.review.photos} photos.`);
+      if (myReviews.some((r) => r.target === input.target && r.targetId === input.targetId && r.state !== "DELETED")) return fail(409, "DUPLICATE", "You have already reviewed this.");
+      const item = mockItems.find((i) => i.id === input.targetId);
+      const listing = mockListings.find((l) => l.id === (item?.listingId ?? input.targetId));
+      const now = Date.now();
+      const created: MyReview = {
+        id: `mr-${now}`,
+        target: input.target,
+        targetId: input.targetId,
+        targetName: item?.title ?? listing?.name,
+        listingId: listing?.id ?? input.targetId,
+        businessName: listing?.name ?? "",
+        stars: input.stars as MyReview["stars"],
+        text: input.text,
+        images: input.files.map((f) => URL.createObjectURL(f)),
+        state: "CHECKING",
+        createdAt: new Date(now).toISOString(),
+        editableUntil: new Date(now + 24 * 3600_000).toISOString(),
+      };
+      myReviews.unshift(created);
+      return delay(created, 500);
+    }
+    // Review photos are saved private until the review passes its checks (TS 4.5.1).
+    const uploaded = await Promise.all(input.files.map((f) => api.uploadFile<{ id: string }>("/me/reviews/images", f)));
+    return api.post("/me/reviews", { target: input.target, targetId: input.targetId, stars: input.stars, text: input.text, imageIds: uploaded.map((u) => u.id) });
   },
   /** RV 3.3: edit only within 24 hours; the API enforces it too. */
   editReview(id: string, input: { stars: number; text: string }): Promise<void> {

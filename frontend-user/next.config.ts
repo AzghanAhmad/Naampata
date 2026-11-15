@@ -8,7 +8,7 @@ const apiOrigin = (() => {
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://maps.googleapis.com https://challenges.cloudflare.com`,
-  "img-src 'self' data: blob: https://picsum.photos https://*.googleapis.com https://*.gstatic.com",
+  "img-src 'self' data: blob: https://picsum.photos https://*.googleapis.com https://*.gstatic.com https://tile.openstreetmap.org",
   "frame-src https://www.google.com https://challenges.cloudflare.com",
   ["connect-src 'self'", apiOrigin, "https://maps.googleapis.com", isDev ? "ws:" : ""].filter(Boolean).join(" "),
   "style-src 'self' 'unsafe-inline'",

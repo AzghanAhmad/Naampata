@@ -7,6 +7,7 @@ import { errorMessage } from "@/lib/api-client";
 import type { LatLng } from "@/components/maps/pin-picker";
 import { businessService } from "@/services/business.service";
 import type { ListingAddress } from "@/types/listing";
+import { OTHER } from "@/constants/places";
 import { useCityContext } from "../hooks/use-business";
 
 const PinPicker = dynamic(() => import("@/components/maps/pin-picker"), { ssr: false, loading: () => <Skeleton className="h-80 rounded-2xl" /> });
@@ -34,7 +35,8 @@ export function PinSection({
   onSkip?: () => void;
   onRemove?: () => void;
 }) {
-  const city = useCityContext(address.cityId);
+  const typedPlace = address.countryCode === OTHER || address.cityId === OTHER;
+  const city = useCityContext(typedPlace ? undefined : address.cityId);
   const [gate, setGate] = useState<"checking" | "open" | string>("checking");
   const [checkMsg, setCheckMsg] = useState<string | null>(null);
   const [cityChoice, setCityChoice] = useState<{ pin: LatLng; cities: PinCity[] } | null>(null);
@@ -54,7 +56,8 @@ export function PinSection({
     setCheckMsg(null);
     setCityChoice(null);
     if (!navigator.onLine) return setCheckMsg("Checking your pin needs internet. We'll check it as soon as you're back online.");
-    if (!address.countryCode || !address.cityId) return onSave(pin);
+    // A typed-in country or city has no stored boundary to check against (BL 4.5.13); the API checks land and country.
+    if (!address.countryCode || !address.cityId || typedPlace) return onSave(pin);
     setChecking(true);
     try {
       const r = await businessService.checkPin(pin, address.countryCode, address.cityId);

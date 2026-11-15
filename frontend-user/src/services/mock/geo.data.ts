@@ -1,4 +1,5 @@
 import type { City, Country, Region } from "@/types/geo";
+import { applyMoreGeo } from "./geo.more";
 
 export const countries: Country[] = [
   { code: "US", name: "United States", slug: "us" },
@@ -52,3 +53,6 @@ export const placeAliases: Record<string, string> = {
   "chi-town": "4887398",
   "mile high": "5419384",
 };
+
+/** Time zone and centre of the extra major cities (the pin screen opens on the centre; the hours step follows the zone). */
+export const extraCityMeta = applyMoreGeo(countries, regions, cities, cityCentres);

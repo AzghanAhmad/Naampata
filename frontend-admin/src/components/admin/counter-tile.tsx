@@ -33,7 +33,7 @@ export function CounterTile({
         </span>
         <ArrowUpRight className="h-4 w-4 text-muted transition-colors group-hover:text-brand-600" aria-hidden />
       </div>
-      <p className={cn("mt-4 text-3xl font-semibold tracking-tight tabular-nums", tone === "attention" ? "text-brand-700" : "text-ink")}>{value}</p>
+      <div className={cn("mt-4 text-3xl font-semibold tracking-tight tabular-nums", tone === "attention" ? "text-brand-700" : "text-ink")}>{value}</div>
       {hint && <p className="mt-1 text-caption">{hint}</p>}
     </Link>
   );

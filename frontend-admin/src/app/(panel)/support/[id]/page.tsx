@@ -53,6 +53,18 @@ export default function TicketDetailPage() {
                           {r.joined && " · second message, joined this open ticket"}
                         </p>
                         <p className="mt-1 text-sm whitespace-pre-wrap">{r.body}</p>
+                        {r.images && r.images.length > 0 && (
+                          <ul className="mt-2 flex flex-wrap gap-2">
+                            {r.images.map((src, i) => (
+                              <li key={src}>
+                                <a href={src} target="_blank" rel="noopener noreferrer">
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img src={src} alt={`Attachment ${i + 1}`} className="h-24 w-24 rounded-xl border border-line object-cover" />
+                                </a>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
                       </li>
                     ))}
                   </ol>

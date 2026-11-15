@@ -1,3 +1,4 @@
+import { OTHER } from "@/constants/places";
 import type { CategoryRef, DeliveryLabel, OperatingMode, ServiceArea } from "@/types/listing";
 import type { OwnerListing } from "@/services/business.service";
 import { isOtherCategory } from "@/services/category.service";
@@ -42,7 +43,11 @@ export function fromCategory(v: CategoryValues, all: CategoryRef[]): L {
   };
 }
 
+const isCode = (c: string) => /^[A-Z]{2}$/.test(c);
+
 export const toAddress = (l: L): AddressValues => ({
+  customCountry: l.address?.countryCode === OTHER ? (l.address.countryName ?? "") : "",
+  customCity: l.address?.cityId === OTHER ? (l.address.cityName ?? "") : "",
   countryCode: l.address?.countryCode ?? "",
   cityId: l.address?.cityId ?? "",
   countryName: l.address?.countryName ?? "",
@@ -54,7 +59,15 @@ export const toAddress = (l: L): AddressValues => ({
 });
 /** BL 4.4.11 tidy (trim, single spaces); BL 13.105: an area belongs to one city, so a city change clears it. */
 export function fromAddress(v: AddressValues, prev: L): L {
-  const cityChanged = !!prev.address?.cityId && prev.address.cityId !== v.cityId;
+  const otherCountry = v.countryCode === OTHER;
+  const otherCity = otherCountry || v.cityId === OTHER;
+  v = {
+    ...v,
+    cityId: otherCity ? OTHER : v.cityId,
+    countryName: otherCountry ? (v.customCountry ?? "").trim() : v.countryName,
+    cityName: otherCity ? (v.customCity ?? "").trim() : v.cityName,
+  };
+  const cityChanged = !!prev.address?.cityId && (prev.address.cityId !== v.cityId || (otherCity && prev.address.cityName !== v.cityName));
   return {
     address: {
       ...prev.address,
@@ -78,22 +91,35 @@ export function toServiceArea(l: L): ServiceAreaValues {
     cityCountry: a?.countryCode ?? "",
     cityId: sa?.kind === "CITY" ? (sa.cityId ?? a?.cityId ?? "") : (a?.cityId ?? ""),
     cityName: sa?.kind === "CITY" ? (sa.cityName ?? a?.cityName ?? "") : (a?.cityName ?? ""),
+    cityCustomCountry: a?.countryCode === OTHER ? (a.countryName ?? "") : "",
+    cityCustom: (sa?.kind === "CITY" ? sa.cityId : a?.cityId) === OTHER ? ((sa?.kind === "CITY" ? sa.cityName : a?.cityName) ?? "") : "",
     regionCountry: a?.countryCode ?? "",
     regionId: sa?.kind === "REGIONAL" ? (sa.regionId ?? "") : "",
     regionName: sa?.kind === "REGIONAL" ? (sa.regionName ?? "") : "",
+    regionCustomCountry: a?.countryCode === OTHER ? (a.countryName ?? "") : "",
+    regionCustom: sa?.kind === "REGIONAL" && sa.regionId === OTHER ? (sa.regionName ?? "") : "",
     nationalCode: sa?.kind === "NATIONAL" ? (sa.countryCode ?? a?.countryCode ?? "") : (a?.countryCode ?? ""),
-    countries: sa?.kind === "INTERNATIONAL" && sa.countries !== "WORLDWIDE" ? sa.countries : [],
+    nationalCustom: sa?.kind === "NATIONAL" ? (sa.countryCode === OTHER ? (sa.countryName ?? "") : "") : a?.countryCode === OTHER ? (a.countryName ?? "") : "",
+    countries: sa?.kind === "INTERNATIONAL" && sa.countries !== "WORLDWIDE" ? sa.countries.filter(isCode) : [],
+    customCountries: sa?.kind === "INTERNATIONAL" && sa.countries !== "WORLDWIDE" ? sa.countries.filter((c) => !isCode(c)) : [],
     worldwide: sa?.kind === "INTERNATIONAL" && sa.countries === "WORLDWIDE",
     declaration: l.serviceDeclaration ?? [],
   };
 }
 export function fromServiceArea(v: ServiceAreaValues, ownCityId: string, countryName: (code: string) => string): L {
   let serviceArea: ServiceArea;
-  if (v.kind === "INTERNATIONAL") serviceArea = { kind: "INTERNATIONAL", countries: v.worldwide ? "WORLDWIDE" : v.countries };
-  else if (v.kind === "REGIONAL") serviceArea = { kind: "REGIONAL", regionId: v.regionId, regionName: v.regionName };
-  else if (v.kind === "NATIONAL") serviceArea = { kind: "NATIONAL", countryCode: v.nationalCode, countryName: countryName(v.nationalCode) };
-  else serviceArea = { kind: "CITY", cityId: v.cityId, cityName: v.cityName };
-  const wider = serviceArea.kind !== "CITY" || serviceArea.cityId !== ownCityId;
+  if (v.kind === "INTERNATIONAL") {
+    serviceArea = { kind: "INTERNATIONAL", countries: v.worldwide ? "WORLDWIDE" : [...v.countries, ...(v.customCountries ?? []).map((c) => c.trim())] };
+  } else if (v.kind === "REGIONAL") {
+    const typed = v.regionCountry === OTHER || v.regionId === OTHER;
+    serviceArea = typed ? { kind: "REGIONAL", regionId: OTHER, regionName: (v.regionCustom ?? "").trim() } : { kind: "REGIONAL", regionId: v.regionId, regionName: v.regionName };
+  } else if (v.kind === "NATIONAL") {
+    serviceArea = v.nationalCode === OTHER ? { kind: "NATIONAL", countryCode: OTHER, countryName: (v.nationalCustom ?? "").trim() } : { kind: "NATIONAL", countryCode: v.nationalCode, countryName: countryName(v.nationalCode) };
+  } else {
+    const typed = v.cityCountry === OTHER || v.cityId === OTHER;
+    serviceArea = typed ? { kind: "CITY", cityId: OTHER, cityName: (v.cityCustom ?? "").trim() } : { kind: "CITY", cityId: v.cityId, cityName: v.cityName };
+  }
+  const wider = serviceArea.kind !== "CITY" || serviceArea.cityId !== ownCityId || (serviceArea.cityId === OTHER && v.declaration.length > 0);
   return { serviceArea, serviceDeclaration: wider ? v.declaration : [] };
 }
 /** BL 4.6.9: Online → Online; At the customer / Mobile unit → On-site; Physical and Home-based → nothing. */

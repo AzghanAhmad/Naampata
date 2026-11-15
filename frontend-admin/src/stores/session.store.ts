@@ -40,8 +40,11 @@ export const useSessionStore = create<SessionStore>()(
   ),
 );
 
+/** One shared instance: a selector must return a stable value or React re-renders forever. */
+const NO_PERMISSIONS: PermissionKey[] = [];
+
 export function effectivePermissions(state: Pick<SessionStore, "session" | "preview">): PermissionKey[] {
-  if (!state.session) return [];
+  if (!state.session) return NO_PERMISSIONS;
   return state.preview ? state.preview.permissions : state.session.permissions;
 }
 

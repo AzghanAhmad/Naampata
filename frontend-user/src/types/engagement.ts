@@ -98,8 +98,23 @@ export interface FollowedListing {
 }
 
 /** RV 3.3: own review in My Reviews. Editable for 24 hours; deletable any time. */
+export type ReviewTarget = "BUSINESS" | "OFFER" | "EVENT" | "AUCTION" | "OPPORTUNITY";
+export const REVIEW_TARGETS: { value: ReviewTarget; label: string; noun: string }[] = [
+  { value: "BUSINESS", label: "Business", noun: "business" },
+  { value: "OFFER", label: "Offer", noun: "offer" },
+  { value: "EVENT", label: "Event", noun: "event" },
+  { value: "AUCTION", label: "Auction", noun: "auction" },
+  { value: "OPPORTUNITY", label: "Business opportunity", noun: "business opportunity" },
+];
+
 export interface MyReview {
   id: ID;
+  /** What the review is about: a business, or one of its offers, events, auctions or opportunities (RV 1.3). */
+  target: ReviewTarget;
+  targetId?: ID;
+  /** Title of the offer, event, auction or opportunity; the business name for a business review. */
+  targetName?: string;
+  images?: string[];
   listingId: ID;
   businessName: string;
   stars: 1 | 2 | 3 | 4 | 5;

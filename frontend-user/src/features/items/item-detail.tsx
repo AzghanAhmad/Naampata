@@ -53,7 +53,7 @@ const link = (href: string) => (
  * links open the business's own site and are never recorded.
  * TODO(spec): no public URL is defined for these pages; the routes that render this are not built.
  */
-export function ItemDetailView({ data, preview, hrefForItem }: { data: PublicAuction; preview?: boolean; hrefForItem?: (id: string) => string | undefined }) {
+export function ItemDetailView({ data, preview, hrefBase }: { data: PublicAuction; preview?: boolean; hrefBase?: string }) {
   const { item, business, reviews } = data;
   const kind = item.kind as SharedItemKind;
   const noun = ITEM_LABELS[item.kind].noun;
@@ -62,7 +62,7 @@ export function ItemDetailView({ data, preview, hrefForItem }: { data: PublicAuc
 
   // OF 5.2 / EV 5.2: a cancelled page says only that it was cancelled.
   if (item.state === "CANCELLED") {
-    const href = item.republishedAsId ? hrefForItem?.(item.republishedAsId) : undefined;
+    const href = item.republishedAsId ? (hrefBase ? `${hrefBase}/${item.republishedAsId}` : undefined) : undefined;
     return (
       <Card>
         <CardBody className="space-y-3">

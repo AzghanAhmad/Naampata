@@ -4,11 +4,12 @@ import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
-import { Checkbox, Field, Input, Radio, Select } from "@/components/ui";
+import { Button, Checkbox, Field, Input, Radio, Select } from "@/components/ui";
+import { CUSTOM_PLACE_MAX, OTHER, OTHER_LABEL } from "@/constants/places";
 import { LIMITS, LISTING_EXTRA_LIMITS } from "@/constants/limits";
 import { businessService } from "@/services/business.service";
 import type { OperatingMode } from "@/types/listing";
-import { AREA_SEPARATORS, addressSchema, makeServiceAreaSchema, type AddressValues, type ServiceAreaValues } from "../schemas/listing.schema";
+import { AREA_SEPARATORS, addressSchema, makeServiceAreaSchema, type AddressValues, type ServiceAreaValues, serviceAreaIsWider } from "../schemas/listing.schema";
 import { useCountries, usePlaces } from "../hooks/use-business";
 import { canToggleStreet } from "../lib/listing-helpers";
 import { CheckboxGroup } from "../components/primitives";
@@ -25,7 +26,7 @@ function AreaInput({ cityId, value, onChange, error }: { cityId: string; value: 
   const [refused, setRefused] = useState(false);
   const [focused, setFocused] = useState(false);
   const term = value.trim();
-  const enabled = !!cityId && term.length >= LISTING_EXTRA_LIMITS.areaSuggestAfterChars;
+  const enabled = !!cityId && cityId !== OTHER && term.length >= LISTING_EXTRA_LIMITS.areaSuggestAfterChars;
   const suggestions = useQuery({ queryKey: ["business", "areas", cityId, term.toLowerCase()], queryFn: () => businessService.areaSuggestions(cityId, term), enabled });
   const list = (suggestions.data ?? []).filter((s) => s.toLowerCase() !== term.toLowerCase());
   return (
@@ -72,11 +73,17 @@ export function AddressForm({ defaults, onSubmit, busy, actions, modes }: StepFo
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Country" htmlFor="countryCode" required error={errors.countryCode?.message}>
-          <Select id="countryCode" invalid={!!errors.countryCode} {...register("countryCode", { onChange: (e) => { setValue("cityId", ""); setValue("cityName", ""); setValue("area", ""); setValue("countryName", countries.data?.find((c) => c.code === e.target.value)?.name ?? ""); } })}>
+          <Select id="countryCode" invalid={!!errors.countryCode} {...register("countryCode", { onChange: (e) => { setValue("cityId", ""); setValue("cityName", ""); setValue("area", ""); setValue("customCity", ""); setValue("countryName", countries.data?.find((c) => c.code === e.target.value)?.name ?? ""); } })}>
             <option value="">Choose your country</option>
             {countries.data?.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+            <option value={OTHER}>{OTHER_LABEL.country}</option>
           </Select>
         </Field>
+        {country === OTHER ? (
+          <Field label="Your country" htmlFor="customCountry" required error={errors.customCountry?.message}>
+            <Input id="customCountry" maxLength={CUSTOM_PLACE_MAX} placeholder="Type your country" invalid={!!errors.customCountry} {...register("customCountry")} />
+          </Field>
+        ) : (
         <Field label="City" htmlFor="cityId" required error={errors.cityId?.message} hint="Your state or region comes with the city.">
           {/* TODO(spec): BL 4.4.1 asks for a searchable dropdown with place aliases (Rulebook 4.4.7.1); needs the geo search API. */}
           <Select
@@ -90,9 +97,16 @@ export function AddressForm({ defaults, onSubmit, busy, actions, modes }: StepFo
           >
             <option value="">{places.isPending && country ? "Loading cities…" : "Choose your city"}</option>
             {places.data?.cities.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.region}</option>)}
+            {country && <option value={OTHER}>{OTHER_LABEL.city}</option>}
           </Select>
         </Field>
+        )}
       </div>
+      {(country === OTHER || cityId === OTHER) && (
+        <Field label="Your city" htmlFor="customCity" required error={errors.customCity?.message}>
+          <Input id="customCity" maxLength={CUSTOM_PLACE_MAX} placeholder="Type your city" invalid={!!errors.customCity} {...register("customCity")} />
+        </Field>
+      )}
       <Controller control={control} name="area" render={({ field }) => <AreaInput cityId={cityId} value={field.value ?? ""} onChange={field.onChange} error={errors.area?.message} />} />
       <Field label="Street address" htmlFor="street" hint={neverShown ? "Never shown publicly for your business type." : undefined} count={{ value: watch("street")?.length ?? 0, max: L.street }}>
         <Input id="street" maxLength={L.street} {...register("street")} />
@@ -123,7 +137,9 @@ const DECL = [
  * and a declaration is required whenever the area is wider than the business's own city (BL 4.6.9).
  */
 export function ServiceAreaForm({ defaults, onSubmit, busy, actions, ownCityId }: StepFormProps<ServiceAreaValues> & { ownCityId: string }) {
-  const schema = useMemo(() => makeServiceAreaSchema(ownCityId), [ownCityId]);
+  const ownCustom = defaults.cityCustom ?? "";
+  const schema = useMemo(() => makeServiceAreaSchema(ownCityId, ownCustom), [ownCityId, ownCustom]);
+  const [customInput, setCustomInput] = useState("");
   const { control, register, handleSubmit, watch, setValue, formState: { errors } } = useForm<ServiceAreaValues>({ resolver: zodResolver(schema), defaultValues: defaults });
   const countries = useCountries();
   const kind = watch("kind");
@@ -133,7 +149,7 @@ export function ServiceAreaForm({ defaults, onSubmit, busy, actions, ownCityId }
   const cityId = watch("cityId");
   const cityPlaces = usePlaces(cityCountry);
   const regionPlaces = usePlaces(regionCountry);
-  const wider = !!kind && (kind !== "CITY" || (!!cityId && cityId !== ownCityId));
+  const wider = !!kind && serviceAreaIsWider({ kind, cityId, cityCountry, cityCustom: watch("cityCustom") }, ownCityId, ownCustom);
 
   useEffect(() => {
     // BL 4.6.3: Regional defaults to the business's own first-level division.
@@ -158,55 +174,130 @@ export function ServiceAreaForm({ defaults, onSubmit, busy, actions, ownCityId }
       {err(errors.kind?.message)}
 
       {kind === "CITY" && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Country" htmlFor="sa-city-country">
-            <Select id="sa-city-country" {...register("cityCountry", { onChange: () => { setValue("cityId", ""); setValue("cityName", ""); } })}>
-              {countries.data?.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
-            </Select>
-          </Field>
-          <Field label="City you serve" htmlFor="sa-city" error={errors.cityId?.message}>
-            <Select id="sa-city" invalid={!!errors.cityId} {...register("cityId", { onChange: (e) => setValue("cityName", cityPlaces.data?.cities.find((c) => c.id === e.target.value)?.name ?? "") })}>
-              <option value="">Choose a city</option>
-              {cityPlaces.data?.cities.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.region}</option>)}
-            </Select>
-          </Field>
+        <div className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Country" htmlFor="sa-city-country">
+              <Select id="sa-city-country" {...register("cityCountry", { onChange: () => { setValue("cityId", ""); setValue("cityName", ""); setValue("cityCustom", ""); } })}>
+                {countries.data?.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+                <option value={OTHER}>{OTHER_LABEL.country}</option>
+              </Select>
+            </Field>
+            {cityCountry === OTHER ? (
+              <Field label="Country you serve" htmlFor="sa-city-ccountry" required error={errors.cityCustomCountry?.message}>
+                <Input id="sa-city-ccountry" maxLength={CUSTOM_PLACE_MAX} placeholder="Type the country" invalid={!!errors.cityCustomCountry} {...register("cityCustomCountry")} />
+              </Field>
+            ) : (
+              <Field label="City you serve" htmlFor="sa-city" error={errors.cityId?.message}>
+                <Select id="sa-city" invalid={!!errors.cityId} {...register("cityId", { onChange: (e) => setValue("cityName", cityPlaces.data?.cities.find((c) => c.id === e.target.value)?.name ?? "") })}>
+                  <option value="">Choose a city</option>
+                  {cityPlaces.data?.cities.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.region}</option>)}
+                  <option value={OTHER}>{OTHER_LABEL.city}</option>
+                </Select>
+              </Field>
+            )}
+          </div>
+          {(cityCountry === OTHER || cityId === OTHER) && (
+            <Field label="City you serve" htmlFor="sa-city-custom" required error={errors.cityCustom?.message}>
+              <Input id="sa-city-custom" maxLength={CUSTOM_PLACE_MAX} placeholder="Type the city" invalid={!!errors.cityCustom} {...register("cityCustom")} />
+            </Field>
+          )}
         </div>
       )}
       {kind === "REGIONAL" && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Country" htmlFor="sa-region-country">
-            <Select id="sa-region-country" {...register("regionCountry", { onChange: () => { setValue("regionId", ""); setValue("regionName", ""); } })}>
-              {countries.data?.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
-            </Select>
-          </Field>
-          <Field label="Region you serve" htmlFor="sa-region" error={errors.regionId?.message}>
-            <Select id="sa-region" invalid={!!errors.regionId} {...register("regionId", { onChange: (e) => setValue("regionName", regionPlaces.data?.regions.find((r) => r.id === e.target.value)?.name ?? "") })}>
-              <option value="">Choose a region</option>
-              {regionPlaces.data?.regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-            </Select>
-          </Field>
+        <div className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Country" htmlFor="sa-region-country">
+              <Select id="sa-region-country" {...register("regionCountry", { onChange: () => { setValue("regionId", ""); setValue("regionName", ""); setValue("regionCustom", ""); } })}>
+                {countries.data?.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+                <option value={OTHER}>{OTHER_LABEL.country}</option>
+              </Select>
+            </Field>
+            {regionCountry === OTHER ? (
+              <Field label="Country you serve" htmlFor="sa-region-ccountry" required error={errors.regionCustomCountry?.message}>
+                <Input id="sa-region-ccountry" maxLength={CUSTOM_PLACE_MAX} placeholder="Type the country" invalid={!!errors.regionCustomCountry} {...register("regionCustomCountry")} />
+              </Field>
+            ) : (
+              <Field label="Region you serve" htmlFor="sa-region" error={errors.regionId?.message}>
+                <Select id="sa-region" invalid={!!errors.regionId} {...register("regionId", { onChange: (e) => setValue("regionName", regionPlaces.data?.regions.find((r) => r.id === e.target.value)?.name ?? "") })}>
+                  <option value="">Choose a region</option>
+                  {regionPlaces.data?.regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                  <option value={OTHER}>{OTHER_LABEL.region}</option>
+                </Select>
+              </Field>
+            )}
+          </div>
+          {(regionCountry === OTHER || watch("regionId") === OTHER) && (
+            <Field label="Region you serve" htmlFor="sa-region-custom" required error={errors.regionCustom?.message}>
+              <Input id="sa-region-custom" maxLength={CUSTOM_PLACE_MAX} placeholder="Type the region, state or province" invalid={!!errors.regionCustom} {...register("regionCustom")} />
+            </Field>
+          )}
         </div>
       )}
       {kind === "NATIONAL" && (
-        <Field label="Country you serve" htmlFor="sa-national" error={errors.nationalCode?.message}>
-          <Select id="sa-national" invalid={!!errors.nationalCode} {...register("nationalCode")}>
-            <option value="">Choose a country</option>
-            {countries.data?.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
-          </Select>
-        </Field>
+        <div className="space-y-3">
+          <Field label="Country you serve" htmlFor="sa-national" error={errors.nationalCode?.message}>
+            <Select id="sa-national" invalid={!!errors.nationalCode} {...register("nationalCode")}>
+              <option value="">Choose a country</option>
+              {countries.data?.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+              <option value={OTHER}>{OTHER_LABEL.country}</option>
+            </Select>
+          </Field>
+          {watch("nationalCode") === OTHER && (
+            <Field label="Your country" htmlFor="sa-national-custom" required error={errors.nationalCustom?.message}>
+              <Input id="sa-national-custom" maxLength={CUSTOM_PLACE_MAX} placeholder="Type the country" invalid={!!errors.nationalCustom} {...register("nationalCustom")} />
+            </Field>
+          )}
+        </div>
       )}
       {kind === "INTERNATIONAL" && (
         <div className="space-y-3">
           <Checkbox id="worldwide" label="Worldwide" {...register("worldwide")} />
           {!worldwide && (
-            <Controller control={control} name="countries" render={({ field }) => (
-              <CheckboxGroup
-                name="Countries"
-                options={countries.data?.map((c) => c.name) ?? []}
-                value={field.value.map((code) => countries.data?.find((c) => c.code === code)?.name ?? code)}
-                onChange={(names) => field.onChange(names.map((n) => countries.data?.find((c) => c.name === n)?.code ?? n))}
-              />
-            )} />
+            <>
+              <Controller control={control} name="countries" render={({ field }) => (
+                <CheckboxGroup
+                  name="Countries"
+                  options={countries.data?.map((c) => c.name) ?? []}
+                  value={field.value.map((code) => countries.data?.find((c) => c.code === code)?.name ?? code)}
+                  onChange={(names) => field.onChange(names.map((n) => countries.data?.find((c) => c.name === n)?.code ?? n))}
+                />
+              )} />
+              <Controller control={control} name="customCountries" render={({ field }) => {
+                const list = field.value ?? [];
+                const add = () => {
+                  const t = customInput.trim();
+                  if (!t || list.some((x) => x.toLowerCase() === t.toLowerCase())) return;
+                  field.onChange([...list, t]);
+                  setCustomInput("");
+                };
+                return (
+                  <div className="space-y-2">
+                    <p className="text-label">Other countries</p>
+                    <div className="flex gap-2">
+                      <Input
+                        aria-label="Type another country"
+                        placeholder="A country not listed above"
+                        maxLength={CUSTOM_PLACE_MAX}
+                        value={customInput}
+                        onChange={(e) => setCustomInput(e.target.value)}
+                        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }}
+                      />
+                      <Button variant="outline" onClick={add} disabled={!customInput.trim()}>Add</Button>
+                    </div>
+                    {list.length > 0 && (
+                      <ul className="flex flex-wrap gap-2">
+                        {list.map((c) => (
+                          <li key={c} className="flex items-center gap-1.5 rounded-full bg-navy-50 py-1 pr-2 pl-3 text-sm">
+                            {c}
+                            <button type="button" aria-label={`Remove ${c}`} className="rounded-full px-1 text-muted hover:text-ink" onClick={() => field.onChange(list.filter((x) => x !== c))}>×</button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                );
+              }} />
+            </>
           )}
           {err(errors.countries?.message)}
         </div>

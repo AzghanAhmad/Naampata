@@ -9,6 +9,9 @@ import { HeroCarousel, PromoCards } from "@/features/home/hero";
 import { PromoPopup, SideTabs } from "@/features/home/floating-promos";
 import { POPULAR_CATEGORIES, STATS, TRENDING, q } from "@/constants/browse";
 import { listingService } from "@/services/listing.service";
+import { itemService } from "@/services/item.service";
+import { ItemCard } from "@/features/items/item-card";
+import { ITEM_SORTS } from "@/types/item";
 
 export const metadata = { alternates: { canonical: "/" } };
 
@@ -23,7 +26,14 @@ const STEPS = [
  * No location prompt on load and no city guessed from the IP address (PRD-02).
  */
 export default async function HomePage() {
-  const featured = await listingService.featured(4);
+  const [featured, events] = await Promise.all([
+    listingService.featured(4),
+    // A failing events call must never take the home page down.
+    itemService.browseItems("EVENT", { sort: ITEM_SORTS.EVENT.default, viewerZone: "UTC", reach: "ALL" }).catch(() => null),
+  ]);
+  const upcoming = events?.items.slice(0, 3) ?? [];
+  const offers = await itemService.browseItems("OFFER", { sort: ITEM_SORTS.OFFER.default, viewerZone: "UTC", reach: "ALL" }).catch(() => null);
+  const latestOffers = offers?.items.slice(0, 3) ?? [];
   return (
     <>
       <SideTabs />
@@ -77,6 +87,40 @@ export default async function HomePage() {
           </div>
           <ul className="mt-5 grid gap-3 lg:grid-cols-2">
             {featured.map((l) => <li key={l.id}><ListingCard listing={l} /></li>)}
+          </ul>
+        </section>
+      )}
+
+      {latestOffers.length > 0 && (
+        <section aria-labelledby="offers" className="container-page py-8">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold tracking-[0.2em] text-brand-600 uppercase">Save more</p>
+              <h2 id="offers" className="mt-1 text-2xl font-black tracking-tighter text-navy-900">Latest <span className="text-brand-500">offers</span></h2>
+            </div>
+            <Link href="/offers" className="text-sm font-semibold text-brand-600 hover:underline">See all offers</Link>
+          </div>
+          <ul className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {latestOffers.map((c) => (
+              <li key={c.id}><ItemCard card={c} href={`/offers/${c.id}`} /></li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {upcoming.length > 0 && (
+        <section aria-labelledby="events" className="container-page py-8">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold tracking-[0.2em] text-brand-600 uppercase">What&apos;s on</p>
+              <h2 id="events" className="mt-1 text-2xl font-black tracking-tighter text-navy-900">Upcoming <span className="text-brand-500">events</span></h2>
+            </div>
+            <Link href="/events" className="text-sm font-semibold text-brand-600 hover:underline">See all events</Link>
+          </div>
+          <ul className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {upcoming.map((c) => (
+              <li key={c.id}><ItemCard card={c} href={`/events/${c.id}`} /></li>
+            ))}
           </ul>
         </section>
       )}

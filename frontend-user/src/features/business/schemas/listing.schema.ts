@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { LIMITS, BUSINESS_LIMITS } from "@/constants/limits";
+import { CUSTOM_PLACE_MAX, OTHER } from "@/constants/places";
 
 const L = LIMITS.listing;
 export const E164 = /^\+[1-9]\d{6,14}$/;
@@ -45,11 +46,16 @@ export const categorySchema = z
   });
 export type CategoryValues = z.infer<typeof categorySchema>;
 
+const typedPlace = z.string().max(CUSTOM_PLACE_MAX).optional();
+
 export const addressSchema = z.object({
   countryCode: z.string().min(1, "Please choose your country."),
-  cityId: z.string().min(1, "Please choose your city from the list."),
+  cityId: z.string(),
   countryName: z.string(),
   cityName: z.string(),
+  /** Typed when the person picks "Other" at the end of the country or city list. */
+  customCountry: typedPlace,
+  customCity: typedPlace,
   area: z
     .string()
     .max(L.area)
@@ -58,6 +64,11 @@ export const addressSchema = z.object({
   street: z.string().max(L.street).optional(),
   landmark: z.string().max(L.landmark).optional(),
   showStreetPublicly: z.boolean(),
+}).superRefine((v, ctx) => {
+  const add = (path: string, message: string) => ctx.addIssue({ code: "custom", message, path: [path] });
+  if (v.countryCode === OTHER && !v.customCountry?.trim()) add("customCountry", "Please type your country.");
+  if (v.countryCode !== OTHER && !v.cityId) add("cityId", "Please choose your city from the list.");
+  if ((v.countryCode === OTHER || v.cityId === OTHER) && !v.customCity?.trim()) add("customCity", "Please type your city.");
 });
 export type AddressValues = z.infer<typeof addressSchema>;
 
@@ -65,7 +76,19 @@ export type AddressValues = z.infer<typeof addressSchema>;
  * BL 4.6.3 / 4.6.9 / 4.21.3 Step 6. `ownCityId` decides when the declaration is required:
  * any Regional, National or International area, or a City other than the business's own.
  */
-export function makeServiceAreaSchema(ownCityId: string) {
+export function serviceAreaIsWider(
+  v: { kind: string; cityId: string; cityCountry: string; cityCustom?: string },
+  ownCityId: string,
+  ownCityCustom: string,
+) {
+  if (v.kind !== "CITY") return true;
+  if (v.cityCountry === OTHER || v.cityId === OTHER) {
+    return ownCityId !== OTHER || (v.cityCustom ?? "").trim().toLowerCase() !== ownCityCustom.trim().toLowerCase();
+  }
+  return !!v.cityId && v.cityId !== ownCityId;
+}
+
+export function makeServiceAreaSchema(ownCityId: string, ownCityCustom = "") {
   return z
     .object({
       kind: z.enum(["", "CITY", "REGIONAL", "NATIONAL", "INTERNATIONAL"]),
@@ -76,6 +99,13 @@ export function makeServiceAreaSchema(ownCityId: string) {
       regionId: z.string(),
       regionName: z.string(),
       nationalCode: z.string(),
+      /** Typed names for "Other" choices. */
+      cityCustomCountry: typedPlace,
+      cityCustom: typedPlace,
+      regionCustomCountry: typedPlace,
+      regionCustom: typedPlace,
+      nationalCustom: typedPlace,
+      customCountries: z.array(z.string().max(CUSTOM_PLACE_MAX)).optional(),
       countries: z.array(z.string()),
       worldwide: z.boolean(),
       declaration: z.array(z.enum(["DELIVERY", "ONLINE", "ON_SITE"])),
@@ -83,14 +113,26 @@ export function makeServiceAreaSchema(ownCityId: string) {
     .superRefine((v, ctx) => {
       const add = (path: string, message: string) => ctx.addIssue({ code: "custom", message, path: [path] });
       if (!v.kind) return add("kind", "Please choose where you serve customers.");
-      if (v.kind === "CITY" && !v.cityId) add("cityId", "Please choose the city you serve.");
-      if (v.kind === "REGIONAL" && !v.regionId) add("regionId", "Please choose the region you serve.");
-      if (v.kind === "NATIONAL" && !v.nationalCode) add("nationalCode", "Please choose the country you serve.");
-      if (v.kind === "INTERNATIONAL" && !v.worldwide) {
-        if (v.countries.length === 0) add("countries", "Please choose at least one country, or Worldwide.");
-        else if (v.countries.length === 1) add("countries", "One country is National. Pick another country to use International.");
+      if (v.kind === "CITY") {
+        if (v.cityCountry === OTHER && !v.cityCustomCountry?.trim()) add("cityCustomCountry", "Please type the country.");
+        if (v.cityCountry !== OTHER && !v.cityId) add("cityId", "Please choose the city you serve.");
+        if ((v.cityCountry === OTHER || v.cityId === OTHER) && !v.cityCustom?.trim()) add("cityCustom", "Please type the city.");
       }
-      const wider = v.kind !== "CITY" || (!!v.cityId && v.cityId !== ownCityId);
+      if (v.kind === "REGIONAL") {
+        if (v.regionCountry === OTHER && !v.regionCustomCountry?.trim()) add("regionCustomCountry", "Please type the country.");
+        if (v.regionCountry !== OTHER && !v.regionId) add("regionId", "Please choose the region you serve.");
+        if ((v.regionCountry === OTHER || v.regionId === OTHER) && !v.regionCustom?.trim()) add("regionCustom", "Please type the region.");
+      }
+      if (v.kind === "NATIONAL") {
+        if (!v.nationalCode) add("nationalCode", "Please choose the country you serve.");
+        else if (v.nationalCode === OTHER && !v.nationalCustom?.trim()) add("nationalCustom", "Please type the country.");
+      }
+      if (v.kind === "INTERNATIONAL" && !v.worldwide) {
+        const total = v.countries.length + (v.customCountries?.length ?? 0);
+        if (total === 0) add("countries", "Please choose at least one country, or Worldwide.");
+        else if (total === 1) add("countries", "One country is National. Pick another country to use International.");
+      }
+      const wider = serviceAreaIsWider(v, ownCityId, ownCityCustom);
       if (wider && v.declaration.length === 0) add("declaration", "Please tell us how you serve these places.");
     });
 }

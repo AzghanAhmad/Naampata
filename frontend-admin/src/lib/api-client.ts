@@ -71,7 +71,23 @@ async function request<T>(method: string, path: string, opts: RequestOptions = {
   return (await res.json()) as T;
 }
 
+async function uploadFile<T>(path: string, file: File, field = "file"): Promise<T> {
+  const headers: Record<string, string> = { Accept: "application/json" };
+  const csrf = readCsrfToken();
+  if (csrf) headers["X-CSRF-Token"] = csrf;
+  const form = new FormData();
+  form.append(field, file);
+  const res = await fetch(buildUrl(path), { method: "POST", headers, credentials: "include", body: form });
+  if (!res.ok) {
+    let payload: { code?: string; message?: string; details?: unknown } = {};
+    try { payload = await res.json(); } catch { /* non-JSON error body */ }
+    throw new ApiError(res.status, payload.code ?? `HTTP_${res.status}`, payload.message ?? res.statusText, payload.details);
+  }
+  return (await res.json()) as T;
+}
+
 export const api = {
+  uploadFile,
   get: <T>(path: string, opts?: RequestOptions) => request<T>("GET", path, opts),
   post: <T>(path: string, body?: unknown, opts?: RequestOptions) => request<T>("POST", path, { ...opts, body }),
   put: <T>(path: string, body?: unknown, opts?: RequestOptions) => request<T>("PUT", path, { ...opts, body }),

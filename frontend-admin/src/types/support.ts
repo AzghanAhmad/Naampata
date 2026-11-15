@@ -8,6 +8,8 @@ export interface TicketReply {
   /** A second Contact Us message from the same email while this ticket was open joined it (AP 4.14). */
   joined?: boolean;
   body: string;
+  /** Photos attached to this reply (shown on the ticket; sent as links in the email). */
+  images?: string[];
 }
 
 export interface SupportTicket {

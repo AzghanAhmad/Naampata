@@ -6,13 +6,15 @@ interface FieldProps {
   error?: string;
   hint?: string;
   required?: boolean;
+  /** Keep the hint visible under an error (for example the correct phone format). */
+  hintWithError?: boolean;
   count?: { value: number; max: number };
   className?: string;
   children: React.ReactNode;
 }
 
 /** Spec rule: fields with a maximum show a live counter; over-length is prevented by maxLength, never shown as an error. */
-export function Field({ label, htmlFor, error, hint, required, count, className, children }: FieldProps) {
+export function Field({ label, htmlFor, error, hint, required, hintWithError, count, className, children }: FieldProps) {
   const describedBy = htmlFor ? `${htmlFor}-desc` : undefined;
   return (
     <div className={cn("space-y-1.5", className)}>
@@ -28,15 +30,12 @@ export function Field({ label, htmlFor, error, hint, required, count, className,
         )}
       </div>
       {children}
-      {error ? (
+      {error && (
         <p id={describedBy} role="alert" className="text-xs font-medium text-danger">
           {error}
         </p>
-      ) : hint ? (
-        <p id={describedBy} className="text-caption">
-          {hint}
-        </p>
-      ) : null}
+      )}
+      {hint && (!error || hintWithError) && <p className="text-caption">{hint}</p>}
     </div>
   );
 }

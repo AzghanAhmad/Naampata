@@ -8,7 +8,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { MessageSquareReply, PenLine, Star, ThumbsUp } from "lucide-react";
-import { Button, CardSkeleton, EmptyState, ErrorState, Field, LoadMore, Modal, Select, Textarea, toast } from "@/components/ui";
+import { Button, CardSkeleton, EmptyState, ErrorState, Field, LoadMore, Modal, Select, Textarea, toast, AttachButton, AttachmentStrip, useImageAttachments } from "@/components/ui";
 import { Stars } from "@/components/business/rating";
 import { listingService } from "@/services/listing.service";
 import { useAuthStore } from "@/stores/auth.store";
@@ -194,6 +194,7 @@ function WriteReviewModal({ listingName, onClose }: { listingName: string; onClo
   const { register, handleSubmit, setValue, watch, formState } = useForm<ReviewForm>({ resolver: zodResolver(reviewSchema), defaultValues: { stars: 0, text: "" } });
   const stars = watch("stars");
   const text = watch("text") ?? "";
+  const photos = useImageAttachments(LIMITS.review.photos);
   // TODO(api): POST /listings/:id/reviews — reviews enter "Checking" before they publish (RV).
   // RV 13.14: never queued offline.
   const submit = useMutation({ mutationFn: (v: ReviewForm) => (typeof navigator !== "undefined" && !navigator.onLine ? Promise.reject(new Error("You need internet to post a review.")) : new Promise((r) => setTimeout(() => r(v), 500))) });
@@ -230,6 +231,14 @@ function WriteReviewModal({ listingName, onClose }: { listingName: string; onClo
         <Field label="Your review" htmlFor="review-text" count={{ value: text.length, max: LIMITS.review.text }}>
           <Textarea id="review-text" rows={5} maxLength={LIMITS.review.text} {...register("text")} />
         </Field>
+        <div className="space-y-2">
+          <p className="text-label">Photos <span className="font-normal text-muted">(optional, up to {LIMITS.review.photos})</span></p>
+          <div className="flex flex-wrap items-center gap-3">
+            <AttachButton onPick={photos.add} disabled={photos.full} label="Add photos" />
+            <AttachmentStrip items={photos.items} onRemove={photos.remove} />
+          </div>
+          {photos.error && <p role="alert" className="text-xs font-medium text-danger">{photos.error}</p>}
+        </div>
         {/* BL 4C.16 / 4A.8.6: both lines, before submit. */}
         <p className="text-caption">Your review will be public with your name.</p>
         <p className="text-caption">Your review stays if you delete your account. Your name is removed.</p>

@@ -14,6 +14,9 @@ const COLUMNS = [
       { href: q("health & wellness"), label: "Health & Wellness" },
       { href: q("education"), label: "Education" },
       { href: q("automotive"), label: "Automotive" },
+      { href: "/offers", label: "Offers" },
+      { href: "/events", label: "Events" },
+      { href: "/opportunities", label: "Business opportunities" },
     ],
   },
   {

@@ -64,7 +64,7 @@ function ConflictDialog({ conflict, onResolve, onClose }: { conflict: Conflict; 
   );
 }
 
-function ItemForm({ kind, listing, item, copyMode }: { kind: ItemKind; listing: OwnerListing; item?: OwnerItem; copyMode?: boolean }) {
+function ItemForm({ kind, listing, item, copyMode, backHref = "/account/business/items" }: { kind: ItemKind; listing: OwnerListing; item?: OwnerItem; copyMode?: boolean; backHref?: string }) {
   const router = useRouter();
   const flow = useItemFlow();
   const initial = useMemo(
@@ -135,7 +135,7 @@ function ItemForm({ kind, listing, item, copyMode }: { kind: ItemKind; listing: 
         </Card>
         <p className="text-caption">After it passes its check, you buy visibility days in the NAAMPATA app. A live {noun} can&apos;t be edited.</p>
         <div className="flex flex-wrap justify-end gap-2">
-          <ButtonLink href="/account/business/items" variant="outline">Back</ButtonLink>
+          <ButtonLink href={backHref} variant="outline">Back</ButtonLink>
           <Button variant="secondary" onClick={onSaveDraft} loading={flow.createDraft.isPending || flow.saveFields.isPending}>Save as draft</Button>
           <Button type="submit" loading={busy}>Submit</Button>
         </div>
@@ -151,17 +151,19 @@ function ItemForm({ kind, listing, item, copyMode }: { kind: ItemKind; listing: 
   );
 }
 
-export function ItemCreate() {
+/** `fixedKind` gives a dedicated page for one kind (for example /account/business/offers/new); without it the kind comes from the tabs. */
+export function ItemCreate({ fixedKind }: { fixedKind?: ItemKind }) {
   const params = useSearchParams();
   const router = useRouter();
   const raw = params.get("kind");
-  const kind: ItemKind = KINDS.includes(raw as ItemKind) ? (raw as ItemKind) : "OFFER";
+  const kind: ItemKind = fixedKind ?? (KINDS.includes(raw as ItemKind) ? (raw as ItemKind) : "OFFER");
+  const listHref = fixedKind ? `/account/business/${ITEM_LABELS[kind].segment}` : "/account/business/items";
   const q = useMyListing();
   return (
     <>
-      <PageHeader title={`New ${ITEM_LABELS[kind].noun}`} breadcrumbs={[{ label: "Offers & more", href: "/account/business/items" }, { label: "New" }]} description="Save as a draft at any point. After the check passes, buy days in the NAAMPATA app to show it." />
-      <Tabs className="mb-5" items={KINDS.map((k) => ({ value: k, label: ITEM_LABELS[k].singular }))} value={kind} onChange={(k) => router.replace(`/account/business/items/new?kind=${k}`)} />
-      <QueryBoundary query={q}>{(l) => <ItemForm key={kind} kind={kind} listing={l} />}</QueryBoundary>
+      <PageHeader title={`New ${ITEM_LABELS[kind].noun}`} breadcrumbs={[{ label: fixedKind ? ITEM_LABELS[kind].plural : "Offers & more", href: listHref }, { label: "New" }]} description="Save as a draft at any point. After the check passes, buy days in the NAAMPATA app to show it." />
+      {!fixedKind && <Tabs className="mb-5" items={KINDS.map((k) => ({ value: k, label: ITEM_LABELS[k].singular }))} value={kind} onChange={(k) => router.replace(`/account/business/items/new?kind=${k}`)} />}
+      <QueryBoundary query={q}>{(l) => <ItemForm key={kind} kind={kind} listing={l} backHref={listHref} />}</QueryBoundary>
     </>
   );
 }

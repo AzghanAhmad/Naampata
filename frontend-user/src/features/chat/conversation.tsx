@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Archive, ArchiveRestore, ArrowLeft, Ban, Check, CheckCheck, Flag, ImageOff, Send, ShieldAlert } from "lucide-react";
-import { Button, ConfirmDialog, ErrorState, Modal, Skeleton, Textarea, toast } from "@/components/ui";
+import { Archive, ArchiveRestore, ArrowLeft, Ban, Check, CheckCheck, Flag, ImageIcon, Send, ShieldAlert } from "lucide-react";
+import { AttachButton, AttachmentStrip, Button, ConfirmDialog, ErrorState, Modal, Skeleton, Textarea, toast, useImageAttachments } from "@/components/ui";
 import { errorMessage } from "@/lib/api-client";
 import { chatService } from "@/services/chat.service";
 import { LIMITS } from "@/constants/limits";
@@ -14,6 +14,8 @@ import type { ChatThread } from "@/types/engagement";
 export function Conversation({ thread, onBack }: { thread: ChatThread; onBack: () => void }) {
   const qc = useQueryClient();
   const [text, setText] = useState("");
+  const photos = useImageAttachments(LIMITS.chat.images);
+  const [viewer, setViewer] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const [safetyOpen, setSafetyOpen] = useState(false);
   const [blocking, setBlocking] = useState(false);
@@ -24,8 +26,8 @@ export function Conversation({ thread, onBack }: { thread: ChatThread; onBack: (
   const report = useMutation({ mutationFn: () => chatService.report(thread.id), onSuccess: () => toast.success("Thanks. A moderator will review this chat."), onError: (e) => toast.info(errorMessage(e)) });
   const messages = useQuery({ queryKey: ["chat", thread.id], queryFn: () => chatService.messages(thread.id) });
   const send = useMutation({
-    mutationFn: (t: string) => chatService.send(thread.id, t),
-    onSuccess: () => { setText(""); qc.invalidateQueries({ queryKey: ["chat", thread.id] }); qc.invalidateQueries({ queryKey: ["chats"] }); },
+    mutationFn: (v: { text: string; files: File[] }) => chatService.send(thread.id, v.text, v.files),
+    onSuccess: () => { setText(""); photos.clear(); qc.invalidateQueries({ queryKey: ["chat", thread.id] }); qc.invalidateQueries({ queryKey: ["chats"] }); },
     // CH 4.2 / 6.2: the text stays in the box on every failure; nothing is queued.
     onError: (e) => { const m = errorMessage(e); toast.error(m); if (m.startsWith("Please wait")) setWait(60); },
   });
@@ -43,6 +45,11 @@ export function Conversation({ thread, onBack }: { thread: ChatThread; onBack: (
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
   }, [messages.data]);
+
+  const submit = () => {
+    if (!text.trim() && photos.files.length === 0) return;
+    send.mutate({ text: text.trim(), files: photos.files });
+  };
 
   const readOnly = thread.state === "READ_ONLY";
   return (
@@ -78,7 +85,17 @@ export function Conversation({ thread, onBack }: { thread: ChatThread; onBack: (
           messages.data?.map((m) => (
             <div key={m.id} className={cn("flex", m.fromMe ? "justify-end" : "justify-start")}>
               <div className={cn("max-w-[80%] rounded-2xl px-4 py-2.5 text-sm shadow-card", m.fromMe ? "rounded-br-md bg-navy-900 text-white" : "rounded-bl-md bg-surface text-ink")}>
-                <p className="whitespace-pre-line">{m.text}</p>
+                {m.images.length > 0 && (
+                  <div className={cn("mb-1.5 grid gap-1.5", m.images.length === 1 ? "grid-cols-1" : "grid-cols-2")}>
+                    {m.images.map((src, i) => (
+                      <button key={src} type="button" onClick={() => setViewer(src)} className="overflow-hidden rounded-xl" aria-label={`Open photo ${i + 1}`}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={src} alt={`Photo ${i + 1} from ${m.fromMe ? "you" : thread.counterpartName}`} className="max-h-56 w-full object-cover" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {m.text && <p className="whitespace-pre-line">{m.text}</p>}
                 <p className={cn("mt-1 flex items-center justify-end gap-1 text-[11px]", m.fromMe ? "text-slate-300" : "text-muted")}>
                   {formatDateTime(m.sentAt)}
                   {m.fromMe && (m.status === "DELIVERED" ? <CheckCheck className="h-3 w-3" aria-label="Delivered" /> : <Check className="h-3 w-3" aria-label="Sent" />)}
@@ -93,9 +110,12 @@ export function Conversation({ thread, onBack }: { thread: ChatThread; onBack: (
         <p className="border-t border-line px-4 py-4 text-center text-meta">This chat is read-only.</p> /* CH 6.6: the same line for every cause, so a block is never revealed. */
       ) : (
         <form
-          className="flex items-end gap-2 border-t border-line p-3"
-          onSubmit={(e) => { e.preventDefault(); if (text.trim()) send.mutate(text.trim()); }}
+          className="space-y-2 border-t border-line p-3"
+          onSubmit={(e) => { e.preventDefault(); submit(); }}
         >
+          <AttachmentStrip items={photos.items} onRemove={photos.remove} />
+          <div className="flex items-end gap-2">
+          <AttachButton onPick={photos.add} disabled={photos.full || wait > 0} />
           <Textarea
             aria-label="Message"
             rows={1}
@@ -104,19 +124,24 @@ export function Conversation({ thread, onBack }: { thread: ChatThread; onBack: (
             className="max-h-32 min-h-10 resize-none"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (text.trim()) send.mutate(text.trim()); } }}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } }}
           />
-          <Button type="submit" size="icon" loading={send.isPending} disabled={!text.trim() || wait > 0} aria-label="Send">
+          <Button type="submit" size="icon" loading={send.isPending} disabled={(!text.trim() && photos.files.length === 0) || wait > 0} aria-label="Send">
             {!send.isPending && <Send className="h-4 w-4" />}
           </Button>
+          </div>
         </form>
       )}
       {!readOnly && (
-        <p className="flex items-center gap-1.5 px-4 pb-2 text-caption">{wait > 0 ? `Please wait ${wait} seconds.` : <><ImageOff className="h-3.5 w-3.5" /> Photos can&apos;t be sent right now. You can still send text.</>}</p>
+        <p className="flex items-center gap-1.5 px-4 pb-2 text-caption">{wait > 0 ? `Please wait ${wait} seconds.` : <><ImageIcon className="h-3.5 w-3.5" /> {photos.error ?? `Up to ${LIMITS.chat.images} photos per message. JPG, PNG or WebP.`}</>}</p>
       )}
       {/* TODO(spec): image button (1–5 per message) stays off until an approved upload-time scanner exists (CH 8.1). Heartbeat, typing and delivered ticks need the realtime API (CH 6.8). */}
       <Modal open={safetyOpen || (acked.data === false && !readOnly)} onClose={() => (acked.data === false ? undefined : setSafetyOpen(false))} title="Stay safe" footer={<Button loading={ack.isPending} onClick={() => { if (acked.data === false) ack.mutate(); setSafetyOpen(false); }}>I understand</Button>}>
         <p className="text-body">NAAMPATA is a directory. Deals, prices and payments are between you and the business. Please be careful with money and report anything suspicious.</p>
+      </Modal>
+      <Modal open={!!viewer} onClose={() => setViewer(null)} title="Photo" size="lg">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {viewer && <img src={viewer} alt="Full size" className="max-h-[70vh] w-full rounded-xl object-contain" />}
       </Modal>
       <ConfirmDialog open={blocking} onClose={() => setBlocking(false)} title="Block this chat?" description="You will both be able to read this chat but neither of you can send." confirmLabel="Block" tone="danger" loading={block.isPending} onConfirm={() => block.mutate()} />
     </div>

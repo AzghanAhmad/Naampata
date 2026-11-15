@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Crosshair, MapPin, RotateCw } from "lucide-react";
 import { Button, Notice } from "@/components/ui";
 import { mapProvider } from "@/components/maps/map-provider";
+import { createSlippyEngine, type MapEngine } from "./slippy-engine";
 
 /**
  * Web pin screen (BL Step 5, ML 6.5.2). Maps JavaScript is loaded ONLY here, lazily, on demand.
@@ -80,6 +81,29 @@ function loadMaps(): Promise<GoogleMapsNS> {
   return loader;
 }
 
+/** Google engine, used when a Maps key is configured (ML 6.5.2). Without a key the OpenStreetMap engine takes over. */
+async function createGoogleEngine(el: HTMLElement, start: LatLng, zoom: number, h: { onDrag(p: LatLng): void; onZoom(z: number): void }): Promise<MapEngine> {
+  const g = await loadMaps();
+  const map = new g.maps.Map(el, { center: start, zoom, streetViewControl: false, mapTypeControl: false, fullscreenControl: false });
+  const marker = new g.maps.Marker({ position: start, map, draggable: true });
+  marker.addListener("dragend", () => {
+    const p = marker.getPosition();
+    if (p) h.onDrag({ lat: p.lat(), lng: p.lng() });
+  });
+  map.addListener("zoom_changed", () => h.onZoom(map.getZoom() ?? 0));
+  return {
+    getPos: () => {
+      const p = marker.getPosition();
+      return p ? { lat: p.lat(), lng: p.lng() } : start;
+    },
+    setPos: (p) => marker.setPosition(p),
+    panTo: (p) => map.panTo(p),
+    setZoom: (z) => map.setZoom(z),
+    getZoom: () => map.getZoom() ?? 0,
+    destroy: () => {},
+  };
+}
+
 export interface PinPickerProps {
   /** City centre from NAAMPATA's own city table (BL 4.5.4). */
   center: LatLng;
@@ -93,12 +117,14 @@ export interface PinPickerProps {
 
 export default function PinPicker({ center, initial, addressText, onSave, saving, fallback }: PinPickerProps) {
   const el = useRef<HTMLDivElement>(null);
-  const map = useRef<GMap | null>(null);
-  const marker = useRef<GMarker | null>(null);
+  const engine = useRef<MapEngine | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [pin, setPin] = useState<LatLng | null>(initial ?? null);
   const [moved, setMoved] = useState(false);
-  const [zoom, setZoom] = useState(initial ? MIN_ZOOM : 13);
+  // No stored city centre (an "Other" city) opens on a world view; the owner zooms in or uses their location.
+  const worldView = !initial && center.lat === 20 && center.lng === 0;
+  const startZoom = initial ? MIN_ZOOM : worldView ? 2 : 13;
+  const [zoom, setZoom] = useState(startZoom);
   const [geoMsg, setGeoMsg] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [limited, setLimited] = useState(false);
@@ -107,23 +133,25 @@ export default function PinPicker({ center, initial, addressText, onSave, saving
     let cancelled = false;
     setStatus("loading");
     // TODO(spec): the account's age comes from the signed-in user; the 7-day halving is also applied by the server (Rulebook 7.6.1).
-    if (attempt === 0 && !pinScreenAllowed(false)) { setLimited(true); return; }
+    const useGoogle = !!mapProvider.javascriptApiUrl();
+    if (useGoogle && attempt === 0 && !pinScreenAllowed(false)) { setLimited(true); return; }
     if (!navigator.onLine) { setStatus("failed"); return; }
-    loadMaps()
-      .then((g) => {
-        if (cancelled || !el.current) return;
-        const start = initial ?? center;
-        map.current = new g.maps.Map(el.current, { center: start, zoom: initial ? MIN_ZOOM : 13, streetViewControl: false, mapTypeControl: false, fullscreenControl: false });
-        marker.current = new g.maps.Marker({ position: start, map: map.current, draggable: true });
-        marker.current.addListener("dragend", () => {
-          const p = marker.current?.getPosition();
-          if (p) { setPin({ lat: p.lat(), lng: p.lng() }); setMoved(true); }
-        });
-        map.current.addListener("zoom_changed", () => setZoom(map.current?.getZoom() ?? 0));
+    const start = initial ?? center;
+    const handlers = {
+      onDrag: (p: LatLng) => { setPin(p); setMoved(true); },
+      onZoom: (z: number) => setZoom(z),
+    };
+    const ready = useGoogle
+      ? createGoogleEngine(el.current!, start, startZoom, handlers)
+      : Promise.resolve(createSlippyEngine(el.current!, start, startZoom, handlers));
+    ready
+      .then((e) => {
+        if (cancelled) { e.destroy(); return; }
+        engine.current = e;
         setStatus("ready");
       })
       .catch(() => !cancelled && setStatus("failed"));
-    return () => { cancelled = true; };
+    return () => { cancelled = true; engine.current?.destroy(); engine.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt]);
 
@@ -135,9 +163,9 @@ export default function PinPicker({ center, initial, addressText, onSave, saving
         const p = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setPin(p);
         setMoved(true);
-        marker.current?.setPosition(p);
-        map.current?.panTo(p);
-        map.current?.setZoom(Math.max(MIN_ZOOM, map.current.getZoom() ?? 0));
+        engine.current?.setPos(p);
+        engine.current?.panTo(p);
+        engine.current?.setZoom(Math.max(MIN_ZOOM, engine.current.getZoom()));
       },
       () => setGeoMsg("We could not get your location. Drag the pin instead."),
       { enableHighAccuracy: true, timeout: 10000 },
@@ -166,7 +194,7 @@ export default function PinPicker({ center, initial, addressText, onSave, saving
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="outline" size="sm" onClick={useMyLocation} disabled={status !== "ready"}><Crosshair className="h-4 w-4" />Use my current location</Button>
         {!moved && !initial && (
-          <Button variant="ghost" size="sm" disabled={status !== "ready"} onClick={() => { const p = marker.current?.getPosition(); if (p) { setPin({ lat: p.lat(), lng: p.lng() }); setMoved(true); } }}>
+          <Button variant="ghost" size="sm" disabled={status !== "ready"} onClick={() => { const p = engine.current?.getPos(); if (p) { setPin(p); setMoved(true); } }}>
             The pin is in the right place
           </Button>
         )}

@@ -269,9 +269,9 @@ const hoursFromNow = (h: number) => new Date(Date.now() + h * 3600_000).toISOStr
 
 /** RV 3.3: the first review is inside its 24-hour edit window; the others are past it. */
 export const myReviews: MyReview[] = [
-  { id: "mr-1", listingId: "l-1", businessName: "Main Street Bakery", stars: 5, text: "Fresh rolls and friendly staff.", state: "CHECKING", createdAt: hoursFromNow(-3), editableUntil: hoursFromNow(21) },
-  { id: "mr-2", listingId: "l-2", businessName: "Riverside Auto Repair", stars: 4, text: "Fair price and done on time.", state: "PUBLISHED", createdAt: "2026-10-20T15:00:00Z", editableUntil: "2026-10-21T15:00:00Z" },
-  { id: "mr-3", listingId: "l-3", businessName: "Oak Street Dental", stars: 1, text: "Long wait.", state: "REMOVED", createdAt: "2026-09-02T10:00:00Z", editableUntil: "2026-09-03T10:00:00Z" },
+  { id: "mr-1", target: "BUSINESS", listingId: "l-1", businessName: "Main Street Bakery", stars: 5, text: "Fresh rolls and friendly staff.", state: "CHECKING", createdAt: hoursFromNow(-3), editableUntil: hoursFromNow(21) },
+  { id: "mr-2", target: "BUSINESS", listingId: "l-2", businessName: "Riverside Auto Repair", stars: 4, text: "Fair price and done on time.", state: "PUBLISHED", createdAt: "2026-10-20T15:00:00Z", editableUntil: "2026-10-21T15:00:00Z" },
+  { id: "mr-3", target: "BUSINESS", listingId: "l-3", businessName: "Oak Street Dental", stars: 1, text: "Long wait.", state: "REMOVED", createdAt: "2026-09-02T10:00:00Z", editableUntil: "2026-09-03T10:00:00Z" },
 ];
 
 export const appNotifications: AppNotification[] = [

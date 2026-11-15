@@ -31,7 +31,7 @@ const toggle = <T,>(list: T[] | undefined, v: T) => (list?.includes(v) ? list.fi
  * hiding flag only. Each feature gets its own filters, chips and sorts; rating is a sort, never a filter (S 4.5.5).
  * TODO(spec): the specs define no URL for these tabs; the routes that render this are not built.
  */
-export function ItemsBrowse({ kind, hrefForItem }: { kind: SharedItemKind; hrefForItem?: (id: string) => string | undefined }) {
+export function ItemsBrowse({ kind, hrefBase }: { kind: SharedItemKind; hrefBase?: string }) {
   const plural = ITEM_LABELS[kind].segment; // "offers" | "events" | "opportunities"
   const cfg = ITEM_SORTS[kind];
   const [q, setQ] = useState("");
@@ -161,7 +161,7 @@ export function ItemsBrowse({ kind, hrefForItem }: { kind: SharedItemKind; hrefF
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {cards.map((c) => <ItemCard key={c.id} card={c} href={hrefForItem?.(c.id)} />)}
+            {cards.map((c) => <ItemCard key={c.id} card={c} href={hrefBase ? `${hrefBase}/${c.id}` : undefined} />)}
           </div>
           <LoadMore onClick={() => query.fetchNextPage()} loading={query.isFetchingNextPage} hasMore={!!query.hasNextPage} />
         </>
