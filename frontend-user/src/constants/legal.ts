@@ -1,10 +1,15 @@
 /**
- * The nine legal pages (PRD-02 4.2). Wording is supplied by the lawyer (PRD-02 4.1); only the structure lives here.
+ * The seven legal pages 01-07 (PRD-02 4.2); /refunds and /dpa are redirects, not pages (4.2.1, next.config.ts). Wording is supplied by the lawyer (PRD-02 4.1); only the structure lives here.
  * version/changedOn are placeholders until the admin panel publishes versions (PRD-02 4.9, 5.5.7).
- * /affiliate-policy is reserved and stays unpublished with no links to it (PRD-02 4.7).
+ * /affiliate-policy was reserved (PRD-02 4.7); it is published now that the client has supplied its text.
  */
 export type LegalSection = { heading: string; lines?: readonly string[] };
 export type LegalPageDef = { slug: string; title: string; published: boolean; version: string; changedOn: string; sections: readonly LegalSection[] };
+/** Footer link texts for the two redirect addresses (PRD-02 4.2.1). */
+export const LEGAL_REDIRECTS = [
+  { href: "/refunds", label: "Refunds" },
+  { href: "/dpa", label: "Customer data" },
+] as const;
 
 export const LEGAL_ENTITY = {
   // TODO(spec): legal entity name, registered address and data-protection contact come from the lawyer (PRD-02 4.1.2, 4.3.5).
@@ -38,26 +43,20 @@ export const LEGAL_PAGES = [
   { slug: "terms", title: "Terms of Service", published: true, version: V, changedOn: D,
     sections: [{ heading: "Who these terms are for" }, { heading: "Your account" }, { heading: "What you may post" }, { heading: "Reviews and requests" }, { heading: "Suspension and deletion" }, { heading: "Changes to these terms" }] },
   { slug: "business-terms", title: "Business Terms of Service", published: true, version: V, changedOn: D,
-    sections: [{ heading: "Extra rules for businesses that list" }, { heading: "Your listing and its items" }, { heading: "Plans and paid days" }, { heading: "Suspension, deletion and recovery" }, { heading: "Data processing", lines: ["The Data Processing Agreement applies automatically to every business customer."] }] },
-  { slug: "refunds", title: "Subscription Refund Policy", published: true, version: V, changedOn: D, sections: [] },
+    sections: [{ heading: "Extra rules for businesses that list" }, { heading: "Your listing and its items" }, { heading: "Plans and paid days" }, { heading: "Suspension, deletion and recovery" }, { heading: "Your content and your customers' data" }] },
   { slug: "content-policy", title: "Content Moderation Policy", published: true, version: V, changedOn: D,
     sections: [{ heading: "What may be posted" }, { heading: "What is removed" }, { heading: "How to appeal", lines: ["Use the Appeal button on the removal notice."] }] },
   { slug: "cookies", title: "Cookie Policy", published: true, version: V, changedOn: D, sections: [] },
-  { slug: "dpa", title: "Data Processing Agreement", published: true, version: V, changedOn: D,
-    sections: [{ heading: "Scope and roles" }, { heading: "Security and sub-processors" }, { heading: "Data subject requests and deletion" }, { heading: "Printing a copy", lines: ["This agreement applies automatically. No signing or email is needed. Print this page if you need a copy."] }] },
-  { slug: "copyright", title: "IP, Copyright and DMCA Policy", published: true, version: V, changedOn: D,
+  { slug: "affiliate-policy", title: "Affiliate Commission Policy", published: true, version: "0.0", changedOn: "", sections: [] },
+  { slug: "copyright", title: "Copyright Policy", published: true, version: V, changedOn: D,
     sections: [
       { heading: "What a complaint must include", lines: ["Your name, your email, the NAAMPATA link to the listing or item, and what was copied and why it is yours."] },
       { heading: "What happens next", lines: ["We email a 6-digit code to confirm your address. The complaint then goes to the top of the review queue, and you get one email when it is decided."] },
       { heading: "If your content was removed", lines: ["Use the Appeal button on the removal notice."] },
     ] },
-  { slug: "affiliate-policy", title: "Affiliate Commission Policy", published: false, version: "0.0", changedOn: "", sections: [] },
 ] as const satisfies readonly LegalPageDef[];
 
 export type LegalSlug = (typeof LEGAL_PAGES)[number]["slug"];
 
-/** Cookies the site actually sets; the Cookie Policy renders from this list (PRD-02 4.5). Add a row when a tool is added. */
-export const SITE_COOKIES = [
-  { name: "naampata_session", purpose: "Keeps you signed in.", lasts: "Until you sign out or the session expires" },
-  { name: "naampata.cookieConsent (browser storage)", purpose: "Remembers your cookie choice.", lasts: "Until you clear it" },
-] as const;
+// The cookie list lives in constants/cookies.ts (one place, PRD-02 4.5).
+export { SITE_COOKIES } from "@/constants/cookies";

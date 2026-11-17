@@ -30,6 +30,7 @@ export const BUILT_IN_ROLES: readonly BuiltInRoleDefinition[] = [
       "DECIDE_TIER1_BAN",
       "DECIDE_APPEAL",
       "INVESTIGATE",
+      "MARK_COMPLAINANT_COURT",
       "OPEN_FOLLOWER_LISTS",
       "SUSPEND_LISTING",
       "SUSPEND_DUPLICATE_LISTING",
@@ -55,6 +56,12 @@ export const BUILT_IN_ROLES: readonly BuiltInRoleDefinition[] = [
     name: "Support Agent",
     description: "Support inbox, and a read-only account view opened from a ticket.",
     permissions: ["MANAGE_SUPPORT", "OPEN_ACCOUNT_FROM_TICKET"],
+  },
+  {
+    id: "affiliate_manager",
+    name: "Affiliate Manager",
+    description: "Affiliate screens with CNIC and IBAN masked; mark fake, hold or release, stop, close or restart; decide affiliate appeals. Never the full CNIC/IBAN, CSV, Mark Paid or settings.",
+    permissions: ["VIEW_AFFILIATES", "MARK_REFERRAL_FAKE", "HOLD_AFFILIATE_PAYOUT", "MANAGE_AFFILIATE_STATE", "DECIDE_AFFILIATE_APPEAL"],
   },
 ];
 

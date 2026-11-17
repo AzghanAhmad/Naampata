@@ -1,696 +1,320 @@
 [
  {
-  "type": "heading",
-  "text": "naampata Legal",
-  "level": 1
+  "type": "p",
+  "text": "__NAAMPATA__"
  },
  {
   "type": "p",
-  "text": "NAAMPATA (SMC-PRIVATE) LIMITED"
+  "text": "__Content Moderation Policy__"
  },
  {
   "type": "p",
-  "text": "Corporate ID: 0330350 | NTN: I739330 | PSEB: Z-25-19606/26"
+  "text": "Legal page 4 of 7"
  },
  {
   "type": "p",
-  "text": "Office No. 4, Taj Market, Neewan Bazaar, Ghakhar, Wazirabad, Gujranwala, Punjab, Pakistan"
+  "text": "Published at naampata.com/content-policy · Mobile app · Web app · Website"
  },
  {
   "type": "p",
-  "text": "⟦legal@naampata.com⟧(mailto:legal@naampata.com) | ⟦support@naampata.com⟧(mailto:support@naampata.com) | +92 321 111 6966"
+  "text": "© NAAMPATA — All Rights Reserved"
  },
  {
   "type": "p",
-  "text": "Content & Moderation Policy"
+  "text": "This page says what may be posted on NAAMPATA, what we remove, and how to appeal. It applies to everyone who uses NAAMPATA. It is part of the Terms of Service at naampata.com/terms and the Business Terms of Service at naampata.com/business-terms."
  },
  {
   "type": "p",
-  "text": "Document 5 of 9 · NAAMPATA (SMC-PRIVATE) LIMITED · All Content Contributors"
+  "text": "__Who \"we\" and \"you\" mean__"
  },
  {
   "type": "p",
-  "text": "Effective: June 2026 · ⟦www.naampata.com/legal⟧(http://www.naampata.com/legal)"
- },
- {
-  "type": "p",
-  "text": "__Legal Suite Reference — Document 5 of 9: __Content & Moderation Policy. Audience: All Users, Business Owners, Affiliate Participants, and all Content Creators. This document forms part of the NAAMPATA Legal Suite (9 documents). All documents are published at ⟦www.naampata.com/legal⟧(http://www.naampata.com/legal) and are incorporated into one integrated legal framework. Governs all Content submitted to, displayed on, or transmitted through the Platform. Required separately by Apple App Store Review Guidelines Section 1.2."
- },
- {
-  "type": "p",
-  "text": "This Content & Moderation Policy (\"Policy\") governs all Content submitted to, displayed on, generated on, or transmitted through the NAAMPATA Platform. It applies to all Users, Business Owners, Affiliate Participants, and any other party who creates, submits, or interacts with any Content on the Platform. By submitting any Content in any form, you agree to this Policy and the complete NAAMPATA Legal Suite."
- },
- {
-  "type": "p",
-  "text": "__NOTE: __This document is maintained as a standalone, separately accessible document as required by Apple App Store Review Guidelines (Section 1.2) for marketplace applications. This requirement does not affect its status as an integral part of the NAAMPATA Legal Suite."
+  "text": "\"We\" means NAAMPATA (SMC-PRIVATE) LIMITED. \"NAAMPATA\" means our app, web app and website at naampata.com. \"You\" means anyone who uses NAAMPATA. \"A business\" means an account that has listed a business. \"Your content\" means anything you post: a listing, reviews, replies, Offers, Events, Auctions, Business Opportunities, Requests, chat messages, photos, links and words."
  },
  {
   "type": "heading",
-  "text": "1. Community Values",
-  "level": 1
+  "level": 2,
+  "text": "1. Who we are"
  },
  {
-  "type": "p",
-  "text": "Value"
- },
- {
-  "type": "p",
-  "text": "Principle & Application"
- },
- {
-  "type": "p",
-  "text": "Honesty"
- },
- {
-  "type": "p",
-  "text": "Content must be truthful, accurate, and reflect genuine personal experience. False, fabricated, misleading, or deceptive content in any form is a fundamental violation."
- },
- {
-  "type": "p",
-  "text": "Respect"
- },
- {
-  "type": "p",
-  "text": "Content must treat all individuals, communities, and groups with dignity. Harassment, abuse, discrimination, dehumanisation, and hate speech are never acceptable in any form."
- },
- {
-  "type": "p",
-  "text": "Safety"
- },
- {
-  "type": "p",
-  "text": "Content must not endanger, exploit, harm, or put any person at risk — including children, vulnerable individuals, and all protected groups."
- },
- {
-  "type": "p",
-  "text": "Legality"
- },
- {
-  "type": "p",
-  "text": "Content must comply with PECA 2016, the Pakistan Penal Code, the Consumer Rights Act 2020, the Competition Act 2010, and all other applicable Pakistani and international law."
- },
- {
-  "type": "p",
-  "text": "Integrity"
- },
- {
-  "type": "p",
-  "text": "Commercial Content must be accurate, lawful, and entirely free from manipulation, artificial inflation, fake engagement, or deceptive commercial practices of any kind."
- },
- {
-  "type": "heading",
-  "text": "2. Moderation Authority",
-  "level": 1
- },
- {
-  "type": "p",
-  "text": "NAAMPATA has absolute, unilateral, and non-reviewable (on Platform matters) authority to: moderate, review, approve, reject, edit, suppress, demote, archive, remove, or permanently delete any Content at any time, for any reason or no stated reason, without prior notice and without liability. This authority extends to all Content types across all Platform channels, formats, and features. NAAMPATA's moderation decisions do not constitute editorial endorsement of any Content that is not removed. All enforcement actions resulting in account suspension, permanent bans, or subscription termination require Content Moderator or Super Admin approval — no autonomous automated enforcement of account-level actions occurs."
- },
- {
-  "type": "heading",
-  "text": "3. Permitted Content",
-  "level": 1
- },
- {
-  "type": "list",
-  "ordered": false,
-  "items": [
-   "Accurate, truthful, and current Business listings, descriptions, and operational information, accompanied by genuine photographs of actual premises, products, or services.",
-   "Genuine first-hand customer reviews reflecting honest, personal commercial experience specifically with the Business reviewed.",
-   "Factual, constructive, and polite Q&A contributions on Business profile pages.",
-   "Professional, fact-based Business responses to customer reviews (Paid Plan only; one response per review; see Section 5).",
-   "Accurate, currently available, and lawfully offered Offers, Events, and promotional content.",
-   "Good-faith Broadcast Inquiries representing genuine, immediate service or job needs.",
-   "Professional, respectful in-app chat communications for legitimate commercial service discussions.",
-   "Franchise and Business Opportunity listings that are accurate, lawful, and compliant with all applicable disclosure and consumer protection law (Paid Plan only)."
+  "type": "table",
+  "rows": [
+   [
+    "__Item__",
+    "__Detail__"
+   ],
+   [
+    "Company",
+    "NAAMPATA (SMC-PRIVATE) LIMITED, registered in Pakistan. SECP number 0330350. NTN I739330."
+   ],
+   [
+    "Address",
+    "Office Number 4, Taj Market, Neewan Bazaar, Ghakhar, Wazirabad, District Gujranwala, Punjab 52200, Pakistan"
+   ],
+   [
+    "Help and questions",
+    "support@naampata.com, or naampata.com/contact"
+   ]
   ]
  },
  {
   "type": "heading",
-  "text": "4. Prohibited Content",
-  "level": 1
+  "level": 2,
+  "text": "2. What may be posted"
  },
  {
   "type": "p",
-  "text": "__NOTICE: __Submission of any prohibited content may result in: immediate removal; account suspension or permanent ban; termination of subscription without refund; referral to law enforcement. This list is illustrative and non-exhaustive. NAAMPATA determines at its SOLE AND ABSOLUTE DISCRETION whether any content or conduct violates this Policy."
+  "text": "__1. __A real business, with true details and your own photos and words."
+ },
+ {
+  "type": "p",
+  "text": "__2. __A review about your own real experience with that business."
+ },
+ {
+  "type": "p",
+  "text": "__3. __A polite, factual reply from a business under a review."
+ },
+ {
+  "type": "p",
+  "text": "__4. __An Offer, Event, Auction or Business Opportunity that is real and lawful where you offer it."
+ },
+ {
+  "type": "p",
+  "text": "__5. __A Request about something you really need."
+ },
+ {
+  "type": "p",
+  "text": "__6. __Chat messages about the business and what you need from it."
+ },
+ {
+  "type": "p",
+  "text": "You are responsible for everything you post. We do not check whether it is true, though we may use automatic checks to spot fake or paid reviews. Letting content stay does not mean we agree with it or say it is true."
  },
  {
   "type": "heading",
-  "text": "4.1 Dishonest, Fraudulent & Manipulative Content",
-  "level": 2
+  "level": 2,
+  "text": "3. What may not be posted"
  },
  {
-  "type": "list",
-  "ordered": false,
-  "items": [
-   "False, fabricated, AI-generated, incentivised, purchased, exchanged, bribed, coordinated, or plagiarised reviews, ratings, check-ins, or Q&A entries.",
-   "Reviews for Businesses not genuinely and personally patronised; reviews for Businesses you own, manage, co-own, financially invest in, or have any personal or financial association with.",
-   "Competitive sabotage — submitting, commissioning, or coordinating negative reviews to damage a competitor's reputation or search ranking.",
-   "Fictitious Business listings, duplicate mirror listings, or listings created for the purpose of manipulating search results or discovery.",
-   "Keyword stuffing, category misrepresentation, or any other technique to artificially manipulate search ranking.",
-   "Fabricated professional credentials, unverified certifications, false awards, misleading qualifications, or unsubstantiated superiority claims.",
-   "AI-generated, digitally manipulated, or stock photographs misrepresented or implied as authentic Business imagery."
+  "type": "p",
+  "text": "__We have no tolerance for objectionable content or abusive users.__ You may not post, send or link to anything that:"
+ },
+ {
+  "type": "p",
+  "text": "__1. __Is false or misleading — including a fake listing, a second listing for the same business, a wrong category, or keywords added only to show up in more searches."
+ },
+ {
+  "type": "p",
+  "text": "__2. __Is illegal, or promotes or helps something illegal, including terrorism."
+ },
+ {
+  "type": "p",
+  "text": "__3. __Harms a child in any way, or is sexually explicit."
+ },
+ {
+  "type": "p",
+  "text": "__4. __Threatens, harasses, bullies or stalks anyone."
+ },
+ {
+  "type": "p",
+  "text": "__5. __Attacks people for their religion, race, nationality, gender, disability or similar."
+ },
+ {
+  "type": "p",
+  "text": "__6. __Shows graphic violence or hate symbols."
+ },
+ {
+  "type": "p",
+  "text": "__7. __Reveals someone's private details without their permission."
+ },
+ {
+  "type": "p",
+  "text": "__8. __Is spam, a scam, a chain message, unwanted advertising, or a pyramid scheme (a scheme that pays old members with new members' money)."
+ },
+ {
+  "type": "p",
+  "text": "__9. __Is a fake, paid, swapped, self-written or competitor-attacking review, or a reply that threatens or pressures a reviewer."
+ },
+ {
+  "type": "p",
+  "text": "__10. __Copies someone else's photos, words or business name, or pretends to be them."
+ },
+ {
+  "type": "p",
+  "text": "__11. __Contains malware (software that harms a device), a phishing page (a fake page that steals passwords or card details), or an unsafe link."
+ },
+ {
+  "type": "p",
+  "text": "__12. __Promotes a business type that cannot be listed, or is against Islam, as we judge it (Business Terms, Section 4)."
+ },
+ {
+  "type": "p",
+  "text": "__13. __Uses an Offer, Event, Auction or Business Opportunity to promote prescription medicines or financial products (Business Terms, Section 4)."
+ },
+ {
+  "type": "p",
+  "text": "This list gives examples. Anything similar, or anything that breaks the Terms, the Business Terms or the law, is also banned. Content can be lawful where you are and still break these rules. We decide whether content breaks NAAMPATA's rules. A removal is our decision only. It does not mean a court or the law has decided anything about you or anyone else."
+ },
+ {
+  "type": "heading",
+  "level": 2,
+  "text": "4. How content is checked"
+ },
+ {
+  "type": "p",
+  "text": "__1. __We use automatic tools to check what you post before it is shown, and may check it again after. Photos and links are checked too. The checks look at whether content is safe and allowed, not whether it is true, and they may not catch everything. Checking content does not make us responsible for it. We may hide or remove content we find ourselves, without a report."
+ },
+ {
+  "type": "p",
+  "text": "__2. __Content that fails is usually sent back to you with the reason. This alone is not a rule break."
+ },
+ {
+  "type": "p",
+  "text": "__3. __Some content may be blocked at once instead of sent back: illegal content, serious harm, and anything involving the abuse of a child (Section 8)."
+ },
+ {
+  "type": "p",
+  "text": "__4. __We do not change your words to make them pass a check. We refuse content, send it back, hide it or remove it."
+ },
+ {
+  "type": "p",
+  "text": "__5. __Chat messages are also checked automatically. You can report or block from any chat (Section 5)."
+ },
+ {
+  "type": "p",
+  "text": "__6. __If we hide or remove your content, we tell you the reason, unless the law stops us or lets us hold it back. Each notice also says whether the decision was made automatically or by a person. You can appeal (Section 7)."
+ },
+ {
+  "type": "heading",
+  "level": 2,
+  "text": "5. Reporting and blocking"
+ },
+ {
+  "type": "p",
+  "text": "__1. __You can report public content, chats and Requests from inside the app. Pick a reason. If you have no account, use naampata.com/contact."
+ },
+ {
+  "type": "p",
+  "text": "__2. __We may weigh reports automatically. Enough weight can hide an item until we decide. Our Privacy Policy at naampata.com/privacy explains how reports are weighed."
+ },
+ {
+  "type": "p",
+  "text": "__3. __A report does not mean the content will be removed. When reports reach our review, we decide whether the content stays, is restored, or is removed. Appeals go to a person (Section 7)."
+ },
+ {
+  "type": "p",
+  "text": "__4. __Sending false reports is a rule break under the Terms of Service, Section 4. We may give less weight to reports from anyone who has sent false reports."
+ },
+ {
+  "type": "p",
+  "text": "__5. __To report a stolen photo or text, use the form at naampata.com/copyright. Our Copyright Policy explains how it works."
+ },
+ {
+  "type": "p",
+  "text": "__6. __You can __block__ another person. A block does not remove reviews."
+ },
+ {
+  "type": "p",
+  "text": "__7. __If you report a chat, we may read the chat to decide."
+ },
+ {
+  "type": "heading",
+  "level": 2,
+  "text": "6. What happens when rules are broken"
+ },
+ {
+  "type": "p",
+  "text": "__1. __Content that breaks these rules may be hidden or removed. Rule breaking may lead to stronger steps, such as:"
+ },
+ {
+  "type": "table",
+  "rows": [
+   [
+    "__Rule breaking__",
+    "__What happens__"
+   ],
+   [
+    "First",
+    "Warning"
+   ],
+   [
+    "Second",
+    "The feature you misused is blocked for a time the app shows"
+   ],
+   [
+    "Third",
+    "Account suspended for a time the app shows"
+   ],
+   [
+    "Fourth",
+    "Account removed for good"
+   ]
   ]
  },
  {
-  "type": "heading",
-  "text": "4.2 Illegal, Harmful & Dangerous Content",
-  "level": 2
+  "type": "p",
+  "text": "__2. __Illegal content, serious harm, or anything involving the abuse of a child skips these steps. The content may be blocked and the account suspended at once, and a person then reviews the case."
  },
  {
-  "type": "list",
-  "ordered": false,
-  "items": [
-   "Content unlawful under any applicable law, including content violating PECA 2016, the Pakistan Penal Code, the Defamation Ordinance 2002, the Competition Act 2010, or applicable consumer protection law.",
-   "Content promoting, facilitating, funding, glorifying, or inciting illegal activities, terrorism, extremism, violence, or sedition of any kind.",
-   "Child Sexual Abuse Material (CSAM) or any Content that sexualises, exploits, grooms, endangers, or harms minors in any way whatsoever. See Section 9 — mandatory law enforcement reporting applies without exception.",
-   "Content facilitating, promoting, or advertising human trafficking, bonded labour, forced labour, organ trafficking, or any form of human exploitation.",
-   "Content that promotes, glorifies, facilitates, or provides instructions for self-harm or suicide.",
-   "Content related to goods or services in categories absolutely prohibited under the Business Terms of Service (Document 3), Section 3."
-  ]
+  "type": "p",
+  "text": "__3. __Re-posting content we removed counts as a new rule break."
  },
  {
-  "type": "heading",
-  "text": "4.3 Harassing, Abusive & Discriminatory Content",
-  "level": 2
+  "type": "p",
+  "text": "__4. __A suspended account cannot post, edit, chat or buy, and its listing is hidden for the same time. A removed account cannot come back, and its email and phone number cannot be used to make a new one."
  },
  {
-  "type": "list",
-  "ordered": false,
-  "items": [
-   "Harassment, bullying, stalking, threatening, intimidating, menacing, or abusing any individual, group, User, Business, or NAAMPATA personnel, whether through public Content or private chat.",
-   "Hate speech, discriminatory content, or content promoting hostility or violence based on religion, ethnicity, nationality, gender, sexual orientation, disability, age, caste, or any other protected characteristic.",
-   "Doxxing — publishing, referencing, or threatening to publish private or personal information about any individual without their explicit consent.",
-   "Defamatory content — false statements of fact about any identifiable person or Business that damage their reputation."
-  ]
+  "type": "p",
+  "text": "__5. __What hiding or removal means for paid days is in the Business Terms, Section 8."
+ },
+ {
+  "type": "p",
+  "text": "__6. __We may also hide or remove content where the law, a court or an authority requires it, to protect NAAMPATA or its users from serious harm, or where it puts NAAMPATA at risk. We may also suspend or remove an account for the same reasons. We tell you why, unless the law stops us or lets us hold it back. Notice before a business account is closed is in the Business Terms, Section 3."
+ },
+ {
+  "type": "p",
+  "text": "__7. __Making or using another account to get around a block, suspension or removal is itself a rule break. We may remove that account."
  },
  {
   "type": "heading",
-  "text": "4.4 Spam & Unsolicited Content",
-  "level": 2
- },
- {
-  "type": "list",
-  "ordered": false,
-  "items": [
-   "Spam of any kind, including bulk unsolicited messages, phishing communications, fraudulent impersonation communications, or misleading promotional messages.",
-   "Automated submissions, bot-generated content, systematically duplicated content, or any programmatic content generation.",
-   "Chain letters, pyramid scheme promotions, multi-level marketing (MLM) recruitment solicitations, or get-rich-quick scheme promotions."
-  ]
- },
- {
-  "type": "heading",
-  "text": "4.5 Intellectual Property Infringing Content",
-  "level": 2
- },
- {
-  "type": "list",
-  "ordered": false,
-  "items": [
-   "Content infringing copyright, trademark, patent, trade secret, or any other intellectual property right under applicable law.",
-   "Unauthorised reproduction, distribution, or adaptation of copyrighted photographs, text, music, software, video, or other protected media.",
-   "Third-party trademarks, brand names, or product names used in a misleading, confusing, or deceptively similar manner."
-  ]
+  "level": 2,
+  "text": "7. Appeals"
  },
  {
   "type": "p",
-  "text": "All IP infringement procedures are governed in detail by the IP, Copyright & DMCA Policy (Document 9)."
+  "text": "__1. __You can appeal any rejection, removal, penalty or automatic block with the __Appeal__ button. Illegal content involving children has no Appeal button; a person re-checks every such case (Section 8)."
+ },
+ {
+  "type": "p",
+  "text": "__2. __Write why you disagree, and send. A person looks at it. We aim to answer within 7 days. Content stays hidden while the appeal is open. We may answer with a short reason."
+ },
+ {
+  "type": "p",
+  "text": "__3. __If the appeal succeeds, the content comes back, unless its time has already passed, and the mark is cleared from your record. Paid days follow the Business Terms, Section 8."
+ },
+ {
+  "type": "p",
+  "text": "__4. __The appeal decision is final on NAAMPATA. We may refuse a second appeal about the same decision. You can still complain to a regulator (a government body that oversees businesses) or go to court."
+ },
+ {
+  "type": "p",
+  "text": "__5. __We set a daily limit on appeals; the app shows it."
  },
  {
   "type": "heading",
-  "text": "4.6 Security-Compromising Content",
-  "level": 2
+  "level": 2,
+  "text": "8. Child safety and the law"
  },
  {
-  "type": "list",
-  "ordered": false,
-  "items": [
-   "Malware, viruses, ransomware, spyware, adware, Trojans, worms, or any malicious code or executable of any kind.",
-   "Phishing pages, credential harvesting forms, fake login pages, or social engineering scheme tools or instructions.",
-   "Attempts to circumvent, probe, reverse-engineer, exploit, or attack any Platform security control, API, or infrastructure component."
-  ]
- },
- {
-  "type": "heading",
-  "text": "5. Review Integrity Standards",
-  "level": 1
- },
- {
-  "type": "p",
-  "text": "Standard"
- },
- {
-  "type": "p",
-  "text": "Rule & Enforcement Detail"
- },
- {
-  "type": "p",
-  "text": "Daily Maximum"
- },
- {
-  "type": "p",
-  "text": "3 reviews per day per registered User account, across the ENTIRE Platform (not per Business)"
- },
- {
-  "type": "p",
-  "text": "Genuine First-Hand Experience"
- },
- {
-  "type": "p",
-  "text": "Reviews must reflect genuine, first-hand, personal commercial experience with the specific Business reviewed. Generic, speculative, or second-hand reviews are prohibited."
- },
- {
-  "type": "p",
-  "text": "No Self-Review"
- },
- {
-  "type": "p",
-  "text": "Businesses may not review themselves or arrange, request, or incentivise any associated person to submit reviews."
- },
- {
-  "type": "p",
-  "text": "Zero Tolerance on Incentivisation"
- },
- {
-  "type": "p",
-  "text": "Absolutely zero tolerance for reviews submitted or solicited in exchange for payment, free goods, discounts, services, gift cards, or any other benefit — no exceptions."
- },
- {
-  "type": "p",
-  "text": "No Competitor Manipulation"
- },
- {
-  "type": "p",
-  "text": "Submitting or commissioning negative reviews to damage a competitor constitutes fraud and may violate the Competition Act 2010."
- },
- {
-  "type": "p",
-  "text": "Algorithmic Fraud Detection"
- },
- {
-  "type": "p",
-  "text": "Automated analysis of: review velocity; linguistic duplication; IP and device clustering; account age; Trust Score signals; behavioural anomalies. ALL flagged reviews require mandatory human moderator review before any action."
- },
- {
-  "type": "p",
-  "text": "Banned Account Reviews"
- },
- {
-  "type": "p",
-  "text": "Where a User is permanently banned for confirmed review fraud, NAAMPATA may at its discretion remove, suppress, or flag reviews submitted by that account to protect platform review integrity, regardless of prior anonymisation."
- },
- {
-  "type": "p",
-  "text": "Photo Reviews"
- },
- {
-  "type": "p",
-  "text": "Up to 5 review photographs per review. Auto-compressed to WebP on upload. Moderated independently from review text. Review photos may be rejected without the review itself being rejected."
- },
- {
-  "type": "heading",
-  "text": "6. Business Content Standards",
-  "level": 1
- },
- {
-  "type": "heading",
-  "text": "6.1 Review Responses — Paid Plan Only",
-  "level": 2
- },
- {
-  "type": "p",
-  "text": "Paid Plan Businesses may post one response per review. All responses must comply with this Policy. Responses MUST NOT: threaten, imply, or initiate legal action against the reviewer for any good-faith review; pressure, offer inducements for, or suggest that the reviewer modify or remove their review; disclose, reference, or reveal any identifying personal data of the reviewer; be retaliatory, abusive, defamatory, misleading, or otherwise in breach of the Legal Suite. Non-compliant responses are removed without notice and without compensation. Repeated violations may result in permanent removal of review response privileges and, where serious, account-level enforcement."
- },
- {
-  "type": "heading",
-  "text": "6.2 Listing Content Standards",
-  "level": 2
- },
- {
-  "type": "p",
-  "text": "All listing content must comply with the accuracy and quality standards in the Business Terms of Service (Document 3), Section 2. NAAMPATA moderates all listing submissions, listing edits (to core fields), keywords, offers, and events per the SLA targets in Document 3, Section 12. Rejected content receives a specific, human-readable rejection reason. The Business may correct and resubmit."
- },
- {
-  "type": "heading",
-  "text": "6.3 Franchise Disclosure Responsibility",
-  "level": 2
- },
- {
-  "type": "p",
-  "text": "Businesses listing franchise or dealership opportunities bear sole and complete responsibility for compliance with all applicable franchise disclosure laws, securities regulations, investment regulations, and consumer protection obligations in every jurisdiction where the opportunity is offered or accessible, without any contribution from NAAMPATA. NAAMPATA does not verify, validate, certify, audit, or endorse any franchise, dealership, or investment information and accepts no liability whatsoever for any investment, commitment, or loss made in reliance on such information."
- },
- {
-  "type": "heading",
-  "text": "7. AI-Assisted Moderation — Transparency Disclosure",
-  "level": 1
- },
- {
-  "type": "list",
-  "ordered": false,
-  "items": [
-   "Automated systems are used for detection and flagging of potentially violating content ONLY — they are NEVER used for autonomous enforcement decisions.",
-   "All flagged Content undergoes mandatory human moderator review before any enforcement action is taken. GDPR Article 22 compliance is maintained at all times.",
-   "Current automated detection tools in use: duplicate review detection; keyword-based prohibited content scanning; spam pattern analysis; behavioural fraud signal detection; duplicate listing detection.",
-   "All future AI moderation tools will be disclosed in the Privacy Policy (Document 1) upon introduction, including purpose, data processed, and applicable safeguards."
-  ]
- },
- {
-  "type": "heading",
-  "text": "8. Enforcement Framework",
-  "level": 1
- },
- {
-  "type": "p",
-  "text": "Level"
- },
- {
-  "type": "p",
-  "text": "Enforcement Action"
- },
- {
-  "type": "p",
-  "text": "Prior Notice?"
- },
- {
-  "type": "p",
-  "text": "L1 — Written Warning"
- },
- {
-  "type": "p",
-  "text": "Written warning via email and/or in-app notification. Content correction may be required with a specific deadline."
- },
- {
-  "type": "p",
-  "text": "YES — except CSAM, active illegal content, or live security threats"
- },
- {
-  "type": "p",
-  "text": "L2 — Content Removal"
- },
- {
-  "type": "p",
-  "text": "Specific Content removed or access disabled. No credit, refund, or compensation arises from content removal."
- },
- {
-  "type": "p",
-  "text": "YES — except urgent safety-driven removals"
- },
- {
-  "type": "p",
-  "text": "L3 — Feature Restriction"
- },
- {
-  "type": "p",
-  "text": "Access to specific features temporarily suspended (e.g. review submission, Broadcast Inquiries, in-app chat, listing editing)."
- },
- {
-  "type": "p",
-  "text": "Where practicable and appropriate"
- },
- {
-  "type": "p",
-  "text": "L4 — Account Suspension"
- },
- {
-  "type": "p",
-  "text": "Temporary account-wide suspension pending investigation, required remediation, or compliance action."
- },
- {
-  "type": "p",
-  "text": "Where practicable; NOT required for urgent or serious violations"
- },
- {
-  "type": "p",
-  "text": "L5 — Subscription Suspension"
- },
- {
-  "type": "p",
-  "text": "Paid Plan subscription suspended without refund where the subscription facilitated, benefited from, or enabled the violation."
- },
- {
-  "type": "p",
-  "text": "Where practicable"
- },
- {
-  "type": "p",
-  "text": "L6 — Permanent Ban"
- },
- {
-  "type": "p",
-  "text": "Permanent, irreversible account termination across ALL associated identifiers: email address; phone number; device fingerprint; IP addresses. No re-registration permitted."
- },
- {
-  "type": "p",
-  "text": "NOT required in advance for serious, fraudulent, or criminal violations"
- },
- {
-  "type": "p",
-  "text": "L7 — Legal Referral & Reporting"
- },
- {
-  "type": "p",
-  "text": "Formal referral to FIA Cybercrime Wing, Pakistan Police, SECP, FBR, NAB, NCMEC, or applicable international law enforcement or regulatory authorities."
- },
- {
-  "type": "p",
-  "text": "NOT required; may conflict with active law enforcement requirements or instructions"
- },
- {
-  "type": "p",
-  "text": "NAAMPATA may escalate directly to any enforcement level, including immediate Permanent Ban, without sequential escalation through lower levels. Enforcement decisions are at NAAMPATA's sole and absolute discretion and are final on all Platform matters."
- },
- {
-  "type": "heading",
-  "text": "9. Child Safety & CSAM — Mandatory Reporting",
-  "level": 1
- },
- {
-  "type": "p",
-  "text": "__NOTICE: __ZERO TOLERANCE. CSAM and any Content endangering minors will be REMOVED IMMEDIATELY without exception. NAAMPATA is legally obligated to report such Content to the FIA Cybercrime Wing, NCMEC, and applicable international reporting bodies under PECA 2016 and applicable international law."
- },
- {
-  "type": "p",
-  "text": "Upon discovery of — or receipt of a credible report about — CSAM or Content that endangers, exploits, or harms a minor: (i) Content is removed or disabled immediately; (ii) all associated data (account details, IP addresses, device identifiers, session metadata, chat history) is preserved as evidence; (iii) the matter is reported to the FIA Cybercrime Wing and applicable international bodies as required by law; (iv) the account is permanently banned across all identifiers; and (v) NAAMPATA cooperates fully and proactively with all law enforcement requests. Report CSAM or child safety concerns immediately to: ⟦legal@naampata.com⟧(mailto:legal@naampata.com) (Subject: \"CSAM / Child Safety Report\") — treated as the highest possible priority."
- },
- {
-  "type": "heading",
-  "text": "10. Appeals Process",
-  "level": 1
- },
- {
-  "type": "heading",
-  "text": "10.1 How to Submit an Appeal",
-  "level": 2
- },
- {
-  "type": "p",
-  "text": "Submit written enforcement appeals to ⟦legal@naampata.com⟧(mailto:legal@naampata.com) (Subject: \"Content Moderation Appeal\") within 14 calendar days of the enforcement action date. Appeals must include: your account email address; the specific action being appealed and the date it was taken; detailed factual reasons why you believe the action was incorrect or disproportionate; and any supporting evidence (screenshots, documents, third-party confirmation). We acknowledge receipt within 5 business days and provide a written decision within 30 calendar days."
- },
- {
-  "type": "heading",
-  "text": "10.2 Non-Appealable Actions",
-  "level": 2
- },
- {
-  "type": "p",
-  "text": "The following enforcement actions cannot be appealed under any circumstances: (i) emergency Content removal required by applicable mandatory law or by law enforcement instruction; (ii) Permanent Bans arising from confirmed CSAM violations; (iii) actions taken pursuant to a court order or binding regulatory direction; and (iv) actions taken on specific law enforcement advice where disclosure to the subject would prejudice a live investigation."
- },
- {
-  "type": "heading",
-  "text": "11. Law Enforcement & Regulatory Cooperation",
-  "level": 1
- },
- {
-  "type": "p",
-  "text": "NAAMPATA cooperates fully, proactively, and without delay with competent law enforcement and regulatory authorities pursuant to valid legal process. Where law enforcement instructs NAAMPATA not to notify a subject of an investigation, NAAMPATA will comply with that instruction. NAAMPATA proactively reports CSAM and credible direct threats to human life or public safety to competent authorities regardless of any formal legal process being initiated."
- },
- {
-  "type": "heading",
-  "text": "12. Emergency Content Removal",
-  "level": 1
- },
- {
-  "type": "p",
-  "text": "NAAMPATA may remove any Content immediately, without prior notice, and without right of prior appeal, where it: (i) presents imminent risk to the physical safety of any person or to public safety; (ii) constitutes CSAM or poses any risk of harm to a minor; (iii) is required to be removed by applicable mandatory law, law enforcement instruction, or court order; (iv) contains active malware, an exploitable security vulnerability, or a live security threat; or (v) is required to be removed to comply with applicable law or prevent immediate legal or regulatory breach. Post-removal appeals may be submitted per Section 10, except for non-appealable categories."
- },
- {
-  "type": "heading",
-  "text": "13. Security Vulnerability Disclosure",
-  "level": 1
- },
- {
-  "type": "p",
-  "text": "NAAMPATA welcomes good-faith security research. To disclose a security vulnerability responsibly, email ⟦legal@naampata.com⟧(mailto:legal@naampata.com) (Subject: \"Security Vulnerability Disclosure\") with: (i) a detailed description of the vulnerability and affected system; (ii) step-by-step reproduction instructions; and (iii) your honest impact assessment. Do not publicly disclose the vulnerability before NAAMPATA has had 90 calendar days to investigate and remediate. Do not exploit the vulnerability or access any data beyond the minimum strictly necessary to demonstrate its existence. NAAMPATA acknowledges receipt within 5 business days, provides status updates during investigation, and will not initiate legal action against good-faith security researchers who follow this procedure and act in accordance with its terms. This policy does not authorise any penetration testing, active system probing, or data access on NAAMPATA infrastructure."
- },
- {
-  "type": "heading",
-  "text": "Limitation of Liability",
-  "level": 2
- },
- {
-  "type": "p",
-  "text": "TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE TOTAL CUMULATIVE AGGREGATE LIABILITY OF NAAMPATA (SMC-PRIVATE) LIMITED, ITS AFFILIATES, SUBSIDIARIES, DIRECTORS, OFFICERS, EMPLOYEES, AGENTS, CONTRACTORS, LICENSORS, SUCCESSORS, AND ASSIGNS (COLLECTIVELY \"NAAMPATA PARTIES\") TO YOU, ARISING OUT OF OR IN CONNECTION WITH THE PLATFORM, THESE TERMS, OR ANY SERVICES PROVIDED UNDER THEM — WHETHER IN CONTRACT, TORT (INCLUDING NEGLIGENCE), MISREPRESENTATION, STATUTE, OR OTHERWISE — SHALL NOT EXCEED THE GREATER OF: (A) THE TOTAL SUBSCRIPTION AND PLATFORM FEES ACTUALLY PAID BY YOU DIRECTLY TO NAAMPATA (NOT VIA APPLE OR GOOGLE) IN THE THREE (3) CALENDAR MONTHS IMMEDIATELY PRECEDING THE EVENT GIVING RISE TO THE CLAIM; OR (B) PKR 5,000 (FIVE THOUSAND PAKISTANI RUPEES)."
- },
- {
-  "type": "p",
-  "text": "For amounts paid through Apple App Store or Google Play Store: NAAMPATA has no access to or control over such funds. The applicable app store's refund policy governs exclusively. This cap applies on a per-claimant, lifetime aggregate basis covering all claims by you, whether from a single event or series of related events."
- },
- {
-  "type": "p",
-  "text": "Exclusion of Indirect Losses."
- },
- {
-  "type": "p",
-  "text": "TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE NAAMPATA PARTIES SHALL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, EXEMPLARY, PUNITIVE, OR ENHANCED DAMAGES, OR ANY LOSS OF PROFITS, REVENUE, BUSINESS, GOODWILL, DATA, OPPORTUNITY, ANTICIPATED SAVINGS, OR MANAGEMENT TIME, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES, WHETHER IN CONTRACT, TORT, OR UNDER ANY OTHER THEORY."
- },
- {
-  "type": "p",
-  "text": "Mandatory Law Carve-Outs."
- },
- {
-  "type": "p",
-  "text": "Nothing in this clause limits or excludes liability for: (i) death or personal injury caused by NAAMPATA's proven gross negligence or wilful misconduct; (ii) fraud or fraudulent misrepresentation by NAAMPATA; or (iii) any other liability that cannot be lawfully limited or excluded under applicable mandatory law, including mandatory consumer protection rights in the EU/EEA, UK, and under Pakistan's Consumer Rights Act 2020."
- },
- {
-  "type": "heading",
-  "text": "Disclaimer of Warranties",
-  "level": 2
- },
- {
-  "type": "p",
-  "text": "THE PLATFORM AND ALL CONTENT, SERVICES, FEATURES, RANKINGS, SEARCH RESULTS, AI OUTPUTS, AND INFORMATION PROVIDED THROUGH THE PLATFORM ARE MADE AVAILABLE \"AS IS\" AND \"AS AVAILABLE\" WITHOUT ANY WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. THE NAAMPATA PARTIES EXPRESSLY DISCLAIM ALL WARRANTIES, INCLUDING IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, SATISFACTORY QUALITY, TITLE, AND NON-INFRINGEMENT. NAAMPATA DOES NOT WARRANT THAT: (A) THE PLATFORM WILL BE UNINTERRUPTED, ERROR-FREE, OR SECURE; (B) DEFECTS WILL BE CORRECTED; (C) THE PLATFORM IS FREE FROM HARMFUL COMPONENTS; (D) SEARCH RESULTS, RANKINGS, OR AI OUTPUTS WILL BE ACCURATE, COMPLETE, OR COMMERCIALLY USEFUL; OR (E) ANY SPECIFIC COMMERCIAL RESULT WILL BE ACHIEVED FROM ANY PLAN, FEATURE, OR LISTING. NOTHING IN THIS CLAUSE EXCLUDES RIGHTS THAT CANNOT LAWFULLY BE EXCLUDED UNDER APPLICABLE MANDATORY CONSUMER PROTECTION LAW."
- },
- {
-  "type": "heading",
-  "text": "Class Action Waiver & Limitation Period",
-  "level": 2
- },
- {
-  "type": "p",
-  "text": "TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, ANY CLAIM ARISING OUT OF OR RELATING TO THE PLATFORM OR THESE TERMS MUST BE BROUGHT IN YOUR INDIVIDUAL CAPACITY AND NOT AS A PLAINTIFF, CLAIMANT, OR CLASS MEMBER IN ANY PURPORTED CLASS ACTION, COLLECTIVE PROCEEDING, REPRESENTATIVE ACTION, MASS ARBITRATION, OR CONSOLIDATED MULTI-PARTY PROCEEDING. YOU EXPRESSLY WAIVE ANY RIGHT TO BRING OR PARTICIPATE IN SUCH PROCEEDINGS. WHERE THIS WAIVER IS UNENFORCEABLE UNDER APPLICABLE MANDATORY LAW, ONLY THAT PORTION IS SEVERED AND THE REMAINDER OF THIS CLAUSE REMAINS IN FULL FORCE."
- },
- {
-  "type": "p",
-  "text": "LIMITATION PERIOD: To the maximum extent permitted by applicable law, any claim or cause of action arising out of or relating to the Platform or these Terms must be commenced within one (1) year of the date you first knew or, acting reasonably, ought to have known of the circumstances giving rise to the claim. Claims not brought within this period are permanently time-barred, to the fullest extent permitted by law. Where applicable mandatory law prohibits contractual shortening of limitation periods, the statutory period applies."
- },
- {
-  "type": "heading",
-  "text": "Indemnification",
-  "level": 2
- },
- {
-  "type": "p",
-  "text": "To the maximum extent permitted by applicable law, you agree to indemnify, defend at NAAMPATA's request, and hold harmless the NAAMPATA Parties from and against all claims, liabilities, damages, losses, judgments, fines, costs, and expenses (including reasonable legal fees and costs of investigation) arising out of or in connection with: (a) your access to or use of the Platform in breach of the Legal Suite; (b) any Content you submit, post, transmit, or make available through the Platform; (c) your violation of any applicable law, regulation, or third-party right, including intellectual property, privacy, and consumer protection rights; (d) any misrepresentation, false registration, or misleading information you provide; (e) any transaction, dispute, or commercial relationship between you and any other User, Business, or third party; or (f) your breach of any representation, warranty, or obligation under the Legal Suite. NAAMPATA reserves the right to assume exclusive defence and control of any matter otherwise subject to indemnification by you, at your expense. You shall cooperate fully with NAAMPATA's defence of any such claim. This indemnification obligation survives any termination of these Terms."
- },
- {
-  "type": "heading",
-  "text": "Force Majeure",
-  "level": 2
- },
- {
-  "type": "p",
-  "text": "NAAMPATA shall not be liable for any failure or delay in performing its obligations under these Terms to the extent caused by circumstances beyond its reasonable control, including: acts of God; natural disasters; pandemic or epidemic; war, armed conflict, or civil unrest; acts or omissions of government or regulatory authorities; cyberattacks or malicious third-party interference; failure of critical internet or telecommunications infrastructure; power outages; or failure of third-party service providers including AWS, Google, Apple, or Firebase. Upon a Force Majeure Event, NAAMPATA will: (i) notify affected users as soon as reasonably practicable; (ii) take commercially reasonable steps to minimise impact and restore service; and (iii) where the event continues for more than sixty (60) calendar days, either party may terminate affected services by written notice, subject to applicable refund provisions under the Subscription & Refund Policy (Document 4). Force Majeure does not excuse payment obligations for services already rendered before the event."
- },
- {
-  "type": "heading",
-  "text": "Governing Law & Dispute Resolution",
-  "level": 2
- },
- {
-  "type": "p",
-  "text": "These Terms and all disputes, claims, or proceedings arising out of or in connection with them — including non-contractual disputes — are governed by and construed in accordance with the laws of the Islamic Republic of Pakistan, including the Companies Act 2017, Contract Act 1872, Electronic Transactions Ordinance 2002 (ETO 2002), Prevention of Electronic Crimes Act 2016 (PECA 2016), Consumer Rights Act 2020, and Competition Act 2010, without regard to conflict-of-law principles."
- },
- {
-  "type": "p",
-  "text": "Mandatory pre-litigation resolution: Before commencing any formal proceedings, you must submit a written Dispute Notice to ⟦legal@naampata.com⟧(mailto:legal@naampata.com) (Subject: \"Dispute Notice\"). The parties shall attempt good-faith resolution for thirty (30) calendar days. If unresolved, disputes shall be submitted to the exclusive jurisdiction of the courts of Lahore, Punjab, Pakistan, except that EU/EEA and UK consumers retain the non-waivable right to bring proceedings before courts in their country of residence under applicable mandatory consumer protection law."
- },
- {
-  "type": "p",
-  "text": "EU/EEA consumers: EU Online Dispute Resolution — ⟦https://ec\\.europa\\.eu/consumers/odr\\⟧(https://ec%5C.europa%5C.eu/consumers/odr%5C). UK consumers: applicable ADR scheme. Pakistani consumers: Consumer Rights Commission of Pakistan (CRCP) or relevant provincial consumer authority. NAAMPATA is not obligated to participate in any alternative dispute resolution scheme except where required by applicable mandatory law."
- },
- {
-  "type": "heading",
-  "text": "General Provisions",
-  "level": 2
- },
- {
-  "type": "p",
-  "text": "Entire Agreement."
- },
- {
-  "type": "p",
-  "text": "The NAAMPATA Legal Suite (all 9 documents) constitutes the entire agreement between you and NAAMPATA concerning the Platform and supersedes all prior agreements, understandings, representations, and communications, written or oral, including all prior versions of any Legal Suite document."
- },
- {
-  "type": "p",
-  "text": "Severability."
- },
- {
-  "type": "p",
-  "text": "If any provision of these Terms is found invalid, illegal, or unenforceable by a court of competent jurisdiction, it shall be modified to the minimum extent necessary to make it valid, legal, and enforceable, or severed if modification is not possible, without affecting the validity and enforceability of the remaining provisions."
- },
- {
-  "type": "p",
-  "text": "No Waiver."
- },
- {
-  "type": "p",
-  "text": "Failure to enforce any provision of these Terms does not constitute a waiver of that provision or any other provision. Any waiver must be in writing and signed by an authorised NAAMPATA representative to be effective."
- },
- {
-  "type": "p",
-  "text": "Assignment."
- },
- {
-  "type": "p",
-  "text": "You may not assign, transfer, novate, or sub-licence any of your rights or obligations under these Terms without NAAMPATA's prior written consent. Any purported assignment without consent is void. NAAMPATA may freely assign all of its rights and obligations, including in connection with corporate restructuring, merger, acquisition, or asset sale, with reasonable prior notice of any material change to the contracting entity."
- },
- {
-  "type": "p",
-  "text": "No Third-Party Rights."
- },
- {
-  "type": "p",
-  "text": "These Terms are for the benefit of the contracting parties only. No third party has any right to enforce any provision under applicable third-party rights legislation."
- },
- {
-  "type": "p",
-  "text": "Survival."
- },
- {
-  "type": "p",
-  "text": "All provisions that by their nature should survive termination of these Terms shall survive, including: intellectual property ownership, content licences, limitation of liability, exclusion of indirect damages, warranty disclaimer, class action waiver, indemnification, sanctions compliance, governing law, dispute resolution, and these general provisions."
- },
- {
-  "type": "p",
-  "text": "Relationship of the Parties."
- },
- {
-  "type": "p",
-  "text": "Nothing in these Terms creates any employment, agency, partnership, joint venture, franchise, or fiduciary relationship. The parties are independent contracting parties."
- },
- {
-  "type": "p",
-  "text": "Electronic Notices."
- },
- {
-  "type": "p",
-  "text": "All notices under these Terms shall be delivered electronically. Notices to you are sent to your registered email address or delivered as in-Platform notifications. Electronic delivery constitutes legally effective written notice for all purposes under these Terms, including under ETO 2002. Notices to NAAMPATA shall be sent to ⟦legal@naampata.com⟧(mailto:legal@naampata.com) with an appropriate subject line as specified in the relevant provision."
- },
- {
-  "type": "p",
-  "text": "Language."
- },
- {
   "type": "p",
-  "text": "These Terms are written in English. Where translations are provided for convenience, the English version prevails in all cases of conflict or ambiguity."
+  "text": "__1. Zero tolerance.__ We block any content that sexually abuses or exploits a child, and suspend the account, as soon as we find it. These cases do not use the Appeal button; a person re-checks each one."
  },
  {
   "type": "p",
-  "text": "Future Documents."
+  "text": "__2. __We may share content and account details with the authorities where the law requires or allows it, where a court or authority lawfully asks, or where we believe someone is in serious danger. Where the law tells us not to inform you, we do not."
  },
  {
   "type": "p",
-  "text": "NAAMPATA may publish additional legal documents (Document 10 onwards) at any time, including without limitation: Payments & Escrow Terms; Enterprise Licence Agreement; Advertising & Sponsored Content Policy; and AI Services Terms. Upon publication at ⟦www.naampata.com/legal⟧(http://www.naampata.com/legal), each additional document is incorporated into and subject to the Legal Suite conflict hierarchy. Material changes take effect no earlier than 14 calendar days after notification."
+  "text": "The \"Last updated\" line at the top shows when this page last changed. Changes to this page follow the Terms of Service and the Business Terms of Service."
  }
 ]

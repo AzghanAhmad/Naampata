@@ -1,0 +1,530 @@
+[
+ {
+  "id": 1,
+  "tab": "everyone",
+  "question": "Is NAAMPATA free?",
+  "answer": "Yes, today. Using NAAMPATA as a customer is free. Each account can also list one business for free."
+ },
+ {
+  "id": 2,
+  "tab": "everyone",
+  "question": "Does NAAMPATA check that businesses are real?",
+  "answer": "No. Businesses give their own information. We check it automatically for harmful content. We show a phone number or email only after the business confirms it with a code. Nothing more. Please confirm details with the business before you visit or pay."
+ },
+ {
+  "id": 3,
+  "tab": "everyone",
+  "question": "Why does a business have no Call, WhatsApp or SMS button?",
+  "answer": "These buttons show only for a phone number the business confirmed with a code. Some businesses give an email only. Signed-in users with a confirmed email can chat with a business from its page."
+ },
+ {
+  "id": 4,
+  "tab": "everyone",
+  "question": "How do I report something wrong?",
+  "answer": "Tap Report on the listing, post, review or chat. We don't tell the person you reported who reported them. Copyright complaints are different. Use the form at naampata.com/copyright. The person who posted the content may be given your name and what you wrote."
+ },
+ {
+  "id": 5,
+  "tab": "everyone",
+  "question": "What is a Request?",
+  "answer": "You describe what you need in one short form. We send it to matching businesses, and they reply in chat. It is not public. It stays open for up to 7 days."
+ },
+ {
+  "id": 6,
+  "tab": "everyone",
+  "question": "Can a business pay to be shown higher in search?",
+  "answer": "No. Paying is not one of the things that decide a business's place in search results."
+ },
+ {
+  "id": 7,
+  "tab": "everyone",
+  "question": "Can I change or delete my review?",
+  "answer": "You can edit it for 24 hours and delete it at any time. You can write only one review per business."
+ },
+ {
+  "id": 8,
+  "tab": "everyone",
+  "question": "Does a business see that I follow or save it?",
+  "answer": "It sees who follows it, because following is public. It sees only how many people saved it, not who. Following or saving never lets a business message you."
+ },
+ {
+  "id": 9,
+  "tab": "everyone",
+  "question": "Who can see my Request?",
+  "answer": "It is not public and is not in search. It goes to matching businesses, and our team may see it. Businesses see \"A user in [your area]\" until you reply to them."
+ },
+ {
+  "id": 10,
+  "tab": "everyone",
+  "question": "Is a Request an emergency service?",
+  "answer": "No. For a real emergency, call your local emergency services."
+ },
+ {
+  "id": 11,
+  "tab": "everyone",
+  "question": "How do I stop a business from contacting me?",
+  "answer": "Open the chat, tap the menu, then tap Block. We don't send them a notice, but the chat becomes read-only for both of you. If they broke a rule, report them too."
+ },
+ {
+  "id": 12,
+  "tab": "everyone",
+  "question": "Can I delete or edit a chat message?",
+  "answer": "No. Once sent, a message stays. Please check before you send."
+ },
+ {
+  "id": 13,
+  "tab": "everyone",
+  "question": "Is it safe to pay a business I found here?",
+  "answer": "Deals and payments are between you and the business. NAAMPATA is not part of the deal. Be careful with money, and report anything suspicious."
+ },
+ {
+  "id": 14,
+  "tab": "everyone",
+  "question": "Can I use NAAMPATA in Urdu?",
+  "answer": "The app screens are in English. You can type in any language, including Urdu, and businesses can write in any language too."
+ },
+ {
+  "id": 15,
+  "tab": "everyone",
+  "question": "A business looks closed forever.",
+  "answer": "What do I do? Tap Report, then \"Permanently closed\". When enough people report it, we may ask the owner to check."
+ },
+ {
+  "id": 16,
+  "tab": "everyone",
+  "question": "Why does a business show no star rating?",
+  "answer": "It has no reviews yet. We never show 0 stars."
+ },
+ {
+  "id": 17,
+  "tab": "everyone",
+  "question": "How is the star rating worked out?",
+  "answer": "It is the plain average of the listing's published reviews, rounded to one decimal place. We do not adjust it. The number of reviews is shown beside it."
+ },
+ {
+  "id": 18,
+  "tab": "everyone",
+  "question": "What does \"Fast response\" mean?",
+  "answer": "The business usually replies to new chats and Requests within 60 minutes, measured over the last 30 days."
+ },
+ {
+  "id": 19,
+  "tab": "everyone",
+  "question": "Why are the opening hours in another time?",
+  "answer": "Hours are always shown in the business's own local time, and the page names that city."
+ },
+ {
+  "id": 20,
+  "tab": "everyone",
+  "question": "Can I stop notifications from one business without unfollowing?",
+  "answer": "No. Unfollow it, or turn off Offers, Events, Auctions or Business Opportunities in Settings → Account → Notifications. That turns them off for every business."
+ },
+ {
+  "id": 21,
+  "tab": "everyone",
+  "question": "If I share a listing, does anyone know it was me?",
+  "answer": "No. Sharing is anonymous. The link carries nothing about you."
+ },
+ {
+  "id": 22,
+  "tab": "everyone",
+  "question": "How do I close or change my Request?",
+  "answer": "Tap Mark as Solved. A Request can't be edited, but you can post it again in one tap."
+ },
+ {
+  "id": 23,
+  "tab": "everyone",
+  "question": "Why is my name shown as \"Ali K.\"?",
+  "answer": "Wherever NAAMPATA shows you to other people, it shows your first name and the first letter of your last name."
+ },
+ {
+  "id": 55,
+  "tab": "everyone",
+  "question": "Will NAAMPATA ever ask for my card details?",
+  "answer": "No. NAAMPATA never asks for card details, in a chat, an email or on any page. Every payment happens only on the Apple or Google payment screen inside the app. If anyone asks for your card details in NAAMPATA's name, it is a scam — report it."
+ },
+ {
+  "id": 56,
+  "tab": "everyone",
+  "question": "Can I sign in with Google or Apple?",
+  "answer": "Yes. Android app: Email or Google. iPhone app, web app and website: Email, Google or Apple."
+ },
+ {
+  "id": 57,
+  "tab": "everyone",
+  "question": "Why do I get a code when I sign in on a new phone?",
+  "answer": "When you sign in with your email and password on a new device, we send a 6-digit code to your email. This helps stop someone who has only your password. Google and Apple sign-ins use their own login. When a new device signs in, we also send a \"new sign-in\" alert."
+ },
+ {
+  "id": 58,
+  "tab": "everyone",
+  "question": "The code never arrived.",
+  "answer": "Tap \"Resend code\" after 60 seconds. After 3 sends, check your spam folder or use another email."
+ },
+ {
+  "id": 59,
+  "tab": "everyone",
+  "question": "How old must I be?",
+  "answer": "18 or over. You confirm it when you join."
+ },
+ {
+  "id": 60,
+  "tab": "everyone",
+  "question": "Can a business message me first?",
+  "answer": "Only once, and only if you reviewed it. It may send you one private message about your review. It cannot write again unless you reply. You can block or report it. Otherwise a business can only reply after you start a chat or post a Request."
+ },
+ {
+  "id": 61,
+  "tab": "everyone",
+  "question": "Can I delete a chat?",
+  "answer": "No, but you can Archive it from the chat menu. Chats are deleted after 24 months. We may keep one longer for an open case, a safety record or the law."
+ },
+ {
+  "id": 62,
+  "tab": "everyone",
+  "question": "How many businesses receive my Request?",
+  "answer": "We send it to the best-matched businesses. We tell you how many after posting."
+ },
+ {
+  "id": 63,
+  "tab": "everyone",
+  "question": "How many Requests can I post a day?",
+  "answer": "3, or 10 with a Paid listing. In your first 7 days: 1, or 5 with a Paid listing. Deleted Requests still count for that day."
+ },
+ {
+  "id": 64,
+  "tab": "everyone",
+  "question": "Can I put a link in a Request?",
+  "answer": "No. Phone numbers and emails are fine."
+ },
+ {
+  "id": 65,
+  "tab": "everyone",
+  "question": "Is my phone number shown to anyone?",
+  "answer": "No. The phone on your account is not shown to other users. Only a business's own listing numbers are shown, after a code."
+ },
+ {
+  "id": 66,
+  "tab": "everyone",
+  "question": "Does NAAMPATA have ads?",
+  "answer": "Not at the moment, and no advertising cookies."
+ },
+ {
+  "id": 83,
+  "tab": "everyone",
+  "question": "Nobody matched my Request.",
+  "answer": "What now? It stays live for its 7 days, and any new matching business may still get it. If nothing comes, post it again with a wider area."
+ },
+ {
+  "id": 24,
+  "tab": "businesses",
+  "question": "How do I list my business?",
+  "answer": "Tap List My Business. It takes 7 or 8 short screens. Your listing usually goes live soon after you finish, once it passes our check."
+ },
+ {
+  "id": 25,
+  "tab": "businesses",
+  "question": "Why can't I pay on the website?",
+  "answer": "All payments happen inside the NAAMPATA app, through Apple or Google."
+ },
+ {
+  "id": 26,
+  "tab": "businesses",
+  "question": "How do I cancel my plan or get a refund?",
+  "answer": "Apple and Google handle all billing. Cancel, or ask for a refund, with the store you paid through. Apple: ⟦\u0001⟧(\u0002) · ⟦\u0001⟧(\u0002). Google Play: ⟦\u0001⟧(\u0002) · ⟦\u0001⟧(\u0002)."
+ },
+ {
+  "id": 27,
+  "tab": "businesses",
+  "question": "Can I delete a bad review about my business?",
+  "answer": "No. You can reply to any review for free. If it breaks a rule, report it."
+ },
+ {
+  "id": 28,
+  "tab": "businesses",
+  "question": "I bought this business.",
+  "answer": "Can I take over its listing? No. A listing never changes owner. Create a new listing for the business."
+ },
+ {
+  "id": 29,
+  "tab": "businesses",
+  "question": "Why was my listing or post removed?",
+  "answer": "The notice tells you the reason. Tap Appeal inside that notice. A person looks at it, and we aim to answer within 7 days."
+ },
+ {
+  "id": 30,
+  "tab": "businesses",
+  "question": "Do I need a separate listing for each branch?",
+  "answer": "Yes. Each branch needs its own account and its own listing, with its own reviews and inbox. Each account holds one listing, Free or Paid. Each branch pays from a different App Store or Google Play account."
+ },
+ {
+  "id": 31,
+  "tab": "businesses",
+  "question": "Will my home address be shown?",
+  "answer": "Not if you choose \"Home-based\" and do not tick \"Physical location\". Then we show only your area and city, not your street address, and a pin only as a circle. If you tick \"Physical location\" too, your address is shown, because customers are invited to come."
+ },
+ {
+  "id": 32,
+  "tab": "businesses",
+  "question": "Do I have to put a pin on the map?",
+  "answer": "Only if customers come to your shop. For everyone else it's optional, and you can add one later from your dashboard."
+ },
+ {
+  "id": 33,
+  "tab": "businesses",
+  "question": "Can I serve more than one city?",
+  "answer": "Yes. Each listing picks one service area: one city, one province or region, one country, or chosen countries or worldwide. If you serve many cities, pick a province or country, and say how you serve them: delivery, online or at the customer's place. For a branch, or for one other city on its own, open a second account."
+ },
+ {
+  "id": 34,
+  "tab": "businesses",
+  "question": "What do I get with the Paid plan?",
+  "answer": "Up to 4 categories, up to 200 gallery photos with named albums, 25 products, 5 extra named phone numbers, up to 10 links, 10 FAQs, reading and replying to Requests, and up to 10 Requests a day instead of 3. The Plans screen shows the current list. Paying does not move you higher in search."
+ },
+ {
+  "id": 35,
+  "tab": "businesses",
+  "question": "How do I post an Offer, Event, Auction or Business Opportunity?",
+  "answer": "Any listing can post them, Free or Paid. You need a confirmed phone number. After your post passes our check, you buy days in the app for how long it stays visible."
+ },
+ {
+  "id": 36,
+  "tab": "businesses",
+  "question": "Can I see how many people view my listing?",
+  "answer": "Yes, for free on every plan: views, saves, shares and contacts, for 7 days, 30 days and all time. The numbers are approximate."
+ },
+ {
+  "id": 37,
+  "tab": "businesses",
+  "question": "I haven't used my free listing for a long time.",
+  "answer": "Will it disappear? A Free listing may be hidden after 24 months with no sign-in or edit. We warn you before it happens. One sign-in brings it back."
+ },
+ {
+  "id": 38,
+  "tab": "businesses",
+  "question": "Why is my listing not live yet?",
+  "answer": "There are three reasons. You haven't finished every step, so it waits in your dashboard as a Draft. Or we are still checking it, which is usually quick. Or it failed our safety check: your dashboard tells you which field and why. Fix it, and it goes live as soon as it passes."
+ },
+ {
+  "id": 39,
+  "tab": "businesses",
+  "question": "Will my listing disappear while I edit it?",
+  "answer": "No. It stays live, and the old text shows until the new text passes the check."
+ },
+ {
+  "id": 40,
+  "tab": "businesses",
+  "question": "Can I pause my listing for a while?",
+  "answer": "Yes. Switch it off with one tap, and back on at any time, unless it is under review or suspended. Days already bought on your posts keep running while it is off."
+ },
+ {
+  "id": 41,
+  "tab": "businesses",
+  "question": "Can I see Requests on the Free plan?",
+  "answer": "You see a short summary. To read the full Request and reply, you need the Paid plan."
+ },
+ {
+  "id": 42,
+  "tab": "businesses",
+  "question": "Someone else listed my business.",
+  "answer": "Can you give it to me? No. NAAMPATA does not decide who owns a business, and a listing never changes owner. Create your own listing. Your phone number and email can't be shown on their listing, because each one needs a code sent to it. If their listing pretends to be you, report it with \"Pretending to be another business\"."
+ },
+ {
+  "id": 43,
+  "tab": "businesses",
+  "question": "What happens if I stop paying?",
+  "answer": "When your paid time ends, your listing goes back to Free. Paid-only photos, products and fields are hidden from the public, but not deleted. Anything you already posted keeps running until its days end. Paying again brings the Paid features back."
+ },
+ {
+  "id": 44,
+  "tab": "businesses",
+  "question": "Can I get a \"verified\" badge?",
+  "answer": "No. NAAMPATA never verifies any business, so there are no badges or ticks."
+ },
+ {
+  "id": 45,
+  "tab": "businesses",
+  "question": "How do I show up higher in search?",
+  "answer": "Pick the most exact category you can. Add the products you really sell. Fill in your profile. Collect reviews. Reply to chats quickly. Paying does not move you higher."
+ },
+ {
+  "id": 46,
+  "tab": "businesses",
+  "question": "Where can I see prices?",
+  "answer": "On the For Businesses page. You can pay only in the app, through the App Store or Google Play. The price on the store's payment screen is the price you pay. It may differ from the website."
+ },
+ {
+  "id": 54,
+  "tab": "businesses",
+  "question": "Can I get a deleted listing back?",
+  "answer": "No. Deleting a listing is final. Its reviews, rating and unused paid days are lost. Your Paid plan is not cancelled; it covers your next listing. To stop showing it for a while, switch it off instead."
+ },
+ {
+  "id": 67,
+  "tab": "businesses",
+  "question": "Is there a free trial of the Paid plan?",
+  "answer": "There is no free trial at the moment. You choose monthly or yearly."
+ },
+ {
+  "id": 68,
+  "tab": "businesses",
+  "question": "I paid, but the Paid features aren't showing.",
+  "answer": "Open Plans and tap Restore purchases. Your plan follows your NAAMPATA account on every device."
+ },
+ {
+  "id": 69,
+  "tab": "businesses",
+  "question": "My renewal payment failed.",
+  "answer": "Usually you keep full cover for 7 days; the app shows the deadline. Tap Fix Payment to open your store's payment settings. If two renewals already failed in the last 12 months, there is no waiting time: the listing goes to Free at once."
+ },
+ {
+  "id": 70,
+  "tab": "businesses",
+  "question": "Can I edit a live Offer, Event, Auction or Business Opportunity?",
+  "answer": "No. Published posts can't be edited. End it, tap Duplicate, fix it and post again. Unused days on the ended post are lost."
+ },
+ {
+  "id": 87,
+  "tab": "businesses",
+  "question": "Can I delete my listing while it is reported or suspended?",
+  "answer": "Not until the case is closed. The button says so."
+ },
+ {
+  "id": 88,
+  "tab": "businesses",
+  "question": "I went back to Free.",
+  "answer": "Which photos and products still show? Your first 3 gallery photos and your 5 oldest products. You can choose which ones from your dashboard. Nothing is deleted, and everything returns when you pay again."
+ },
+ {
+  "id": 47,
+  "tab": "account",
+  "question": "I forgot my password.",
+  "answer": "Tap \"Forgot password?\" on the sign-in screen, and we email you a code."
+ },
+ {
+  "id": 48,
+  "tab": "account",
+  "question": "How do I delete my account?",
+  "answer": "Go to Settings → Account → Delete account. Deleting does not stop store billing. Cancel any Paid plan in your App Store or Google Play settings first. Your account is hidden and signed out at once. Sign in again within 30 days to get it back; your listing comes back with it. If your account has an open case, a suspension, a ban or a store payment dispute, the 30 days start when it ends. After that you cannot get it back. Your reviews stay, but your name is removed. You can also delete from naampata.com/delete-account."
+ },
+ {
+  "id": 49,
+  "tab": "account",
+  "question": "How do I stop emails or notifications?",
+  "answer": "Go to Settings → Account → Notifications. Every news email also has an Unsubscribe link. Security and money messages about your own account can't be switched off."
+ },
+ {
+  "id": 50,
+  "tab": "account",
+  "question": "Someone else may be using my account.",
+  "answer": "Go to Settings → Account → Where you're signed in, and tap \"Sign out of all other devices\". Then change your password."
+ },
+ {
+  "id": 51,
+  "tab": "account",
+  "question": "Can I download my data?",
+  "answer": "Yes. Go to Settings → Account → Download my data. We email you a link; sign in there and your download starts. One export every 7 days."
+ },
+ {
+  "id": 52,
+  "tab": "account",
+  "question": "If I delete my account, is my plan cancelled?",
+  "answer": "No. Apple or Google must cancel it. Cancel it in your store settings first."
+ },
+ {
+  "id": 53,
+  "tab": "account",
+  "question": "Why can't I post anything?",
+  "answer": "Usually your email isn't confirmed yet. Enter the 6-digit code we emailed you. A business also needs a confirmed phone number before it can buy days for an Offer, Event, Auction or Business Opportunity."
+ },
+ {
+  "id": 84,
+  "tab": "account",
+  "question": "How do I change my email address?",
+  "answer": "Settings → Account → Email. Enter your password and the new email, then the code we send to the new address. Your old address gets a warning with an \"Undo this change\" button. It works once, within 7 days."
+ },
+ {
+  "id": 85,
+  "tab": "account",
+  "question": "I joined with email.",
+  "answer": "Can I also sign in with Google or Apple? Yes, if that Google or Apple account uses the same email. Tap \"Continue with Google\" or \"Continue with Apple\"; enter your password and an email code once, and it is linked. A different email makes a new, separate account. Settings → Account → Sign-in methods shows every way you can sign in."
+ },
+ {
+  "id": 86,
+  "tab": "account",
+  "question": "When is my data really gone after I delete my account?",
+  "answer": "Your account is hidden at once. Your personal data leaves our systems and backups within 90 days of your request. If there is an open case or a legal hold, we wait until it ends. Some records are kept longer, such as payment, tax and safety records. Our Privacy Policy lists them."
+ },
+ {
+  "id": 71,
+  "tab": "earn",
+  "question": "What is the Affiliate Programme?",
+  "answer": "You share your link. When a business signs up through it and buys the Paid Plan for the first time, you earn a fixed amount, once for each business. We first confirm the payment with the store."
+ },
+ {
+  "id": 72,
+  "tab": "earn",
+  "question": "Who can join?",
+  "answer": "Any account with a confirmed email, a Pakistani WhatsApp number, a CNIC and a Pakistani bank account (IBAN), aged 18 or over. Customers and business owners can both join, including Pakistanis living abroad. Other countries are not open yet."
+ },
+ {
+  "id": 73,
+  "tab": "earn",
+  "question": "How do I join?",
+  "answer": "Settings → Account → Earn with NAAMPATA, or naampata.com/affiliate → Join. Confirm your WhatsApp number with a code, enter your CNIC and IBAN, enter the name on the bank account, tick two boxes, and your link appears."
+ },
+ {
+  "id": 74,
+  "tab": "earn",
+  "question": "How much do I earn, and when?",
+  "answer": "The amounts are on your link screen. Earned money waits before it can be paid: 30 days for Google Play, 90 days for the App Store. We aim to send payments once a month; the app shows when. Small totals wait for the next month."
+ },
+ {
+  "id": 75,
+  "tab": "earn",
+  "question": "Is tax taken off?",
+  "answer": "Yes, where the law requires it. The rate may depend on your tax status. Your screen shows the amount earned, the tax, and the amount sent."
+ },
+ {
+  "id": 76,
+  "tab": "earn",
+  "question": "How long does my link work?",
+  "answer": "A business must sign up within 90 days of tapping it, and buy the Paid Plan within 180 days of signing up."
+ },
+ {
+  "id": 77,
+  "tab": "earn",
+  "question": "What about iPhone?",
+  "answer": "If a business taps your link on an iPhone without the app and installs from the App Store, we can't connect them to you. Ask them to sign up on the website first through your link."
+ },
+ {
+  "id": 78,
+  "tab": "earn",
+  "question": "Does the business know I referred them, or get anything?",
+  "answer": "No. We don't show them who referred them, and they get no discount."
+ },
+ {
+  "id": 79,
+  "tab": "earn",
+  "question": "Can I refer my own business?",
+  "answer": "No money is paid for your own account, or for a business that confirms the WhatsApp number you joined with."
+ },
+ {
+  "id": 80,
+  "tab": "earn",
+  "question": "Why does a referral say \"Not paid\"?",
+  "answer": "The reason is shown: the store refunded or reversed the payment, the business wasn't genuine, you referred your own account or phone number, the business account was deleted or removed, you left, you were removed, or the programme ended. For \"Business not genuine\" you can appeal within 30 days."
+ },
+ {
+  "id": 81,
+  "tab": "earn",
+  "question": "Can I change my bank details?",
+  "answer": "Yes, with a WhatsApp code. Payouts pause for 7 days after a change. Your phone number and CNIC can't be changed; leave and join again."
+ },
+ {
+  "id": 82,
+  "tab": "earn",
+  "question": "How do I leave?",
+  "answer": "Tap Leave the programme. Money already ready is still sent; money still waiting is lost. You can join again later with a new link."
+ }
+]

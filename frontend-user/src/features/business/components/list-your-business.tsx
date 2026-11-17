@@ -20,7 +20,7 @@ export function ListYourBusiness() {
       <div className="mx-auto max-w-2xl overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
         <div className="bg-navy-900 px-6 py-8 text-white sm:px-10">
           <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-500">{draft.data ? <FileClock className="h-6 w-6" aria-hidden /> : <Briefcase className="h-6 w-6" aria-hidden />}</span>
-          <h1 className="mt-4 text-2xl font-semibold">{draft.data ? "Finish your listing" : "List your business on NAAMPATA"}</h1>
+          <h1 className="mt-4 text-2xl font-semibold">{draft.data ? "Finish your listing" : "List My Business on NAAMPATA"}</h1>
           <p className="mt-2 text-slate-300">{draft.data ? `Your draft${draft.data.name ? ` for ${draft.data.name}` : ""} is saved. Nothing you typed is lost.` : "Your account doesn't have a listing yet. Add one and manage it from here."}</p>
         </div>
         <div className="space-y-5 px-6 py-6 sm:px-10">
@@ -36,7 +36,7 @@ export function ListYourBusiness() {
                   <li key={p} className="flex items-center gap-2 text-body"><CheckCircle2 className="h-4 w-4 text-success" aria-hidden />{p}</li>
                 ))}
               </ul>
-              <ButtonLink href="/account/business/new" size="lg">List your business</ButtonLink>
+              <ButtonLink href="/account/business/new" size="lg">List My Business</ButtonLink>
             </>
           )}
         </div>

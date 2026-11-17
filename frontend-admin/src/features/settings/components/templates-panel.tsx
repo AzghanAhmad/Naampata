@@ -15,7 +15,7 @@ function TemplateEditor({ template }: { template: Template }) {
   const dirty = subject !== template.subject || body !== template.body;
   return (
     <Card>
-      <CardHeader title={template.name} description={`Last edited by ${template.updatedBy} · ${formatDateTime(template.updatedAt)}`} />
+      <CardHeader title={template.name} description={`Last edited by ${template.updatedBy} · ${formatDateTime(template.updatedAt)}${template.body.includes("{decided_by}") ? " · {decided_by} fills in “Decided automatically” or “Decided by a person” from the stored decision (S3)" : ""}`} />
       <CardBody className="space-y-3">
         <Field label="Subject" htmlFor={`${template.id}-subject`}>
           <Input id={`${template.id}-subject`} value={subject} onChange={(e) => setSubject(e.target.value)} />

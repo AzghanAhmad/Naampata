@@ -1,3 +1,4 @@
+import { readReferralCode } from "@/features/affiliate/referral-cookie";
 import { api } from "@/lib/api-client";
 import { useMocks } from "@/config/env";
 import { delay, fail } from "./mock/delay";
@@ -333,7 +334,8 @@ export const authService = {
         })
         .then((challenge) => ({ kind: "CODE_REQUIRED", challenge }) as AuthStep);
     }
-    return api.post<AuthStep>("/auth/join", input);
+    // AF 6.2: the referral cookie rides along with account creation so the affiliate can be credited.
+    return api.post<AuthStep>("/auth/join", { ...input, referralCode: readReferralCode() });
   },
 
   /** Verifies a JOIN, SIGN_IN, VERIFY_EMAIL or LINK_PROVIDER code and returns the next step. */

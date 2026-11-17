@@ -34,7 +34,10 @@ export type AlertType =
   | "held_waiting_24h"
   | "money_setting_changed"
   | "csam_flag"
-  | "nightly_report_failed";
+  | "nightly_report_failed"
+  | "affiliate_payouts_built"
+  | "affiliate_watch_row"
+  | "affiliate_programme_off";
 
 /** AP 4.10.1: four lists, one alert a day, never one alert per name. */
 export interface DigestContent {

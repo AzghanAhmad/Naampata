@@ -25,7 +25,7 @@ export function LegalChangeNotice({ change, onAccept, onNotNow, busy }: { change
           <Button size="lg" variant="outline" disabled={busy} onClick={onNotNow}>Not now</Button>
           <ButtonLink href="/account/settings#delete" variant="ghost">Delete my account</ButtonLink>
         </div>
-        <p className="mt-4 text-caption">If you choose Not now, you can look around but cannot post, edit, message, review, report or buy until you accept.</p>
+        <p className="mt-4 text-caption">If you choose Not now, you can look around but cannot post, edit, message, review or buy until you accept. Report, Block and Appeal still work.</p>
       </div>
     </div>
   );

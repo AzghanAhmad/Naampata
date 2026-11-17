@@ -4,12 +4,12 @@ import Link from "next/link";
 const INTERNAL: Record<string, string> = {
   "/legal/terms-users": "/terms",
   "/legal/privacy": "/privacy",
-  "/legal/refund-policy": "/refunds",
+  "/legal/refund-policy": "/business-terms#paying",
   "/legal/terms-business": "/business-terms",
   "/legal/content-moderation": "/content-policy",
   "/legal/cookie-policy": "/cookies",
   "/legal/dmca": "/copyright",
-  "/legal/dpa": "/dpa",
+  "/legal/dpa": "/business-terms#customer-data",
 };
 
 function resolveHref(raw: string) {

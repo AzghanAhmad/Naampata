@@ -29,7 +29,7 @@ function useInvalidating<V, R>(fn: (v: V) => Promise<R>, keys: string[], success
 export const useUpdateSetting = (onDone?: () => void) =>
   useInvalidating(
     (v: { key: string; value: string; confirmedLarge: boolean }) => settingsService.update(v.key, v.value, v.confirmedLarge),
-    ["settings"],
+    ["settings", "affiliates", "support"],
     (s) => `${s.key} saved as version ${s.version}`,
     onDone,
   );

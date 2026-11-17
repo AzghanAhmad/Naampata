@@ -172,7 +172,7 @@ export default async function HomePage() {
           <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-500"><Store className="h-5 w-5" /></span>
           <h2 className="text-2xl font-black tracking-tighter">Own a business?</h2>
           <p className="text-slate-300">List it free, reach people searching nearby, and post offers, events and opportunities.</p>
-          <ButtonLink href="/business">List your business</ButtonLink>
+          <ButtonLink href="/business">List My Business</ButtonLink>
         </Reveal>
       </section>
     </>

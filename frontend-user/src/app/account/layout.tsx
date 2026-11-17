@@ -9,6 +9,7 @@ import { LegalChangeNotice } from "@/features/legal/legal-change-notice";
 import { legalService } from "@/services/legal.service";
 import { useLegalStore } from "@/stores/legal.store";
 import { Notice, toast } from "@/components/ui";
+import { SafetyAgreementGate } from "@/features/account/safety-agreement";
 
 export default function AccountRootLayout({ children }: { children: React.ReactNode }) {
   const { status } = useRequireAuth();
@@ -34,8 +35,9 @@ export default function AccountRootLayout({ children }: { children: React.ReactN
         <LegalChangeNotice change={pending.data} busy={accept.isPending} onAccept={() => accept.mutate(pending.data!.version)} onNotNow={() => setReadOnly(true)} />
       )}
       {pending.data && readOnly && (
-        <div className="container-page pt-4"><Notice tone="warning" title="Read-only mode" action={<button className="text-sm font-medium underline" onClick={() => setReadOnly(false)}>Review and accept</button>}>You can look around, but you can&apos;t post, edit, message, review, report or buy until you accept the updated {pending.data.title}.</Notice></div>
+        <div className="container-page pt-4"><Notice tone="warning" title="Read-only mode" action={<button className="text-sm font-medium underline" onClick={() => setReadOnly(false)}>Review and accept</button>}>You can look around, but you can&apos;t post, edit, message, review or buy until you accept the updated {pending.data.title}. Report, Block and Appeal still work.</Notice></div>
       )}
+      {authed && <SafetyAgreementGate />}
       <main id="main" className="min-h-[70vh]">
         {status === "authenticated" ? (
           children

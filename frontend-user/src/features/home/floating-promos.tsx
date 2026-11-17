@@ -45,7 +45,7 @@ export function PromoPopup() {
       <p className="text-xl leading-tight font-black tracking-tight">Connect with local customers</p>
       <p className="mt-2 text-sm text-slate-200">Create your business profile in under 2 minutes.</p>
       <Link href="/account/business/new" onClick={close} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-navy-900 hover:bg-brand-50">
-        List Your Business <span className="rounded-md bg-brand-500 px-1.5 py-0.5 text-xs text-white">FREE</span>
+        List My Business <span className="rounded-md bg-brand-500 px-1.5 py-0.5 text-xs text-white">FREE</span>
       </Link>
     </aside>
   );

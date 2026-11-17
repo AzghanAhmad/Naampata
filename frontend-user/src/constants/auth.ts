@@ -62,7 +62,7 @@ export const AL_TEXT = {
   // AL 3.1 / 4.1
   marketingBox: "Email me news and offers from NAAMPATA.",
   agreeButton: "Agree and join",
-  consentLine: "By joining you confirm you are 18 or over and agree to the Terms and Privacy Policy.",
+  consentLine: "By joining you confirm you are 18 or over and agree to the Terms of Service and Privacy Policy.",
   // AL 4.2 code screen
   codeSentTo: (masked: string) => `We sent a code to ${masked}`,
   resend: "Resend code",

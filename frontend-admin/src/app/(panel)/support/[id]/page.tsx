@@ -73,7 +73,7 @@ export default function TicketDetailPage() {
                   <CardHeader title="Reply" />
                   <CardBody>
                     {t.state === "Closed" ? (
-                      <Notice tone="info">This ticket is closed. A new message from the person opens a new ticket.</Notice>
+                      <Notice tone="info">This ticket is closed. A new message from the person opens a new ticket. It is purged 12 months after it closed (Rulebook 11.3).</Notice>
                     ) : (
                       <ReplyComposer ticketId={t.id} ticketNumber={t.number} />
                     )}
@@ -89,6 +89,7 @@ export default function TicketDetailPage() {
                       { label: "Number", value: t.number },
                       { label: "From", value: `${t.fromName} <${t.fromEmail}>` },
                       { label: "Account ID", value: t.accountId ?? "Guest (not signed in)" },
+                      { label: "Topic", value: `${t.topic} (the sender's own choice; never changed by an agent)` },
                       { label: "State", value: <StateBadge state={t.state} /> },
                       { label: "Assigned agent", value: t.assignedAgent ?? "Unassigned" },
                       { label: "Last activity", value: formatDateTime(t.lastActivityAt) },

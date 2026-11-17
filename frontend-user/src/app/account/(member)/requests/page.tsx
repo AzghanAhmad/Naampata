@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge, Button, ButtonLink, CardSkeleton, ConfirmDialog, EmptyState, ErrorState, Modal, Notice, Tabs, toast, type BadgeTone } from "@/components/ui";
+import { DecidedByLine } from "@/features/legal/decided-by-line";
 import { userService } from "@/services/user.service";
 import { errorMessage } from "@/lib/api-client";
 import { expiresIn, locationLine, reachBadge, RESPONDED_LABEL } from "@/features/requests/request-meta";
@@ -92,7 +93,12 @@ export default function MyRequestsPage() {
                     {r.state !== "REMOVED" && <Button size="sm" variant="ghost" onClick={() => setConfirm({ kind: "delete", r })}>Delete</Button>}
                   </div>
                 </div>
-                {/* TODO(spec): Appeal button for Removed and gate-failed rows (Rule 3.10) has no endpoint yet. */}
+                {r.state === "REMOVED" && (
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <DecidedByLine decidedBy={r.decidedBy} />
+                    <ButtonLink size="sm" variant="outline" href={`/account/appeals/new?item=${r.removalReason === "COPYRIGHT" ? `copyright-${r.id}` : r.id}`}>Appeal</ButtonLink>
+                  </div>
+                )}
               </li>
             );
           })}

@@ -6,6 +6,7 @@ export const tickets: SupportTicket[] = [
   {
     id: "tk-1",
     number: "NP-10421",
+    topic: "My listing",
     fromName: accounts[0].displayName,
     fromEmail: accounts[0].email,
     accountId: accounts[0].id,
@@ -21,6 +22,7 @@ export const tickets: SupportTicket[] = [
   {
     id: "tk-2",
     number: "NP-10418",
+    topic: "My listing",
     fromName: "Guest — Amanda Lewis",
     fromEmail: "amanda.lewis@example.com",
     accountId: null,
@@ -37,6 +39,7 @@ export const tickets: SupportTicket[] = [
   {
     id: "tk-3",
     number: "NP-10399",
+    topic: "My account",
     fromName: accounts[5].displayName,
     fromEmail: accounts[5].email,
     accountId: accounts[5].id,
@@ -54,6 +57,7 @@ export const tickets: SupportTicket[] = [
   {
     id: "tk-4",
     number: "NP-10350",
+    topic: "My account",
     fromName: accounts[10].displayName,
     fromEmail: accounts[10].email,
     accountId: accounts[10].id,
@@ -68,6 +72,7 @@ export const tickets: SupportTicket[] = [
   {
     id: "tk-5",
     number: "NP-10433",
+    topic: "Report a problem",
     fromName: "Guest — Kevin Robinson",
     fromEmail: "kevin.robinson@example.com",
     accountId: null,

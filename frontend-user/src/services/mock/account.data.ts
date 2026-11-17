@@ -209,6 +209,10 @@ export const threads: ChatThread[] = [
   { id: "t-1", listingId: "l-1", listingName: "Main Street Bakery", counterpartName: "Main Street Bakery", lastMessage: "Yes, we can do a 9-inch chocolate cake for Saturday.", lastMessageAt: "2026-10-28T17:40:00Z", unread: 1, archived: false, state: "OPEN", online: true, request: { title: "Wedding cake for 150 guests", state: "CLOSED" }, posterMasked: false, posterLocation: "Austin" },
   { id: "t-2", listingId: "l-2", listingName: "Riverside Plumbing Co.", counterpartName: "Riverside Plumbing Co.", lastMessage: "Our plumber can come tomorrow at 10 am.", lastMessageAt: "2026-10-25T09:12:00Z", unread: 0, archived: false, state: "OPEN", request: { title: "Need an electrician to fix ceiling fans", state: "LIVE" }, posterMasked: true, posterLocation: "Austin" },
   { id: "t-3", listingId: "l-5", listingName: "FixIt Mobile Repair", counterpartName: "FixIt Mobile Repair", lastMessage: "Your phone is ready for pickup.", lastMessageAt: "2026-09-02T14:00:00Z", unread: 0, archived: true, state: "READ_ONLY" },
+  // CH 2.4: the reviewer's side of a listing's one private message.
+  { id: "t-4", listingId: "l-1", listingName: "Main Street Bakery", counterpartName: "Main Street Bakery", lastMessage: "Thanks for the review! Could you tell us which cake you had?", lastMessageAt: "2026-11-02T10:00:00Z", unread: 1, archived: false, state: "OPEN", reviewOutreach: { side: "REVIEWER", listingName: "Main Street Bakery", displayName: "Alex R.", replied: false } },
+  // CH 2.4 / 2.5: the listing's side, locked until the reviewer replies; the counterpart owns a Live listing.
+  { id: "t-5", listingId: "l-9", listingName: "Lakeside Landscaping", counterpartName: "Sam K.", counterpartListing: { id: "l-7", name: "Sam's Print Shop", href: "/listing/l-7" }, lastMessage: "Thank you for your review. May we ask about the job site?", lastMessageAt: "2026-11-01T09:00:00Z", unread: 0, archived: false, state: "OPEN", reviewOutreach: { side: "LISTING", listingName: "Lakeside Landscaping", displayName: "Sam K.", replied: false } },
 ];
 
 export const messages: ChatMessage[] = [
@@ -217,6 +221,8 @@ export const messages: ChatMessage[] = [
   { id: "m-3", threadId: "t-2", fromMe: true, text: "My kitchen faucet is leaking badly. Can someone come?", images: [], sentAt: "2026-10-25T08:50:00Z", status: "DELIVERED" },
   { id: "m-4", threadId: "t-2", fromMe: false, text: "Our plumber can come tomorrow at 10 am.", images: [], sentAt: "2026-10-25T09:12:00Z", status: "DELIVERED" },
   { id: "m-5", threadId: "t-3", fromMe: false, text: "Your phone is ready for pickup.", images: [], sentAt: "2026-09-02T14:00:00Z", status: "DELIVERED" },
+  { id: "m-6", threadId: "t-4", fromMe: false, text: "Thanks for the review! Could you tell us which cake you had?", images: [], sentAt: "2026-11-02T10:00:00Z", status: "DELIVERED" },
+  { id: "m-7", threadId: "t-5", fromMe: true, text: "Thank you for your review. May we ask about the job site?", images: [], sentAt: "2026-11-01T09:00:00Z", status: "DELIVERED" },
 ];
 
 export const requests: ConsumerRequest[] = [
@@ -279,4 +285,6 @@ export const appNotifications: AppNotification[] = [
   { id: "n-2", category: "REVIEWS", title: "Review reply", body: "Main Street Bakery replied to your review.", href: "/account/reviews", read: false, createdAt: hoursFromNow(-5) },
   { id: "n-3", category: "EVENTS", title: "Event starting soon", body: "A saved event starts tomorrow.", href: "/account/saved", read: true, createdAt: hoursFromNow(-30) },
   { id: "n-4", category: null, title: "Your listing changed", body: "Your listing was updated after review.", href: "/account", read: true, createdAt: hoursFromNow(-60) },
+  { id: "n-5", category: "REVIEWS", title: "Your review was removed", body: "Your review of Riverside Plumbing Co. was removed because it broke the review rules.", href: "/account/reviews", read: false, createdAt: hoursFromNow(-80), decidedBy: "AUTO" },
+  { id: "n-6", category: "CHAT", title: "New message", body: "Main Street Bakery sent you a message about your review.", href: "/account/messages?thread=t-4", read: false, createdAt: hoursFromNow(-90) },
 ];

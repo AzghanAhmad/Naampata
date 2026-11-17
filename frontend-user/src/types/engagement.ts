@@ -1,5 +1,8 @@
 import type { ID, ISODate } from "./common";
 
+/** S3: who decided a hide, removal or rejection; a stored value from the Safety Gate log (SF 3.9). */
+export type DecidedBy = "AUTO" | "PERSON";
+
 export type ReviewState = "CHECKING" | "PUBLISHED" | "DELETED" | "REMOVED";
 
 export interface Review {
@@ -18,6 +21,10 @@ export interface Review {
   editableUntil?: ISODate;
   /** BL 4C.18: an edit never re-dates a review; it shows "edited" instead. */
   edited?: boolean;
+  /** CH 2.4.5 inputs for "Message privately"; the API stays the authority. */
+  authorId?: ID;
+  reviewerAccount?: "ACTIVE" | "SUSPENDED" | "DELETED";
+  reviewerBlocked?: boolean;
 }
 
 export type ReviewSort = "newest" | "highest" | "lowest" | "photos";
@@ -38,6 +45,10 @@ export interface ChatThread {
   /** Poster has not replied yet, so the listing sees "A user in [location]" (RQ 6.5.2). */
   posterMasked?: boolean;
   posterLocation?: string;
+  /** CH 2.5: set when the account side owns a Live listing; the name shows as "[Display name] · [Listing name]". */
+  counterpartListing?: { id: ID; name: string; href: string };
+  /** CH 2.4: a listing's one private message to a reviewer. `side` is the viewer's side. */
+  reviewOutreach?: { side: "LISTING" | "REVIEWER"; listingName: string; displayName: string; replied: boolean };
 }
 
 export interface ChatMessage {
@@ -73,6 +84,9 @@ export interface ConsumerRequest {
   dismissed?: boolean;
   threadId?: string;
   blocked?: boolean;
+  /** Rulebook 3.10.9: a copyright removal asks more of the Appeal screen. */
+  removalReason?: "COPYRIGHT" | "OTHER";
+  decidedBy?: DecidedBy;
 }
 
 export interface SavedEntry {
@@ -122,6 +136,7 @@ export interface MyReview {
   state: ReviewState;
   createdAt: ISODate;
   editableUntil: ISODate;
+  decidedBy?: DecidedBy;
 }
 
 /** In-app message (Rulebook 8.3). `category` ties it to the switch that can mute it; null = cannot be muted (8.3.1.2). */
@@ -133,4 +148,6 @@ export interface AppNotification {
   href: string;
   read: boolean;
   createdAt: ISODate;
+  /** S3: shown on hide, removal and rejection notices. */
+  decidedBy?: DecidedBy;
 }

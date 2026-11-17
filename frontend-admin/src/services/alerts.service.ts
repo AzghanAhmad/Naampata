@@ -17,8 +17,10 @@ export const alertsService = {
   async list(digestOnly: boolean, held: PermissionKey[]): Promise<AdminAlert[]> {
     if (useMocks) {
       const rows = alerts
-        .filter((a) => !digestOnly || a.kind === "digest")
+        .filter((a) => !digestOnly || a.kind === "digest" || a.audience === "VIEW_AFFILIATES")
         .filter((a) => !a.audience || held.includes(a.audience))
+        // An Affiliate Manager sees only the alerts addressed to them (AF 10), not the whole feed.
+        .filter((a) => held.includes("ACK_ALERTS") || held.includes("VIEW_DIGEST") || a.audience === "VIEW_AFFILIATES")
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       return delay(rows);
     }

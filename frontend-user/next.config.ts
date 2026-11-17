@@ -28,6 +28,13 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "fastly.picsum.photos" },
     ],
   },
+  // PRD-02 4.2.1: two fixed addresses that are never pages; permanent (301) into the Business Terms.
+  async redirects() {
+    return [
+      { source: "/refunds", destination: "/business-terms#paying", permanent: true },
+      { source: "/dpa", destination: "/business-terms#customer-data", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

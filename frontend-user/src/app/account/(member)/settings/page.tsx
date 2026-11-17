@@ -43,7 +43,7 @@ export default function SettingsPage() {
   ];
   const legal = LEGAL_PAGES.filter((p) => p.published && (p.slug === "terms" || p.slug === "privacy"));
   const otherLegal = LEGAL_PAGES.filter((p) => p.published && p.slug !== "terms" && p.slug !== "privacy");
-  const about = [{ href: "/credits", label: "Credits & Attributions" }, ...[...legal, ...otherLegal].map((p) => ({ href: `/${p.slug}`, label: p.title })), { href: "/contact", label: "Contact Us" }];
+  const about = [{ href: "/credits", label: "Credits & Attributions" }, ...[...legal, ...otherLegal].map((p) => ({ href: `/${p.slug}`, label: p.title })), { href: "/faqs", label: "FAQs & feedback" }, { href: "/contact", label: "Contact Us" }];
 
   return (
     <>

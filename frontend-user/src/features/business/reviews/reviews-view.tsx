@@ -5,7 +5,11 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Star } from "lucide-react";
-import { Button, Card, CardBody, CardSkeleton, EmptyState, ErrorState, Field, Textarea } from "@/components/ui";
+import { useRouter } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Button, Card, CardBody, CardSkeleton, EmptyState, ErrorState, Field, Modal, Textarea, toast } from "@/components/ui";
+import { chatService } from "@/services/chat.service";
+import { usePostGuard } from "@/features/account/use-post-guard";
 import { PageHeader } from "@/components/layout/page-header";
 import { LIMITS } from "@/constants/limits";
 import { errorMessage } from "@/lib/api-client";
@@ -63,10 +67,41 @@ function ReplyComposer({ review }: { review: Review }) {
   );
 }
 
+/** CH 2.4: one private message to the reviewer, beside Reply. Chat owns the rules; this only starts it. */
+function MessagePrivately({ review, listingId, listingName }: { review: Review; listingId: string; listingName: string }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const router = useRouter();
+  const qc = useQueryClient();
+  const { guard } = usePostGuard();
+  const send = useMutation({
+    mutationFn: () => chatService.startReviewChat({ listingId, listingName, review, text: text.trim() }),
+    onSuccess: (t) => { void qc.invalidateQueries({ queryKey: ["messageable"] }); void qc.invalidateQueries({ queryKey: ["chats"] }); setOpen(false); router.push(`/account/messages?thread=${t.id}`); },
+    onError: (e) => toast.error("Couldn't send", errorMessage(e)),
+  });
+  return (
+    <>
+      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>Message privately</Button>
+      <Modal open={open} onClose={() => setOpen(false)} title={`Message ${review.authorName} privately`} description="You can send one message. You can write again when they reply." footer={<><Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button><Button loading={send.isPending} disabled={!text.trim()} onClick={() => guard(() => send.mutate())}>Send</Button></>}>
+        <Field label="Your message" htmlFor={`pm-${review.id}`} count={{ value: text.length, max: LIMITS.chat.text }}>
+          <Textarea id={`pm-${review.id}`} rows={4} maxLength={LIMITS.chat.text} value={text} onChange={(e) => setText(e.target.value)} />
+        </Field>
+        <p className="mt-2 text-caption">Don&apos;t ask them to change or remove the review, and don&apos;t offer anything for it.</p>
+      </Modal>
+    </>
+  );
+}
+
 export function ReviewsView() {
   const listing = useMyListing();
   const q = useOwnerReviews();
   const [reportId, setReportId] = useState<string | null>(null);
+  const listingLive = listing.data?.state === "LIVE";
+  const messageable = useQuery({
+    queryKey: ["messageable", listing.data?.id, q.data?.map((r) => r.id).join(",")],
+    queryFn: () => chatService.reviewersMessageable(listing.data!.id, listingLive, q.data!),
+    enabled: !!listing.data && !!q.data,
+  });
   const total = q.data?.length ?? 0;
   const replied = q.data?.filter((r) => r.reply).length ?? 0;
   return (
@@ -84,7 +119,10 @@ export function ReviewsView() {
                   <span className="text-caption">{formatDate(r.createdAt)}{r.edited && " · Edited"} · Helpful {r.helpfulCount}</span>
                 </div>
                 {r.text && <p className="text-body" dir="auto">{r.text}</p>}
-                <ReplyComposer review={r} />
+                <div className="flex flex-wrap items-start gap-2">
+                  <ReplyComposer review={r} />
+                  {listing.data && messageable.data?.[r.id] && <MessagePrivately review={r} listingId={listing.data.id} listingName={listing.data.name} />}
+                </div>
                 {/* BL 4C.13: a business never deletes a review; its route is to report it. */}
                 <Button variant="ghost" size="sm" onClick={() => setReportId(r.id)}>Report review</Button>
               </CardBody>

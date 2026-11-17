@@ -5,8 +5,8 @@ import { planService } from "@/services/plan.service";
 import { formatMoney } from "@/lib/format";
 
 export const metadata = {
-  title: "List your business",
-  description: "List your business on NAAMPATA for free. Reach people searching nearby and post offers, events and auctions.",
+  title: "List My Business",
+  description: "List My Business on NAAMPATA for free. Reach people searching nearby and post offers, events and auctions.",
   alternates: { canonical: "/business" },
 };
 
@@ -33,7 +33,7 @@ export default async function ForBusinessPage() {
             <h1 className="animate-rise mt-4 text-3xl font-semibold tracking-tight sm:text-5xl">Get your business in front of local customers</h1>
             <p className="animate-rise rise-delay-1 mt-4 max-w-lg text-lg text-slate-300">Listing is free. Upgrade to the Paid Plan when you want more room for photos, products and categories.</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <ButtonLink href="/account/business/new" size="lg">List your business</ButtonLink>
+              <ButtonLink href="/account/business/new" size="lg">List My Business</ButtonLink>
               <ButtonLink href="/how-it-works" size="lg" variant="outline" className="border-white/20 bg-transparent text-white hover:bg-white/10">How it works</ButtonLink>
             </div>
           </div>
@@ -66,7 +66,7 @@ export default async function ForBusinessPage() {
           ) : null}
           <p className="mt-3 text-center text-caption">Final price is confirmed in the app.</p>
           <div className="mt-8"><PlanComparison /></div>
-          <div className="mt-8 flex justify-center"><ButtonLink href="/account/business/new" size="lg">List your business</ButtonLink></div>
+          <div className="mt-8 flex justify-center"><ButtonLink href="/account/business/new" size="lg">List My Business</ButtonLink></div>
         </div>
       </section>
     </>

@@ -17,7 +17,7 @@ export const MOCK_BREACHED_PASSWORDS = ["password1234", "123456789012", "qwerty1
 export const admins: AdminPerson[] = [
   { id: "adm-1", name: "Emily Carter", email: "super@naampata.com", roleIds: ["super_admin"], state: "active", lastLoginAt: hoursAgo(1), twoFactorOn: true, createdAt: daysAgo(400), firstSuperAdmin: true },
   { id: "adm-2", name: "Michael Brooks", email: "moderator@naampata.com", roleIds: ["content_moderator"], state: "active", lastLoginAt: hoursAgo(3), twoFactorOn: true, createdAt: daysAgo(210) },
-  { id: "adm-3", name: "Sarah Johnson", email: "operator@naampata.com", roleIds: ["super_admin", "content_moderator", "list_manager", "csam_reviewer", "support_agent"], state: "active", lastLoginAt: hoursAgo(26), twoFactorOn: true, createdAt: daysAgo(380) },
+  { id: "adm-3", name: "Sarah Johnson", email: "operator@naampata.com", roleIds: ["super_admin", "content_moderator", "list_manager", "csam_reviewer", "support_agent", "affiliate_manager"], state: "active", lastLoginAt: hoursAgo(26), twoFactorOn: true, createdAt: daysAgo(380) },
   { id: "adm-4", name: "David Miller", email: "lists@naampata.com", roleIds: ["list_manager"], state: "active", lastLoginAt: hoursAgo(9), twoFactorOn: true, createdAt: daysAgo(120) },
   { id: "adm-5", name: "Jessica Taylor", email: "csam@naampata.com", roleIds: ["csam_reviewer"], state: "active", lastLoginAt: hoursAgo(50), twoFactorOn: true, createdAt: daysAgo(150) },
   { id: "adm-6", name: "Chris Walker", email: "support@naampata.com", roleIds: ["support_agent"], state: "active", lastLoginAt: hoursAgo(4), twoFactorOn: true, createdAt: daysAgo(90) },
@@ -26,6 +26,7 @@ export const admins: AdminPerson[] = [
   { id: "adm-9", name: "Megan Lee", email: "megan.lee@naampata.com", roleIds: ["list_manager"], state: "locked", lastLoginAt: daysAgo(2), twoFactorOn: true, createdAt: daysAgo(60) },
   { id: "adm-10", name: "Jason Wright", email: "jason.wright@naampata.com", roleIds: ["support_agent"], state: "expired", lastLoginAt: null, twoFactorOn: false, createdAt: daysAgo(10) },
   { id: "adm-11", name: "Lauren Harris", email: "lauren.harris@naampata.com", roleIds: ["content_moderator"], state: "removed", lastLoginAt: daysAgo(200), twoFactorOn: true, createdAt: daysAgo(500) },
+  { id: "adm-12", name: "Jordan Reed", email: "affiliates@naampata.com", roleIds: ["affiliate_manager"], state: "active", lastLoginAt: hoursAgo(30), twoFactorOn: true, createdAt: daysAgo(70) },
 ];
 
 export const customRoles: Role[] = [

@@ -8,7 +8,7 @@ import { LEGAL_PAGES } from "@/constants/legal";
  * becomes generateSitemaps() chunks fed by the API; a single file is enough while the API is mocked.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const statics = ["/", "/offers", "/events", "/opportunities", "/business", "/about", "/contact", "/how-it-works", ...LEGAL_PAGES.filter((p) => p.published).map((p) => `/${p.slug}`)];
+  const statics = ["/", "/offers", "/events", "/opportunities", "/business", "/about", "/contact", "/how-it-works", "/faqs", "/affiliate", ...LEGAL_PAGES.filter((p) => p.published).map((p) => `/${p.slug}`)];
   const listings = await listingService.allPublicPaths();
   return [
     ...statics.map((path) => ({ url: `${env.siteUrl}${path}` })),

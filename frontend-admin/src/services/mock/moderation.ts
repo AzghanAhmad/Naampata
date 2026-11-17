@@ -38,6 +38,7 @@ export const reviewQueue: ReviewQueueItem[] = [
       email: "legal@lakesidestudio.com",
       link: `https://naampata.com/b/${listings[1].id}`,
       whatCopiedAndWhy: "All six gallery photos are from our 2025 catalogue shoot. We never licensed them to this business.",
+      goodFaithTickedAt: hoursAgo(2.2),
     },
     targetHref: `/listings/${listings[1].id}`,
   },

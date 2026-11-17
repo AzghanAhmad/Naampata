@@ -18,7 +18,7 @@ export function BrowsePage({ category, cityName, results }: { category: Category
           <EmptyState
             title="No results here yet"
             description={`No ${category.name.toLowerCase()} businesses are listed in ${cityName} yet.`}
-            action={<ButtonLink href="/business">List your business</ButtonLink>}
+            action={<ButtonLink href="/business">List My Business</ButtonLink>}
           />
         </div>
       ) : (

@@ -1,14 +1,31 @@
 import { api } from "@/lib/api-client";
 import { useMocks } from "@/config/env";
 import { delay, fail } from "./mock/delay";
-import { messages, threads } from "./mock/account.data";
-import type { ChatMessage, ChatThread } from "@/types/engagement";
+import { appNotifications, messages, threads } from "./mock/account.data";
+import type { ChatMessage, ChatThread, Review } from "@/types/engagement";
 
 /** Illustrative stand-in for the chat subset of the banned-word list (CH 8.1); the real list lives on the server. */
 const BANNED = ["scamword"];
 const sent: number[] = [];
 let ackedSafety = false;
 const reportedChats = new Set<string>();
+/** Mock: reviewers who already have a chat with the listing (CH 2.2 one chat per account-listing pair). */
+const reviewerChats = new Set<string>();
+/** Mock switch for CH 8.4 (the listing's account has a chat restriction). */
+const mockChatRestricted = false;
+const reviewerKey = (listingId: string, r: Pick<Review, "authorId" | "authorName">) => `${listingId}:${r.authorId ?? r.authorName}`;
+
+/** CH 2.4.5: every condition that hides "Message privately". */
+export function canMessageReviewer(r: Review, ctx: { listingLive: boolean; chatRestricted?: boolean; chatExists?: boolean }): boolean {
+  return (
+    r.state === "PUBLISHED" &&
+    ctx.listingLive &&
+    !ctx.chatRestricted &&
+    !ctx.chatExists &&
+    !r.reviewerBlocked &&
+    (r.reviewerAccount ?? "ACTIVE") === "ACTIVE"
+  );
+}
 
 export const chatService = {
   /** CH 4.3: the first-chat popup is shown once per account, on any device. */
@@ -34,6 +51,37 @@ export const chatService = {
     }
     return api.post(`/me/chats/${threadId}/report`);
   },
+  /** Which reviews of this listing still offer "Message privately" (CH 2.4.1, 2.4.5). */
+  reviewersMessageable(listingId: string, listingLive: boolean, reviews: Review[]): Promise<Record<string, boolean>> {
+    if (useMocks) {
+      const out: Record<string, boolean> = {};
+      for (const r of reviews) out[r.id] = canMessageReviewer(r, { listingLive, chatRestricted: mockChatRestricted, chatExists: reviewerChats.has(reviewerKey(listingId, r)) });
+      return delay(out, 100);
+    }
+    return api.get(`/me/listing/reviews/messageable`, { query: { ids: reviews.map((r) => r.id).join(",") } });
+  },
+  /**
+   * CH 2.4.2: opens the chat and sends the listing's ONE message (all CH 8.1 checks apply). Counts as one
+   * new chat (CH 2.4.6) and notifies the reviewer with row 7 instead of row 1 (CH 10).
+   */
+  async startReviewChat(input: { listingId: string; listingName: string; review: Review; text: string }): Promise<ChatThread> {
+    if (useMocks) {
+      const key = reviewerKey(input.listingId, input.review);
+      if (reviewerChats.has(key)) return fail(409, "CHAT_EXISTS", "You already have a chat with this person.");
+      if (BANNED.some((w) => input.text.toLowerCase().includes(w))) return fail(422, "WORD", "This message contains a word we don't allow.");
+      reviewerChats.add(key);
+      const now = new Date().toISOString();
+      const t: ChatThread = {
+        id: `t-${Date.now()}`, listingId: input.listingId, listingName: input.listingName, counterpartName: input.review.authorName, lastMessage: input.text, lastMessageAt: now, unread: 0, archived: false, state: "OPEN",
+        reviewOutreach: { side: "LISTING", listingName: input.listingName, displayName: input.review.authorName, replied: false },
+      };
+      threads.unshift(t);
+      messages.push({ id: `m-${Date.now()}`, threadId: t.id, fromMe: true, text: input.text, images: [], sentAt: now, status: "SENT" });
+      appNotifications.unshift({ id: `n-${Date.now()}`, category: "CHAT", title: "New message", body: `${input.listingName} sent you a message about your review.`, href: `/account/messages?thread=${t.id}`, read: false, createdAt: now });
+      return delay(t, 300);
+    }
+    return api.post(`/me/listing/reviews/${input.review.id}/message`, { text: input.text });
+  },
   threads(filter: "all" | "unread" | "archived"): Promise<ChatThread[]> {
     if (useMocks) {
       const rows = threads.filter((t) => (filter === "archived" ? t.archived : !t.archived && (filter === "all" || t.unread > 0)));
@@ -52,6 +100,9 @@ export const chatService = {
   async send(threadId: string, text: string, files: File[] = []): Promise<ChatMessage> {
     if (useMocks) {
       if (typeof navigator !== "undefined" && !navigator.onLine) return fail(0, "OFFLINE", "You're offline.");
+      // CH 2.4.2: the listing's box is locked until the reviewer replies.
+      const th = threads.find((x) => x.id === threadId);
+      if (th?.reviewOutreach?.side === "LISTING" && !th.reviewOutreach.replied) return fail(403, "LOCKED", `You can write again when ${th.reviewOutreach.displayName} replies.`);
       if (BANNED.some((w) => text.toLowerCase().includes(w))) return fail(422, "WORD", "This message contains a word we don't allow.");
       if (/bit.ly|tinyurl/i.test(text)) return fail(422, "LINK", "This link can't be sent."); // stand-in for the full link check (CH 8.1)
       const now = Date.now();
@@ -68,6 +119,7 @@ export const chatService = {
       messages.push(msg);
       const t = threads.find((x) => x.id === threadId);
       if (t) {
+        if (t.reviewOutreach?.side === "REVIEWER") t.reviewOutreach.replied = true;
         t.lastMessage = text || "Photo";
         t.lastMessageAt = msg.sentAt;
       }

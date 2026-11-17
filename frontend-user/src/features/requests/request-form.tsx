@@ -14,6 +14,8 @@ import { userService } from "@/services/user.service";
 import { usePlaceStore } from "@/stores/place.store";
 import { LIMITS } from "@/constants/limits";
 import { errorMessage } from "@/lib/api-client";
+import { usePostGuard } from "@/features/account/use-post-guard";
+import { POLICY } from "@/constants/policy";
 
 const L = LIMITS.request;
 // RQ 8.1: any URL fails the free check.
@@ -61,6 +63,7 @@ export function RequestForm() {
       reset({ categories: r.categories, title: r.title, description: r.description, budget: r.budget ?? "", whereKind: r.where.kind, cities: r.where.kind === "CITIES" ? r.where.cities : [], radiusKm: r.where.kind === "CITIES" ? r.where.radiusKm ?? 10 : 10 });
     });
   }, [from, reset]);
+  const { guard } = usePostGuard();
   const post = useMutation({
     mutationFn: (v: Values) =>
       userService.createRequest({
@@ -82,7 +85,7 @@ export function RequestForm() {
   };
 
   return (
-    <form noValidate onSubmit={handleSubmit((x) => post.mutate(x))} className="space-y-6">
+    <form noValidate onSubmit={handleSubmit((x) => guard(() => post.mutate(x)))} className="space-y-6">
       {post.isError && <Notice tone="danger">{errorMessage(post.error)}</Notice>}
       <Card>
         <CardBody className="space-y-5">
@@ -160,6 +163,8 @@ export function RequestForm() {
           <Button type="submit" loading={post.isPending}>Post Request</Button>
         </div>
         <p className="text-meta">Your request is sent only to businesses that match it.</p>
+        {/* L14: the Request's life is no longer printed in the Terms, so the form shows its end time. TODO(spec): REQUEST_LIFE_DAYS value. */}
+        <p className="text-meta">It stays Live until {new Date(Date.now() + POLICY.REQUEST_LIFE_DAYS * 86400000).toLocaleDateString()}, then it ends.</p>
       </div>
     </form>
   );

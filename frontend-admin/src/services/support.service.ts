@@ -1,11 +1,15 @@
 import { api } from "@/lib/api-client";
 import { useMocks } from "@/config/env";
-import type { SupportTicket, TicketFilters } from "@/types/support";
+import type { CopyrightNoticeInput, SupportTicket, TicketFilters } from "@/types/support";
 import { TICKET_REPLY_MAX } from "@/constants/reasons";
 import { delay, fail } from "./mock/delay";
 import { tickets } from "./mock/support";
+import { reviewQueue } from "./mock/moderation";
+import { listings } from "./mock/catalog";
+import { settings } from "./mock/settings";
 import { recordAudit } from "./mock/audit";
 import { currentActor, matches, nextId } from "./mock/helpers";
+import { effectivePermissions, useSessionStore } from "@/stores/session.store";
 
 /** Support Inbox (AP 4.14). */
 export const supportService = {
@@ -13,11 +17,59 @@ export const supportService = {
     if (useMocks) {
       const rows = tickets
         .filter((t) => !filters.state || t.state === filters.state)
+        .filter((t) => !filters.topic || t.topic === filters.topic)
         .filter((t) => matches([t.number, t.subject, t.fromName, t.fromEmail, t.accountId], filters.q))
         .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
       return delay(rows);
     }
     return api.get<SupportTicket[]>("/admin/support/tickets", { query: { ...filters } });
+  },
+
+  /** SUPPORT_TOPICS is data (AP 4.14); a topic removed from the list stays on old tickets, so the filter offers both. */
+  async topics(): Promise<string[]> {
+    if (useMocks) {
+      const current = (settings.find((s) => s.key === "SUPPORT_TOPICS")?.value ?? "").split("·").map((t) => t.trim()).filter(Boolean);
+      return delay([...new Set([...current, ...tickets.map((t) => t.topic)])], 120);
+    }
+    return api.get<string[]>("/admin/support/topics");
+  },
+
+  /**
+   * AP 4.14 / R28: a notice that arrived by email or post becomes a copyright complaint exactly as the form would
+   * make one, except no email code is sent. Super Admin only; Rulebook 14.6 row.
+   */
+  async fileCopyrightNotice(input: CopyrightNoticeInput): Promise<{ reviewId: string }> {
+    if (useMocks) {
+      if (!effectivePermissions(useSessionStore.getState()).includes("FILE_COPYRIGHT_NOTICE")) return fail(403, "FORBIDDEN", "Only a Super Admin can file a copyright report for a notice.");
+      if (!input.statementsTicked) return fail(422, "TICK_REQUIRED", "Tick that the notice contains the good-faith, accuracy and perjury statements. An incomplete notice is answered by hand with the link to the form.");
+      const listing = listings.find((l) => input.link.includes(l.id));
+      // TODO(spec): only listing links are matched in the mock; item links need the same lookup.
+      if (!listing) return fail(422, "LINK_NOT_FOUND", "That link does not point to a NAAMPATA listing.");
+      if (reviewQueue.some((r) => r.copyright?.email === input.senderEmail && r.targetHref === `/listings/${listing.id}`)) return fail(409, "OPEN_COMPLAINT", "This email already has an open complaint on this listing.");
+      const id = nextId("rv");
+      reviewQueue.unshift({
+        id,
+        feature: "listing",
+        title: `${listing.name} — copyright notice by email or post`,
+        threshold: "A",
+        countryCode: listing.countryCode,
+        city: listing.city,
+        accountId: listing.ownerAccountId,
+        accountName: listing.ownerName,
+        accountAgeDays: 0,
+        trustScore: 0,
+        priorViolations: 0,
+        reports: [],
+        enteredAt: new Date().toISOString(),
+        visibility: "visible",
+        fields: [{ label: "Listing", value: listing.name }],
+        copyright: { name: input.senderName, email: input.senderEmail, link: input.link, whatCopiedAndWhy: input.whatCopiedAndWhy, goodFaithTickedAt: new Date().toISOString(), filedFromNotice: true },
+        targetHref: `/listings/${listing.id}`,
+      });
+      recordAudit({ action: "Copyright report filed for a notice", target: `Listing ${listing.id}`, newValue: `Complaint from ${input.senderEmail}`, reason: input.reason, note: "No email code sent; the sender gets the complaint-filed email." });
+      return delay({ reviewId: id });
+    }
+    return api.post<{ reviewId: string }>("/admin/support/copyright-notices", input);
   },
 
   async get(id: string): Promise<SupportTicket> {

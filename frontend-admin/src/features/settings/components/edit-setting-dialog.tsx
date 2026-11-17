@@ -18,7 +18,7 @@ export function EditSettingDialog({ setting, onClose }: { setting: PlatformSetti
   const [step, setStep] = useState<Step>("edit");
   const update = useUpdateSetting(onClose);
 
-  const numeric = /^-?\d+(\.\d+)?$/.test(setting.value);
+  const numeric = /^-?\d+(\.\d+)?$/.test(setting.value) || setting.key === "AFFILIATE_TAX_PERCENT";
   const invalid = value.trim() === "" ? "Enter a value" : numeric && !/^-?\d+(\.\d+)?$/.test(value.trim()) ? "Enter a number" : undefined;
   const unchanged = value.trim() === setting.value;
   const large = setting.affectedLiveItems > SECOND_CONFIRM_OVER;
@@ -54,7 +54,7 @@ export function EditSettingDialog({ setting, onClose }: { setting: PlatformSetti
       {step === "edit" && (
         <div className="space-y-4">
           <Field label="Current value">
-            <p className="rounded-xl bg-canvas px-3.5 py-2.5 text-sm">{setting.value} {setting.unit}</p>
+            <p className="rounded-xl bg-canvas px-3.5 py-2.5 text-sm">{setting.value === "" ? "Not set" : `${setting.value} ${setting.unit}`}</p>
           </Field>
           <Field label={`New value (${setting.unit})`} htmlFor="setting-value" error={invalid} required>
             <Input id="setting-value" value={value} onChange={(e) => setValue(e.target.value)} inputMode={numeric ? "decimal" : "text"} invalid={Boolean(invalid)} />
@@ -65,13 +65,15 @@ export function EditSettingDialog({ setting, onClose }: { setting: PlatformSetti
       {step !== "edit" && (
         <div className="space-y-4">
           <div className="flex items-center justify-center gap-4 rounded-xl bg-canvas p-4 text-center">
-            <div><p className="text-caption">Old</p><p className="text-lg font-semibold">{setting.value}</p></div>
+            <div><p className="text-caption">Old</p><p className="text-lg font-semibold">{setting.value || "Not set"}</p></div>
             <ArrowRight className="h-5 w-5 text-muted" aria-hidden />
             <div><p className="text-caption">New</p><p className="text-lg font-semibold text-brand-700">{value.trim()}</p></div>
           </div>
           <p className="text-sm">
             <strong className="tabular-nums">{formatNumber(setting.affectedLiveItems)}</strong> live items are affected.
           </p>
+          {setting.key === "AFFILIATE_ENABLED" && value.trim() === "Off" && <Notice tone="danger" title="This ends the programme">Join and Share stop, existing links show the landing page without a cookie, and every Signed-up referral becomes Not paid (Programme ended). Earned money is still paid. Switching On again revives nothing.</Notice>}
+          {setting.key === "AFFILIATE_TAX_PERCENT" && <Notice tone="warning">Tax is taken at payment time: the new rate applies to every payout marked Paid from today, whenever the money was earned.</Notice>}
           {setting.money && <Notice tone="warning">This is a money value. Every Super Admin is emailed when it changes (AP 10.1).</Notice>}
           {step === "second" && (
             <Notice tone="danger" title="Second confirmation required">

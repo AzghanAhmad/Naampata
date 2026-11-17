@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Star } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
@@ -8,6 +9,10 @@ import { AttachButton, AttachmentStrip, Badge, Button, Card, EmptyState, ErrorSt
 import { userService } from "@/services/user.service";
 import { errorMessage } from "@/lib/api-client";
 import { useCanPost } from "@/features/account/use-can-post";
+import { usePostGuard } from "@/features/account/use-post-guard";
+import { copyFiles } from "@/features/account/safety-agreement";
+import { DecidedByLine } from "@/features/legal/decided-by-line";
+import { POLICY } from "@/constants/policy";
 import { LIMITS } from "@/constants/limits";
 import { cn } from "@/lib/cn";
 import { REVIEW_TARGETS, type MyReview, type ReviewState, type ReviewTarget } from "@/types/engagement";
@@ -28,6 +33,7 @@ const FILTERS: { value: Filter; label: string }[] = [{ value: "ALL", label: "All
 export default function MyReviewsPage() {
   const qc = useQueryClient();
   const { canPost } = useCanPost();
+  const { guard } = usePostGuard();
   const list = useQuery({ queryKey: ["my-reviews"], queryFn: userService.listMyReviews });
   const [filter, setFilter] = useState<Filter>("ALL");
   const [adding, setAdding] = useState(false);
@@ -88,7 +94,10 @@ export default function MyReviewsPage() {
                         ))}
                       </ul>
                     )}
-                    {!editable && r.state !== "REMOVED" && <p className="text-caption">Editing is open for 24 hours after posting.</p>}
+                    {r.state === "REMOVED" && (
+                      <div className="mt-1"><DecidedByLine decidedBy={r.decidedBy} /><Link href={`/account/appeals/new?item=${r.id}`} className="text-sm font-medium text-brand-600 hover:underline">Appeal</Link></div>
+                    )}
+                    {!editable && r.state !== "REMOVED" && <p className="text-caption">Editing is open for {POLICY.REVIEW_EDIT_HOURS} hours after your review is public.</p>}
                   </div>
                   <div className="flex shrink-0 gap-2">
                     <Button size="sm" variant="outline" disabled={!editable || !canPost} onClick={() => { setEditing(r); setStars(String(r.stars)); setText(r.text); }}>Edit</Button>
@@ -104,7 +113,9 @@ export default function MyReviewsPage() {
       {adding && <AddReviewModal onClose={() => setAdding(false)} onDone={() => { setAdding(false); void done(); }} />}
 
       {editing && (
-        <Modal open onClose={() => setEditing(null)} title="Edit review" footer={<><Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button><Button loading={save.isPending} onClick={() => save.mutate()}>Save</Button></>}>
+        <Modal open onClose={() => setEditing(null)} title="Edit review" footer={<><Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button><Button loading={save.isPending} onClick={() => guard(() => save.mutate())}>Save</Button></>}>
+          {/* L13: the edit window is no longer printed in the Terms, so the editor says how long it is open. */}
+          <p className="text-caption">Editing is open for {POLICY.REVIEW_EDIT_HOURS} hours after your review is public.</p>
           <Field label="Rating" htmlFor="my-rv-stars"><Select id="my-rv-stars" value={stars} onChange={(e) => setStars(e.target.value)}>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n}</option>)}</Select></Field>
           <Field label="Your review" htmlFor="my-rv-text"><Textarea id="my-rv-text" rows={4} value={text} onChange={(e) => setText(e.target.value)} /></Field>
         </Modal>
@@ -115,6 +126,7 @@ export default function MyReviewsPage() {
 
 /** Pick what you are reviewing (a business, or one kind of item), then rate, write and add photos. */
 function AddReviewModal({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+  const { guard } = usePostGuard();
   const [target, setTarget] = useState<ReviewTarget>("BUSINESS");
   const [targetId, setTargetId] = useState("");
   const [stars, setStars] = useState(0);
@@ -135,7 +147,7 @@ function AddReviewModal({ onClose, onDone }: { onClose: () => void; onDone: () =
   const submit = () => {
     setTried(true);
     if (missingTarget || missingStars) return;
-    create.mutate();
+    guard(() => create.mutate());
   };
 
   return (
@@ -178,13 +190,13 @@ function AddReviewModal({ onClose, onDone }: { onClose: () => void; onDone: () =
         <div className="space-y-2">
           <p className="text-label">Photos <span className="font-normal text-muted">(optional, up to {LIMITS.review.photos})</span></p>
           <div className="flex flex-wrap items-center gap-3">
-            <AttachButton onPick={photos.add} disabled={photos.full} label="Add photos" />
+            <AttachButton onPick={(f) => { const kept = copyFiles(f); guard(() => photos.add(kept)); }} disabled={photos.full} label="Add photos" />
             <AttachmentStrip items={photos.items} onRemove={photos.remove} />
           </div>
           {photos.error && <p role="alert" className="text-xs font-medium text-danger">{photos.error}</p>}
         </div>
 
-        <p className="text-caption">Your review will be public with your name.</p>
+        <p className="text-caption">Your review will be public with your name. You can edit it for {POLICY.REVIEW_EDIT_HOURS} hours after it is public.</p>
       </div>
     </Modal>
   );

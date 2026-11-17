@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { Logo } from "./logo";
-import { LEGAL_PAGES } from "@/constants/legal";
+import { LEGAL_PAGES, LEGAL_REDIRECTS } from "@/constants/legal";
 import { CookieSettingsLink } from "./cookie-consent";
 
 const q = (term: string) => `/search?q=${encodeURIComponent(term)}`;
 
-// Groups as on naampata.com; Company links to the company's own pages.
+// Company column per PRD-02 2.6 (FAQs sits between For businesses and Contact, W12); legal row lists pages 01-07 then Refunds and Customer data.
 const COLUMNS = [
   {
     title: "Discover",
@@ -31,19 +31,19 @@ const COLUMNS = [
     title: "Company",
     links: [
       { href: "/about", label: "About Us" },
+      { href: "/how-it-works", label: "How it works" },
+      { href: "/business", label: "For businesses" },
+      { href: "/faqs", label: "FAQs" },
       { href: "/contact", label: "Contact" },
-      { href: "/terms", label: "Terms of Service" },
-      { href: "/privacy", label: "Privacy Policy" },
-      { href: "/refunds", label: "Refund Policy" },
+      { href: "/affiliate", label: "Earn with NAAMPATA" },
     ],
   },
 ];
 
-const IN_COMPANY = new Set(["terms", "privacy", "refunds"]);
 
 /** One footer with every published legal link (PRD-02). */
 export function SiteFooter() {
-  const otherLegal = LEGAL_PAGES.filter((p) => p.published && !IN_COMPANY.has(p.slug));
+  const legal = LEGAL_PAGES.filter((p) => p.published);
   return (
     <footer className="mt-16 bg-navy-900 text-slate-300">
       <div className="container-page grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
@@ -66,9 +66,11 @@ export function SiteFooter() {
         <div className="container-page flex flex-col gap-4 py-6 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between">
           <p>© 2026 naampata. All rights reserved.</p>
           <ul className="flex flex-wrap gap-x-5 gap-y-2">
-            <li><Link href="/how-it-works" className="hover:text-white">How it works</Link></li>
-            {otherLegal.map((l) => (
+            {legal.map((l) => (
               <li key={l.slug}><Link href={`/${l.slug}`} className="hover:text-white">{l.title}</Link></li>
+            ))}
+            {LEGAL_REDIRECTS.map((l) => (
+              <li key={l.href}><Link href={l.href} className="hover:text-white">{l.label}</Link></li>
             ))}
             <li><Link href="/credits" className="hover:text-white">Credits</Link></li>
             <li><CookieSettingsLink /></li>

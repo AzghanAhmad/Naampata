@@ -35,7 +35,7 @@ export function ThreadList({ filter, onFilter, activeId, onSelect }: { filter: T
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-navy-900 text-sm font-semibold text-white">{t.counterpartName.charAt(0)}{t.online && <span className="sr-only"> online</span>}</span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-2">
-                      <span className={cn("flex items-center gap-1.5 truncate text-sm", t.unread ? "font-semibold" : "font-medium")}>{t.counterpartName}{t.online && <span className="h-2 w-2 shrink-0 rounded-full bg-green-500" aria-hidden />}</span>
+                      <span className={cn("flex items-center gap-1.5 truncate text-sm", t.unread ? "font-semibold" : "font-medium")}>{t.counterpartName}{t.counterpartListing && ` · ${t.counterpartListing.name}`}{t.online && <span className="h-2 w-2 shrink-0 rounded-full bg-green-500" aria-hidden />}</span>
                       <span className="shrink-0 text-caption">{formatRelative(t.lastMessageAt)}</span>
                     </span>
                     <span className="flex items-center justify-between gap-2">

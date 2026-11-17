@@ -1,2004 +1,468 @@
 [
  {
-  "type": "heading",
-  "text": "naampata Legal",
-  "level": 1
+  "type": "p",
+  "text": "__NAAMPATA__"
  },
  {
   "type": "p",
-  "text": "NAAMPATA (SMC-PRIVATE) LIMITED"
+  "text": "__Privacy Policy__"
  },
  {
   "type": "p",
-  "text": "Corporate ID: 0330350 | NTN: I739330 | PSEB: Z-25-19606/26"
+  "text": "Legal page 1 of 7"
  },
  {
   "type": "p",
-  "text": "Office No. 4, Taj Market, Neewan Bazaar, Ghakhar, Wazirabad, Gujranwala, Punjab, Pakistan"
+  "text": "Published at naampata.com/privacy · Mobile app · Web app · Website"
  },
  {
   "type": "p",
-  "text": "⟦legal@naampata.com⟧(mailto:legal@naampata.com) | ⟦support@naampata.com⟧(mailto:support@naampata.com) | +92 321 111 6966"
+  "text": "© NAAMPATA — All Rights Reserved"
  },
  {
   "type": "p",
-  "text": "Privacy Policy"
+  "text": "NAAMPATA (SMC-PRIVATE) LIMITED runs the NAAMPATA app, web app and website at naampata.com. This page says what information we collect, why, how long we keep it, and what you can do about it. Please read it together with our Terms of Service."
  },
  {
   "type": "p",
-  "text": "Document 1 of 9 · NAAMPATA (SMC-PRIVATE) LIMITED · All Users"
+  "text": "__Who \"we\" and \"you\" mean__"
  },
  {
   "type": "p",
-  "text": "Effective: June 2026 · ⟦www.naampata.com/legal⟧(http://www.naampata.com/legal)"
- },
- {
-  "type": "p",
-  "text": "__Legal Suite Reference — Document 1 of 9: __Privacy Policy. Audience: All Users, Business Owners, and Affiliate Participants. This document forms part of the NAAMPATA Legal Suite (9 documents). All documents are published at ⟦www.naampata.com/legal⟧(http://www.naampata.com/legal) and are incorporated into one integrated legal framework. Governs collection, processing, storage, sharing, and protection of all Personal Data. Supplemented by the Cookie Policy (Document 6) for web-tracking technologies."
- },
- {
-  "type": "p",
-  "text": "NAAMPATA (SMC-PRIVATE) LIMITED (\"NAAMPATA\", \"we\", \"us\", \"our\") is committed to protecting your privacy and handling your personal information responsibly, lawfully, and transparently. This Privacy Policy explains how we collect, use, store, share, and protect your personal information when you access or use the NAAMPATA Platform — including our iOS app, Android app, and web application (⟦www.naampata.com⟧(http://www.naampata.com)) — and what rights you have. By using the Platform in any way, you accept this Privacy Policy. If you do not agree, do not use the Platform."
- },
- {
-  "type": "p",
-  "text": "__NOTE: __This Policy complies with: Pakistan Prevention of Electronic Crimes Act 2016 (PECA 2016); Electronic Transactions Ordinance 2002 (ETO 2002); Consumer Rights Act 2020; EU General Data Protection Regulation (GDPR 2016/679); UK GDPR and Data Protection Act 2018; California Consumer Privacy Act / CPRA (CCPA/CPRA); and applicable Apple App Store and Google Play privacy requirements."
+  "text": "\"We\" means NAAMPATA (SMC-PRIVATE) LIMITED. \"NAAMPATA\" means our app, web app and website at naampata.com. \"You\" means anyone who uses NAAMPATA: a visitor, a person with an account, a business that lists, or an affiliate. \"A business\" means an account that has listed a business. \"Your content\" means anything you post: reviews, Requests, chat messages, photos and words."
  },
  {
   "type": "heading",
-  "text": "1. Who We Are — Data Controller",
-  "level": 1
+  "level": 2,
+  "text": "1. Who we are"
+ },
+ {
+  "type": "table",
+  "rows": [
+   [
+    "__Item__",
+    "__Detail__"
+   ],
+   [
+    "Company",
+    "NAAMPATA (SMC-PRIVATE) LIMITED, registered in Pakistan. SECP number 0330350. NTN I739330."
+   ],
+   [
+    "Address",
+    "Office Number 4, Taj Market, Neewan Bazaar, Ghakhar, Wazirabad, District Gujranwala, Punjab 52200, Pakistan"
+   ],
+   [
+    "Privacy questions",
+    "privacy@naampata.com"
+   ],
+   [
+    "Everything else",
+    "support@naampata.com, or naampata.com/contact"
+   ]
+  ]
  },
  {
   "type": "p",
-  "text": "Detail"
- },
- {
-  "type": "p",
-  "text": "Information"
- },
- {
-  "type": "p",
-  "text": "Legal Name"
- },
- {
-  "type": "p",
-  "text": "NAAMPATA (SMC-PRIVATE) LIMITED"
- },
- {
-  "type": "p",
-  "text": "SECP Corporate ID"
- },
- {
-  "type": "p",
-  "text": "0330350"
- },
- {
-  "type": "p",
-  "text": "NTN (FBR)"
- },
- {
-  "type": "p",
-  "text": "I739330"
- },
- {
-  "type": "p",
-  "text": "PSEB Registration"
- },
- {
-  "type": "p",
-  "text": "Z-25-19606/26"
- },
- {
-  "type": "p",
-  "text": "Registered Address"
- },
- {
-  "type": "p",
-  "text": "Office No. 4, Taj Market, Neewan Bazaar, Ghakhar, Wazirabad, Gujranwala, Punjab, Pakistan"
- },
- {
-  "type": "p",
-  "text": "Privacy Enquiries"
- },
- {
-  "type": "p",
-  "text": "⟦legal@naampata.com⟧(mailto:legal@naampata.com) | Subject: \"Privacy Query\""
- },
- {
-  "type": "p",
-  "text": "General Support"
- },
- {
-  "type": "p",
-  "text": "⟦support@naampata.com⟧(mailto:support@naampata.com) | +92 321 111 6966"
- },
- {
-  "type": "p",
-  "text": "Legal Documents"
- },
- {
-  "type": "p",
-  "text": "⟦www.naampata.com/legal⟧(http://www.naampata.com/legal)"
- },
- {
-  "type": "p",
-  "text": "Cookie Preferences"
- },
- {
-  "type": "p",
-  "text": "⟦www.naampata.com/cookie-settings⟧(http://www.naampata.com/cookie-settings)"
- },
- {
-  "type": "p",
-  "text": "Data Protection Officer (DPO)"
- },
- {
-  "type": "p",
-  "text": "To be appointed as required by applicable law. Current queries: ⟦legal@naampata.com⟧(mailto:legal@naampata.com) | Subject: \"DPO Query\""
- },
- {
-  "type": "p",
-  "text": "EU/EEA Representative (GDPR Art. 27)"
- },
- {
-  "type": "p",
-  "text": "To be appointed as required by applicable law. NAAMPATA does not systematically target EU/EEA residents. Reviewed quarterly."
- },
- {
-  "type": "p",
-  "text": "UK Representative (UK GDPR Art. 27)"
- },
- {
-  "type": "p",
-  "text": "To be appointed as required by applicable law. Reviewed quarterly."
+  "text": "We decide how your information is used (the \"data controller\" under EU and UK law). Write to privacy@naampata.com from anywhere. For personal details inside a business listing, the business that posted them is responsible together with us; Section 13 of our Business Terms of Service (naampata.com/business-terms) says who does what. This page does not cover what a business does with information you give it directly, for example when you call, message or visit it."
  },
  {
   "type": "heading",
-  "text": "2. Personal Data We Collect",
-  "level": 1
+  "level": 2,
+  "text": "2. What we collect"
+ },
+ {
+  "type": "p",
+  "text": "__You give us:__"
+ },
+ {
+  "type": "p",
+  "text": "__• Account:__ email, first name, last name and a password (stored scrambled). These are needed to make an account; anything marked optional can be left out. With Google or Apple sign-in: your name, email and account ID from them. Apple may send a hidden \"relay\" email."
+ },
+ {
+  "type": "p",
+  "text": "__• Your choices at joining:__ your yes or no to news emails, and your confirmation that you are 18+ and accept the Terms and this policy, with the date, time and version."
+ },
+ {
+  "type": "p",
+  "text": "__• Optional phone number__ in Settings, not shown to others."
+ },
+ {
+  "type": "p",
+  "text": "__• Business listing:__ name, category, address and map pin, hours, description, phone numbers, business email, links, products, FAQs, photos, service area. Phones and the business email may be checked with a one-time code."
+ },
+ {
+  "type": "p",
+  "text": "__• Reviews, Requests, chats:__ what you write, your star rating and your photos."
+ },
+ {
+  "type": "p",
+  "text": "__• Saves and follows.__"
+ },
+ {
+  "type": "p",
+  "text": "__• Affiliates:__ WhatsApp number, national identity number (in Pakistan, the CNIC), bank account (IBAN) and account-holder name, to pay you and report tax where the law requires."
+ },
+ {
+  "type": "p",
+  "text": "__• Copyright complaints and appeals:__ your name, email, what you wrote, and, for an appeal after a copyright complaint, your postal address and phone number."
+ },
+ {
+  "type": "p",
+  "text": "__• Contact Us and reports:__ name, email, topic, subject, message; your account ID if signed in."
+ },
+ {
+  "type": "p",
+  "text": "__• Referral code:__ if you joined through an affiliate link, the code is stored on your account. On Android, Google Play tells us the code when you install the app, where the law allows this."
+ },
+ {
+  "type": "p",
+  "text": "__We record while you use NAAMPATA:__"
+ },
+ {
+  "type": "p",
+  "text": "__• __Your internet address (IP), device type and browser, for account security and to stop abuse."
+ },
+ {
+  "type": "p",
+  "text": "__• __Your country, from your device setting or internet address."
+ },
+ {
+  "type": "p",
+  "text": "__• __Your recent searches, shown only to you."
+ },
+ {
+  "type": "p",
+  "text": "__• __Totals of views, saves, shares and contacts on listings and items. A business does not see who viewed or shared. A visitor without an account may get a random counting ID for 24 hours, so one person is not counted twice."
+ },
+ {
+  "type": "p",
+  "text": "__• __Who saved or follows a listing. A business sees its followers' names (following is public). A business does not see who saved."
+ },
+ {
+  "type": "p",
+  "text": "__• __A code that lets us send alerts to your phone."
+ },
+ {
+  "type": "p",
+  "text": "__• __Your History: a record of changes to your account, listing or items. You cannot edit it."
+ },
+ {
+  "type": "p",
+  "text": "__• __A hidden trust score for every account, used to weigh reports and spot fake accounts. Not shown on your profile or to businesses."
+ },
+ {
+  "type": "p",
+  "text": "__We do not__ track you across other companies' apps or websites."
+ },
+ {
+  "type": "p",
+  "text": "__Location.__ A business's pin is saved so people can find it; a home-based business may show an approximate point instead. When you search near you, your location is used for that search and is not stored in your account."
+ },
+ {
+  "type": "p",
+  "text": "__Chats are not end-to-end encrypted__ (we can technically read them). Our staff may read a chat, for example for a report, for safety, for a legal duty or claim, to fix a technical fault, or when you ask us to. A chat message, once sent, can be kept or shared by the person who received it. If you have a live listing, a business you chat with sees your listing's name beside your name."
+ },
+ {
+  "type": "p",
+  "text": "__Requests__ go to matching businesses, which may see part or all of a Request."
+ },
+ {
+  "type": "p",
+  "text": "__Business totals.__ We look at listing and item totals to run and improve NAAMPATA. If you run the business alone, these numbers can be about you."
+ },
+ {
+  "type": "p",
+  "text": "__From others:__ Google and Apple (sign-in details); the App Store and Google Play (whether your purchase is active, a transaction number, any refund — never your card number); Google Maps (map and address suggestions while you place a pin, and the map on a listing page); other users (their reports, reviews and messages can be about you); the affiliate whose link you used (the referral code)."
  },
  {
   "type": "heading",
-  "text": "2.1 Data You Provide Directly",
-  "level": 2
- },
- {
-  "type": "p",
-  "text": "Category"
- },
- {
-  "type": "p",
-  "text": "Data Points Collected"
- },
- {
-  "type": "p",
-  "text": "Who Provides It"
- },
- {
-  "type": "p",
-  "text": "Account Registration"
- },
- {
-  "type": "p",
-  "text": "Full name; email address; password (stored as bcrypt hash — never in plaintext); country of residence; age declaration (13+)"
- },
- {
-  "type": "p",
-  "text": "All users at sign-up"
- },
- {
-  "type": "p",
-  "text": "Social / OAuth Sign-In"
- },
- {
-  "type": "p",
-  "text": "Name, email, profile photo from Google OAuth, Facebook OAuth, or Apple Sign-In (as permitted by your settings on those platforms)"
- },
- {
-  "type": "p",
-  "text": "Users choosing OAuth registration"
- },
- {
-  "type": "p",
-  "text": "Phone Number"
- },
- {
-  "type": "p",
-  "text": "Mobile number in E.164 international format, verified via SMS OTP"
- },
- {
-  "type": "p",
-  "text": "Mandatory for Business accounts; optional for User accounts"
- },
- {
-  "type": "p",
-  "text": "Business Listing Data"
- },
- {
-  "type": "p",
-  "text": "Business name; tagline; primary category; up to 3 subcategories (Paid Plan); address; GPS map pin coordinates; operating hours; business description; contact details (email, phone, WhatsApp, website); social media URLs (Paid Plan); languages spoken; employee count; year established; amenities & facilities; payment methods accepted; industry sub-type; keywords (up to 5, Paid Plan); FAQs (up to 10, Paid Plan); franchise & dealership details (Paid Plan); logo; cover image; gallery images (all auto-compressed to WebP)"
- },
- {
-  "type": "p",
-  "text": "Business Owners"
- },
- {
-  "type": "p",
-  "text": "Reviews & Ratings"
- },
- {
-  "type": "p",
-  "text": "Star rating (1–5 stars); review text; up to 5 review photographs (auto-compressed to WebP; originals not retained after compression)"
- },
- {
-  "type": "p",
-  "text": "Verified Registered Users"
- },
- {
-  "type": "p",
-  "text": "Broadcast Inquiries"
- },
- {
-  "type": "p",
-  "text": "Service/job category; description; location preference; budget range; urgency level; contact preference"
- },
- {
-  "type": "p",
-  "text": "Registered Users and Paid Plan Business Owners"
- },
- {
-  "type": "p",
-  "text": "In-App Chat Messages"
- },
- {
-  "type": "p",
-  "text": "Full message content and timestamps — retained for moderation, fraud prevention, compliance, and dispute resolution. Chat is NOT end-to-end encrypted."
- },
- {
-  "type": "p",
-  "text": "All chat participants"
- },
- {
-  "type": "p",
-  "text": "Payment Data"
- },
- {
-  "type": "p",
-  "text": "Billing information processed via Apple IAP (StoreKit 2), Google Play Billing Library, or web payment gateway (PCI-DSS compliant). NAAMPATA never stores full card numbers, CVV codes, or raw payment credentials. We receive subscription status, transaction IDs, and chargeback notifications only."
- },
- {
-  "type": "p",
-  "text": "Paying Business Owners"
- },
- {
-  "type": "p",
-  "text": "Support Communications"
- },
- {
-  "type": "p",
-  "text": "All email, in-app ticket, phone, and WhatsApp support interactions, logged for quality assurance, fraud prevention, and legal compliance"
- },
- {
-  "type": "p",
-  "text": "All users who contact support"
- },
- {
-  "type": "p",
-  "text": "Customer Notes"
- },
- {
-  "type": "p",
-  "text": "Private notes entered by Business Owners on user interactions — visible only to the Business Owner and NAAMPATA admin staff; never to consumers"
- },
- {
-  "type": "p",
-  "text": "Paid Plan Business Owners"
- },
- {
-  "type": "p",
-  "text": "Affiliate & KYC Data"
- },
- {
-  "type": "p",
-  "text": "Referral codes entered at signup; KYC documents (CNIC/NICOP front and back; address proof; bank account details; selfie) submitted exclusively via the secure in-Platform KYC portal"
- },
- {
-  "type": "p",
-  "text": "Affiliate Programme participants"
- },
- {
-  "type": "p",
-  "text": "Feedback & Suggestions"
- },
- {
-  "type": "p",
-  "text": "Any ideas, bug reports, feature requests, or feedback submitted through any channel"
- },
- {
-  "type": "p",
-  "text": "All users"
- },
- {
-  "type": "heading",
-  "text": "2.2 Data Collected Automatically",
-  "level": 2
- },
- {
-  "type": "p",
-  "text": "Category"
- },
- {
-  "type": "p",
-  "text": "Description"
- },
- {
-  "type": "p",
-  "text": "Purpose"
- },
- {
-  "type": "p",
-  "text": "Device Data"
- },
- {
-  "type": "p",
-  "text": "Device type and model; operating system and version; device identifiers (IDFV on iOS, Android ID on Android)"
- },
- {
-  "type": "p",
-  "text": "Account security; fraud prevention; platform analytics"
- },
- {
-  "type": "p",
-  "text": "Usage Data"
- },
- {
-  "type": "p",
-  "text": "Features accessed; listings viewed; searches performed; reviews submitted; chat activity; check-ins; saves; follows; Q&A interactions; broadcast activity"
- },
- {
-  "type": "p",
-  "text": "Product improvement; fraud detection; admin analytics"
- },
- {
-  "type": "p",
-  "text": "Log Data"
- },
- {
-  "type": "p",
-  "text": "IP address; browser type and version; access timestamps; session identifiers; error logs; referrer URLs"
- },
- {
-  "type": "p",
-  "text": "Security monitoring; fraud detection; abuse prevention"
- },
- {
-  "type": "p",
-  "text": "GPS / Location Data"
- },
- {
-  "type": "p",
-  "text": "PRECISE GPS captured on-demand only — NEVER at app launch and NEVER in the background."
- },
- {
-  "type": "p",
-  "text": "Business Registration: one-time GPS capture for map pin placement → stored permanently."
- },
- {
-  "type": "p",
-  "text": "User Proximity Search: session-only GPS for distance calculation → NOT stored after the session ends."
- },
- {
-  "type": "p",
-  "text": "Broadcast Inquiries: location preference entered by user → stored as part of the inquiry record."
- },
- {
-  "type": "p",
-  "text": "Listing map placement; proximity search; inquiry distribution"
- },
- {
-  "type": "p",
-  "text": "Search & Analytics Data"
- },
- {
-  "type": "p",
-  "text": "Search terms; category selections; filter usage; result interaction data — ALL accessible to NAAMPATA admin roles ONLY. This data is NEVER provided to individual Business Owners."
- },
- {
-  "type": "p",
-  "text": "Platform analytics; product improvement (admin-exclusive)"
- },
- {
-  "type": "p",
-  "text": "Trust & Fraud Signals"
- },
- {
-  "type": "p",
-  "text": "Review velocity; IP clustering; device fingerprint signals; affiliate attribution signals; behavioural anomaly patterns"
- },
- {
-  "type": "p",
-  "text": "Fraud detection; Trust Scoring; review integrity"
- },
- {
-  "type": "p",
-  "text": "Push Notification Tokens"
- },
- {
-  "type": "p",
-  "text": "APNs device tokens (iOS); FCM registration tokens (Android)"
- },
- {
-  "type": "p",
-  "text": "Delivering transactional and service push notifications"
- },
- {
-  "type": "p",
-  "text": "Consent Logging Records"
- },
- {
-  "type": "p",
-  "text": "UTC timestamp; IP address; device identifier; session ID; version hash of each document accepted — recorded at every consent event"
- },
- {
-  "type": "p",
-  "text": "Legal evidence of contract formation; retained minimum 7 years per ETO 2002"
- },
- {
-  "type": "heading",
-  "text": "2.3 Data Received From Third Parties",
-  "level": 2
- },
- {
-  "type": "p",
-  "text": "Source"
- },
- {
-  "type": "p",
-  "text": "Data Received"
- },
- {
-  "type": "p",
-  "text": "Purpose"
- },
- {
-  "type": "p",
-  "text": "Google OAuth / Firebase Authentication"
- },
- {
-  "type": "p",
-  "text": "Name; email address; verification status; profile photo URL"
- },
- {
-  "type": "p",
-  "text": "Account creation; sign-in authentication"
- },
- {
-  "type": "p",
-  "text": "Facebook OAuth"
- },
- {
-  "type": "p",
-  "text": "Name; email address (where permitted); profile photo URL"
- },
- {
-  "type": "p",
-  "text": "Account creation; sign-in authentication"
- },
- {
-  "type": "p",
-  "text": "Apple Sign-In"
- },
- {
-  "type": "p",
-  "text": "Name; email address (including Apple relay email if chosen)"
- },
- {
-  "type": "p",
-  "text": "Account creation; sign-in authentication"
- },
- {
-  "type": "p",
-  "text": "Google Maps & Places API"
- },
- {
-  "type": "p",
-  "text": "Geocoded coordinates; address components"
- },
- {
-  "type": "p",
-  "text": "Business listing placement; map display; address autocomplete during registration only"
- },
- {
-  "type": "p",
-  "text": "Apple IAP (StoreKit 2)"
- },
- {
-  "type": "p",
-  "text": "Subscription status; transaction IDs; renewal events; refund notifications. No raw payment data received."
- },
- {
-  "type": "p",
-  "text": "iOS subscription management; billing status tracking"
- },
- {
-  "type": "p",
-  "text": "Google Play Billing Library"
- },
- {
-  "type": "p",
-  "text": "Subscription status; transaction IDs; real-time developer notifications (RTDN). No raw payment data received."
- },
- {
-  "type": "p",
-  "text": "Android subscription management; billing status tracking"
- },
- {
-  "type": "p",
-  "text": "SECP / FBR Public Registers"
- },
- {
-  "type": "p",
-  "text": "Publicly available company or tax registration data where used for Business verification"
- },
- {
-  "type": "p",
-  "text": "Business legitimacy checks"
- },
- {
-  "type": "heading",
-  "text": "3. How We Use Your Personal Data — Lawful Bases",
-  "level": 1
- },
- {
-  "type": "p",
-  "text": "Processing Purpose"
- },
- {
-  "type": "p",
-  "text": "Lawful Basis (GDPR Art. 6)"
- },
- {
-  "type": "p",
-  "text": "Who It Applies To"
- },
- {
-  "type": "p",
-  "text": "Account creation, management, and authentication"
- },
- {
-  "type": "p",
-  "text": "Contract — Art. 6(1)(b)"
- },
- {
-  "type": "p",
-  "text": "All users"
- },
- {
-  "type": "p",
-  "text": "Business listing creation, display, search indexing, and discovery"
- },
- {
-  "type": "p",
-  "text": "Contract — Art. 6(1)(b)"
- },
- {
-  "type": "p",
-  "text": "Business Owners"
- },
- {
-  "type": "p",
-  "text": "Processing subscription payments and managing billing cycles"
- },
- {
-  "type": "p",
-  "text": "Contract — Art. 6(1)(b)"
- },
- {
-  "type": "p",
-  "text": "Paying Business Owners"
- },
- {
-  "type": "p",
-  "text": "In-app chat and real-time messaging service delivery"
- },
- {
-  "type": "p",
-  "text": "Contract — Art. 6(1)(b)"
- },
- {
-  "type": "p",
-  "text": "Paid Plan Businesses and their Users"
- },
- {
-  "type": "p",
-  "text": "Broadcast Inquiry distribution, matching, and lead generation"
- },
- {
-  "type": "p",
-  "text": "Contract — Art. 6(1)(b)"
- },
- {
-  "type": "p",
-  "text": "All users"
- },
- {
-  "type": "p",
-  "text": "Fraud detection, Trust Scoring, and platform abuse prevention"
- },
- {
-  "type": "p",
-  "text": "Legitimate Interests — Art. 6(1)(f) [LIA documented]"
- },
- {
-  "type": "p",
-  "text": "All users"
- },
- {
-  "type": "p",
-  "text": "Search ranking, relevance scoring, and discovery algorithms"
- },
- {
-  "type": "p",
-  "text": "Legitimate Interests — Art. 6(1)(f) [LIA documented]"
- },
- {
-  "type": "p",
-  "text": "All users"
- },
- {
-  "type": "p",
-  "text": "Platform analytics, performance monitoring, and product development"
- },
- {
-  "type": "p",
-  "text": "Legitimate Interests — Art. 6(1)(f) [LIA documented]"
- },
- {
-  "type": "p",
-  "text": "All users (data aggregated/anonymised)"
- },
- {
-  "type": "p",
-  "text": "Sending transactional push notifications (billing, leads, security, approvals)"
- },
- {
-  "type": "p",
-  "text": "Contract — Art. 6(1)(b)"
- },
- {
-  "type": "p",
-  "text": "All users (cannot be disabled)"
- },
- {
-  "type": "p",
-  "text": "Sending marketing and promotional communications"
- },
- {
-  "type": "p",
-  "text": "Consent — Art. 6(1)(a) [opt-in only, withdrawable]"
- },
- {
-  "type": "p",
-  "text": "Users and Businesses who explicitly opt in"
- },
- {
-  "type": "p",
-  "text": "Legal and regulatory compliance obligations (PECA, ETO, tax, AML)"
- },
- {
-  "type": "p",
-  "text": "Legal Obligation — Art. 6(1)(c)"
- },
- {
-  "type": "p",
-  "text": "All users"
- },
- {
-  "type": "p",
-  "text": "Affiliate programme management, KYC verification, commission processing, payout"
- },
- {
-  "type": "p",
-  "text": "Contract / Legal Obligation — Art. 6(1)(b)/(c)"
- },
- {
-  "type": "p",
-  "text": "Affiliate Participants"
- },
- {
-  "type": "p",
-  "text": "Consent logging and record-keeping"
- },
- {
-  "type": "p",
-  "text": "Legal Obligation — Art. 6(1)(c)"
- },
- {
-  "type": "p",
-  "text": "All users"
- },
- {
-  "type": "p",
-  "text": "Content moderation, legal enforcement, and platform integrity"
- },
- {
-  "type": "p",
-  "text": "Legitimate Interests / Legal Obligation — Art. 6(1)(f)/(c) [LIA documented]"
- },
- {
-  "type": "p",
-  "text": "All users"
- },
- {
-  "type": "p",
-  "text": "AI/ML model training on anonymised and aggregated data"
- },
- {
-  "type": "p",
-  "text": "Legitimate Interests — Art. 6(1)(f) [LIA documented — anonymised only; no personal re-identification]"
- },
- {
-  "type": "p",
-  "text": "All users (anonymised)"
- },
- {
-  "type": "p",
-  "text": "Sanctions screening and export compliance monitoring"
- },
- {
-  "type": "p",
-  "text": "Legal Obligation / Legitimate Interests — Art. 6(1)(c)/(f)"
- },
- {
-  "type": "p",
-  "text": "All users"
- },
- {
-  "type": "p",
-  "text": "OTP authentication and critical security SMS delivery"
- },
- {
-  "type": "p",
-  "text": "Contract — Art. 6(1)(b)"
- },
- {
-  "type": "p",
-  "text": "All users (mandatory; cannot be opted out)"
- },
- {
-  "type": "p",
-  "text": "Support communications logging for quality and compliance"
- },
- {
-  "type": "p",
-  "text": "Legitimate Interests — Art. 6(1)(f) [LIA documented]"
- },
- {
-  "type": "p",
-  "text": "All users who contact support"
- },
- {
-  "type": "p",
-  "text": "Legitimate Interests Assessments (LIAs): Where we rely on Legitimate Interests, we have conducted and documented LIAs confirming our interests are not overridden by your rights and freedoms. LIA documentation available on request from ⟦legal@naampata.com⟧(mailto:legal@naampata.com)."
- },
- {
-  "type": "heading",
-  "text": "4. AI Systems & Automated Processing",
-  "level": 1
- },
- {
-  "type": "p",
-  "text": "__IMPORTANT: __NAAMPATA deploys AI and automated systems. None make decisions producing significant legal effects based SOLELY on automated processing (GDPR Article 22 compliant). Human review is mandatory before all enforcement actions."
- },
- {
-  "type": "p",
-  "text": "AI / Automated System"
- },
- {
-  "type": "p",
-  "text": "Purpose & Description"
- },
- {
-  "type": "p",
-  "text": "Human Review Required?"
- },
- {
-  "type": "p",
-  "text": "Search Ranking Algorithm"
- },
- {
-  "type": "p",
-  "text": "Dynamically scores and ranks listings based on: profile completeness; engagement signals; review quality and Trust Score weighting; response speed; category relevance; geographic proximity. Rankings change continuously — no guaranteed position at any plan tier."
- },
- {
-  "type": "p",
-  "text": "Admin quality-review available; not sole enforcement basis"
- },
- {
-  "type": "p",
-  "text": "Category Suggestion (NLP)"
- },
- {
-  "type": "p",
-  "text": "Analyses the business description text to suggest up to 3 matching categories from the platform catalogue. The Business Owner may accept, modify, or reject any suggestion."
- },
- {
-  "type": "p",
-  "text": "Business Owner always overrides"
- },
- {
-  "type": "p",
-  "text": "Fraud Detection Engine"
- },
- {
-  "type": "p",
-  "text": "Analyses review patterns, affiliate attribution signals, account behaviour, IP clustering, and device signals to flag suspicious activity for admin review."
- },
- {
-  "type": "p",
-  "text": "Yes — mandatory human review before any enforcement action"
- },
- {
-  "type": "p",
-  "text": "Review Trust Score"
- },
- {
-  "type": "p",
-  "text": "Internal per-User algorithmic score (0–100) derived from account history, verification status, review patterns, and behavioural signals. Weights how much influence a User's reviews carry in search ranking signals. Score is NOT disclosed to Users or Businesses. NOT the sole basis for any enforcement action."
- },
- {
-  "type": "p",
-  "text": "Human review mandatory for enforcement; score alone is not grounds for action"
- },
- {
-  "type": "p",
-  "text": "Spam & Duplicate Detection"
- },
- {
-  "type": "p",
-  "text": "Detects duplicate content submissions, keyword stuffing, prohibited content patterns, and automated posting behaviour."
- },
- {
-  "type": "p",
-  "text": "Yes — human moderator review required before enforcement"
- },
- {
-  "type": "p",
-  "text": "Broadcast Inquiry Matching"
- },
- {
-  "type": "p",
-  "text": "Matches Broadcast Inquiries to relevant Businesses by primary category and geographic radius. Informational matching only."
- },
- {
-  "type": "p",
-  "text": "N/A — informational; no enforcement consequence"
- },
- {
-  "type": "p",
-  "text": "Predictive Search Autocomplete"
- },
- {
-  "type": "p",
-  "text": "Generates search suggestions based on the platform's business catalogue and popular search terms."
- },
- {
-  "type": "p",
-  "text": "N/A — informational only"
- },
- {
-  "type": "p",
-  "text": "Future: AI Personalisation"
- },
- {
-  "type": "p",
-  "text": "Personalised recommendations and content curation. Full disclosure, DPIA, and opt-out mechanism will be provided before introduction."
- },
- {
-  "type": "p",
-  "text": "Yes — with mandatory opt-out mechanism"
- },
- {
-  "type": "p",
-  "text": "Future: AI-Assisted Content Moderation"
- },
- {
-  "type": "p",
-  "text": "AI assistance in content moderation workflow to improve accuracy and speed. Human review remains mandatory at all times."
- },
- {
-  "type": "p",
-  "text": "Yes — human review mandatory at all times"
- },
- {
-  "type": "p",
-  "text": "Right to Human Review: To request human review of any automated determination affecting your account, email ⟦legal@naampata.com⟧(mailto:legal@naampata.com) (Subject: \"Automated Decision Review\"). We respond within 30 calendar days. Right to Object to Profiling based on Legitimate Interests: email ⟦legal@naampata.com⟧(mailto:legal@naampata.com) (Subject: \"Profiling Objection\"). We respond within 30 calendar days."
- },
- {
-  "type": "heading",
-  "text": "5. Device Permissions",
-  "level": 1
- },
- {
-  "type": "p",
-  "text": "Permission"
- },
- {
-  "type": "p",
-  "text": "iOS"
- },
- {
-  "type": "p",
-  "text": "Android"
- },
- {
-  "type": "p",
-  "text": "Purpose"
- },
- {
-  "type": "p",
-  "text": "Mandatory?"
- },
- {
-  "type": "p",
-  "text": "Location — When In Use ONLY"
- },
- {
-  "type": "p",
-  "text": "Yes"
- },
- {
-  "type": "p",
-  "text": "On-demand GPS for: (1) Business registration — one-time map pin placement only; (2) User proximity search — session duration only, never stored after session. NEVER requested at app launch. NEVER requested for background use. NEVER requested as Always-On."
- },
- {
-  "type": "p",
-  "text": "Optional — manual location entry always available as full alternative"
- },
- {
-  "type": "p",
-  "text": "Camera"
- },
- {
-  "type": "p",
-  "text": "Yes"
- },
- {
-  "type": "p",
-  "text": "Capturing photographs for business profiles, gallery images, and review photo uploads"
- },
- {
-  "type": "p",
-  "text": "Optional — device library upload always available as alternative"
- },
- {
-  "type": "p",
-  "text": "Photo Library / Media Storage"
- },
- {
-  "type": "p",
-  "text": "Yes"
- },
- {
-  "type": "p",
-  "text": "Selecting and uploading photographs from device photo library"
- },
- {
-  "type": "p",
-  "text": "Optional"
- },
- {
-  "type": "p",
-  "text": "Push Notifications"
- },
- {
-  "type": "p",
-  "text": "Yes"
- },
- {
-  "type": "p",
-  "text": "Delivering transactional alerts: new messages; lead alerts; billing reminders; listing approvals/rejections; account security alerts; moderation notices"
- },
- {
-  "type": "p",
-  "text": "Optional but strongly recommended — disabling may cause missed leads and security alerts"
- },
- {
-  "type": "p",
-  "text": "Network Access (Internet)"
- },
- {
-  "type": "p",
-  "text": "Yes"
- },
- {
-  "type": "p",
-  "text": "Core connectivity — all Platform features require an active internet connection"
- },
- {
-  "type": "p",
-  "text": "Required for any Platform use"
- },
- {
-  "type": "p",
-  "text": "Microphone"
- },
- {
-  "type": "p",
-  "text": "NO"
- },
- {
-  "type": "p",
-  "text": "NOT REQUESTED by NAAMPATA at any time"
- },
- {
-  "type": "p",
-  "text": "Not applicable"
- },
- {
-  "type": "p",
-  "text": "Contacts / Address Book"
- },
- {
-  "type": "p",
-  "text": "NO"
- },
- {
-  "type": "p",
-  "text": "NOT REQUESTED by NAAMPATA at any time"
- },
- {
-  "type": "p",
-  "text": "Not applicable"
- },
- {
-  "type": "p",
-  "text": "Background / Always-On Location"
- },
- {
-  "type": "p",
-  "text": "NO"
- },
- {
-  "type": "p",
-  "text": "NOT REQUESTED by NAAMPATA at any time"
- },
- {
-  "type": "p",
-  "text": "Not applicable"
- },
- {
-  "type": "p",
-  "text": "Biometrics (Face ID / Touch ID)"
- },
- {
-  "type": "p",
-  "text": "NO"
- },
- {
-  "type": "p",
-  "text": "NOT COLLECTED. NAAMPATA does not collect biometric identifiers of any kind. See Section 11."
- },
- {
-  "type": "p",
-  "text": "Not applicable"
- },
- {
-  "type": "heading",
-  "text": "6. Sharing & Disclosure of Personal Data",
-  "level": 1
- },
- {
-  "type": "p",
-  "text": "__NOTICE: __We do NOT sell your personal data. We do not share personal data for cross-context behavioural advertising without your explicit consent."
- },
- {
-  "type": "heading",
-  "text": "6.1 Publicly Displayed Information",
-  "level": 2
- },
- {
-  "type": "p",
-  "text": "The following Business information is publicly visible on the Platform: business name, category, address, operating hours, description, photographs, reviews, ratings, Q&A responses, and social media links (Paid Plan). By submitting this data, you consent to its public display to all Platform visitors, including unauthenticated guests. Reviews are displayed under your Platform display name."
- },
- {
-  "type": "heading",
-  "text": "6.2 Sub-Processors & Service Providers",
-  "level": 2
- },
- {
-  "type": "p",
-  "text": "We engage third-party sub-processors under written data processing agreements requiring: processing only on our documented instructions; equivalent technical and organisational security measures; no further sub-processing without our authorisation; and compliance with applicable data protection law."
- },
- {
-  "type": "p",
-  "text": "Sub-Processor"
- },
- {
-  "type": "p",
-  "text": "Role & Services"
- },
- {
-  "type": "p",
-  "text": "Data Categories Processed"
- },
- {
-  "type": "p",
-  "text": "Amazon Web Services (AWS) Inc."
- },
- {
-  "type": "p",
-  "text": "Cloud hosting infrastructure; PostgreSQL/PostGIS database; AWS S3 file storage; AWS CloudFront CDN delivery"
- },
- {
-  "type": "p",
-  "text": "All platform data — primary cloud infrastructure provider"
- },
- {
-  "type": "p",
-  "text": "Google LLC — Firebase"
- },
- {
-  "type": "p",
-  "text": "Authentication (Google OAuth sign-in); Firebase Cloud Messaging (FCM — Android push notifications); Firebase Realtime Database / Firestore (in-app chat); Firebase Analytics; Firebase Crash Reporting"
- },
- {
-  "type": "p",
-  "text": "Authentication tokens; device push tokens; chat message content; crash and usage analytics"
- },
- {
-  "type": "p",
-  "text": "Google LLC — Maps & Places API"
- },
- {
-  "type": "p",
-  "text": "Address geocoding (once per business registration); map display on listing profiles; address autocomplete during registration only"
- },
- {
-  "type": "p",
-  "text": "Business address query; geocoded coordinates"
- },
- {
-  "type": "p",
-  "text": "Apple Inc."
- },
- {
-  "type": "p",
-  "text": "Apple Push Notification Service (APNs — iOS push notifications); Apple Sign-In; Apple In-App Purchase (StoreKit 2 — iOS subscription billing)"
- },
- {
-  "type": "p",
-  "text": "Push tokens; authentication data; subscription status and transaction IDs"
- },
- {
-  "type": "p",
-  "text": "Elasticsearch (self-hosted on AWS)"
- },
- {
-  "type": "p",
-  "text": "Full-text search indexing and retrieval powering Platform discovery"
- },
- {
-  "type": "p",
-  "text": "Business listing content; search query analytics"
- },
- {
-  "type": "p",
-  "text": "Redis / BullMQ (self-hosted)"
- },
- {
-  "type": "p",
-  "text": "In-memory caching; background job queue processing for notifications, billing events, and lead distribution"
- },
- {
-  "type": "p",
-  "text": "Ephemeral job metadata only — not retained after job completion"
- },
- {
-  "type": "p",
-  "text": "Web Payment Gateway (provider disclosed in account dashboard)"
- },
- {
-  "type": "p",
-  "text": "Secure web platform subscription billing and payment processing (PCI-DSS Level 1 compliant)"
- },
- {
-  "type": "p",
-  "text": "Payment tokens; subscription status; billing metadata. No raw card data accessible to NAAMPATA."
- },
- {
-  "type": "p",
-  "text": "Transactional Email Service Provider (as configured)"
- },
- {
-  "type": "p",
-  "text": "Transactional email delivery: billing receipts; OTP; security alerts; listing notifications"
- },
- {
-  "type": "p",
-  "text": "Email addresses; email content; delivery metadata"
- },
- {
-  "type": "p",
-  "text": "Full and current sub-processor list: ⟦www.naampata.com/legal/sub-processors⟧(http://www.naampata.com/legal/sub-processors). Enterprise Clients under the Data Processing Agreement (Document 7) receive 30 calendar days' advance written notice before engagement of new sub-processors who will process their data."
- },
- {
-  "type": "heading",
-  "text": "6.3 Legal Disclosures",
-  "level": 2
- },
- {
-  "type": "p",
-  "text": "We may disclose your personal data to competent law enforcement, judicial, and regulatory authorities — including Pakistan's FIA Cybercrime Wing, Pakistan Police, SECP, FBR, NAB, NCMEC, and applicable international bodies — where: (a) required by valid legal process, court order, or mandatory law; (b) necessary to protect against imminent risk to the life or physical safety of any person; or (c) required under applicable AML/CTF or sanctions law. Where law enforcement instructs us not to notify a subject, we will comply. NAAMPATA proactively reports CSAM and direct threats to life regardless of any formal legal process."
- },
- {
-  "type": "heading",
-  "text": "6.4 Business Transfers",
-  "level": 2
- },
- {
-  "type": "p",
-  "text": "In a merger, acquisition, reorganisation, or asset sale, your personal data may transfer to the successor entity subject to equivalent privacy protections. We will notify you as required by applicable law and provide you with choices where mandated."
- },
- {
-  "type": "heading",
-  "text": "6.5 Aggregated & Anonymised Data",
-  "level": 2
- },
- {
-  "type": "p",
-  "text": "We may freely share aggregated, anonymised, or de-identified data that cannot reasonably be used to re-identify any individual, for purposes including business analytics, investor reporting, industry research, and product development, without any restriction."
- },
- {
-  "type": "heading",
-  "text": "7. International Data Transfers",
-  "level": 1
- },
- {
-  "type": "p",
-  "text": "Your personal data may be transferred to and processed in countries other than your country of residence, including Pakistan, the United States, and other countries where our sub-processors operate. For transfers of EU/EEA personal data to countries without a European Commission adequacy decision, and for UK personal data transfers, we implement: (i) Standard Contractual Clauses (SCCs) — European Commission Decision 2021/914, Module 2 (Controller-to-Processor), updated as required; (ii) UK International Data Transfer Agreements (IDTAs) approved by the UK ICO for UK GDPR transfers; and (iii) Transfer Impact Assessments (TIAs) where required by applicable regulatory guidance. Copies of applicable transfer mechanisms are available on request from ⟦legal@naampata.com⟧(mailto:legal@naampata.com) within 10 business days."
- },
- {
-  "type": "heading",
-  "text": "8. Data Retention Schedule",
-  "level": 1
- },
- {
-  "type": "p",
-  "text": "Data Category"
- },
- {
-  "type": "p",
-  "text": "Retention Period"
- },
- {
-  "type": "p",
-  "text": "Legal Basis"
- },
- {
-  "type": "p",
-  "text": "Account registration and profile data (active accounts)"
- },
- {
-  "type": "p",
-  "text": "Duration of active account + 7 years after permanent deletion"
- },
- {
-  "type": "p",
-  "text": "Legal obligation (ETO 2002); contract"
- },
- {
-  "type": "p",
-  "text": "Business listing data"
- },
- {
-  "type": "p",
-  "text": "Duration of listing + 7 years after permanent removal"
- },
- {
-  "type": "p",
-  "text": "Legal obligation; contract"
- },
- {
-  "type": "p",
-  "text": "Consent Logging Records"
- },
- {
-  "type": "p",
-  "text": "Minimum 7 years from each acceptance event — irrespective of account deletion"
- },
- {
-  "type": "p",
-  "text": "Legal obligation — binding contract evidence under ETO 2002"
- },
- {
-  "type": "p",
-  "text": "In-app chat messages"
- },
- {
-  "type": "p",
-  "text": "24 months from creation. Extended if subject to an active dispute, legal hold, or law enforcement request."
- },
- {
-  "type": "p",
-  "text": "Legitimate interests; legal obligation"
- },
- {
-  "type": "p",
-  "text": "Reviews and ratings"
- },
- {
-  "type": "p",
-  "text": "Active until removed by moderator. Anonymised (NOT deleted) upon account deletion to preserve platform review integrity."
- },
- {
-  "type": "p",
-  "text": "Legitimate interests — platform integrity"
- },
- {
-  "type": "p",
-  "text": "Broadcast Inquiries"
- },
- {
-  "type": "p",
-  "text": "Active until admin-configured expiry; archived for 12 months thereafter"
- },
- {
-  "type": "p",
-  "text": "Legitimate interests"
- },
- {
-  "type": "p",
-  "text": "Payment and billing records"
- },
- {
-  "type": "p",
-  "text": "Minimum 7 years from transaction date"
- },
- {
-  "type": "p",
-  "text": "FBR tax legal obligation; Contract Act 1872"
- },
- {
-  "type": "p",
-  "text": "Fraud detection and security event logs"
- },
- {
-  "type": "p",
-  "text": "24 months from event date"
- },
- {
-  "type": "p",
-  "text": "Legitimate interests; PECA 2016 obligations"
- },
- {
-  "type": "p",
-  "text": "Server access and API logs"
- },
- {
-  "type": "p",
-  "text": "12 months from creation"
- },
- {
-  "type": "p",
-  "text": "Legitimate interests"
- },
- {
-  "type": "p",
-  "text": "Analytics and engagement data"
- },
- {
-  "type": "p",
-  "text": "Aggregated/anonymised after 26 months; anonymised data retained indefinitely"
- },
- {
-  "type": "p",
-  "text": "Legitimate interests"
- },
- {
-  "type": "p",
-  "text": "Moderation and enforcement records"
- },
- {
-  "type": "p",
-  "text": "5 years from action date"
- },
- {
-  "type": "p",
-  "text": "Legitimate interests; legal obligation"
- },
- {
-  "type": "p",
-  "text": "Support communications"
- },
- {
-  "type": "p",
-  "text": "3 years from resolution of each interaction"
- },
- {
-  "type": "p",
-  "text": "Legitimate interests"
- },
- {
-  "type": "p",
-  "text": "Business GPS coordinates"
- },
- {
-  "type": "p",
-  "text": "Permanent — required for proximity search and map display functionality"
- },
- {
-  "type": "p",
-  "text": "Contract; legitimate interests"
- },
- {
-  "type": "p",
-  "text": "Affiliate commission and KYC records"
- },
- {
-  "type": "p",
-  "text": "7 years from commission event or programme exit"
- },
- {
-  "type": "p",
-  "text": "Legal obligation (AML/CTF; FBR; Contract Act)"
- },
- {
-  "type": "p",
-  "text": "Data breach and security incident records"
- },
- {
-  "type": "p",
-  "text": "5 years from incident date"
- },
- {
-  "type": "p",
-  "text": "Legal obligation (GDPR Art. 33(5); PECA 2016)"
- },
- {
-  "type": "p",
-  "text": "Deleted account personal data (post soft-delete)"
- },
- {
-  "type": "p",
-  "text": "30-day soft delete grace period, then permanent irreversible deletion"
- },
- {
-  "type": "p",
-  "text": "GDPR Art. 17; legal obligation"
- },
- {
-  "type": "p",
-  "text": "Sanctions screening records"
- },
- {
-  "type": "p",
-  "text": "5 years from screening date"
- },
- {
-  "type": "p",
-  "text": "AML/CTF legal obligation"
- },
- {
-  "type": "p",
-  "text": "Legal hold data"
- },
- {
-  "type": "p",
-  "text": "Duration of legal proceedings + applicable statutory retention period, overriding all standard schedules"
- },
- {
-  "type": "p",
-  "text": "Legal obligation — overrides all other retention periods"
- },
- {
-  "type": "heading",
-  "text": "9. Your Privacy Rights",
-  "level": 1
- },
- {
-  "type": "heading",
-  "text": "9.1 GDPR & UK GDPR Rights — EU/EEA and UK Residents",
-  "level": 2
- },
- {
-  "type": "p",
-  "text": "Submit all data rights requests to ⟦legal@naampata.com⟧(mailto:legal@naampata.com) (Subject: \"Data Rights Request — [Right Type]\"). We respond within 30 calendar days (extendable by a further 30 days for complex or numerous requests, with prior notice and explanation). We may require identity verification. You may lodge a complaint with your national supervisory authority at any time, including before or during our response."
- },
- {
-  "type": "p",
-  "text": "Right"
- },
- {
-  "type": "p",
-  "text": "GDPR Article"
- },
- {
-  "type": "p",
-  "text": "Scope & Notes"
- },
- {
-  "type": "p",
-  "text": "Right of Access (SAR)"
- },
- {
-  "type": "p",
-  "text": "Art. 15"
- },
- {
-  "type": "p",
-  "text": "Request a copy of personal data we hold about you, processing purposes, categories, recipients, retention periods, and transfer safeguards (including copies of applicable SCCs/IDTAs)."
- },
- {
-  "type": "p",
-  "text": "Right to Rectification"
- },
- {
-  "type": "p",
-  "text": "Art. 16"
- },
- {
-  "type": "p",
-  "text": "Request correction of inaccurate or incomplete personal data. Many fields can be corrected directly via account settings without a formal request."
- },
- {
-  "type": "p",
-  "text": "Right to Erasure (\"Right to be Forgotten\")"
- },
- {
-  "type": "p",
-  "text": "Art. 17"
- },
- {
-  "type": "p",
-  "text": "Request deletion in specified circumstances — subject to legal retention obligations and legitimate interests overrides. Reviews are anonymised rather than deleted to preserve platform review integrity."
- },
- {
-  "type": "p",
-  "text": "Right to Data Portability"
- },
- {
-  "type": "p",
-  "text": "Art. 20"
- },
- {
-  "type": "p",
-  "text": "Receive personal data you provided in a structured, commonly used, machine-readable format (CSV or JSON). Transfer to another controller where technically feasible."
- },
- {
-  "type": "p",
-  "text": "Right to Restriction of Processing"
- },
- {
-  "type": "p",
-  "text": "Art. 18"
- },
- {
-  "type": "p",
-  "text": "Request suspension of processing in specified circumstances (e.g. while accuracy of data is contested)."
- },
- {
-  "type": "p",
-  "text": "Right to Object"
- },
- {
-  "type": "p",
-  "text": "Art. 21"
- },
- {
-  "type": "p",
-  "text": "Object to processing based on Legitimate Interests. We must cease unless we demonstrate compelling legitimate grounds that override your interests."
- },
- {
-  "type": "p",
-  "text": "Right to Object to Profiling for Direct Marketing"
- },
- {
-  "type": "p",
-  "text": "Art. 21(2)"
- },
- {
-  "type": "p",
-  "text": "Absolute right — NAAMPATA will immediately cease profiling for direct marketing purposes upon your objection, with no requirement to demonstrate grounds."
- },
- {
-  "type": "p",
-  "text": "Right Not to Be Subject to Solely Automated Decisions"
- },
- {
-  "type": "p",
-  "text": "Art. 22"
- },
- {
-  "type": "p",
-  "text": "Request human review of any automated determination producing significant effects. Provide explanation and opportunity to contest. See Section 4."
- },
- {
-  "type": "p",
-  "text": "Right to Withdraw Consent"
- },
- {
-  "type": "p",
-  "text": "Art. 7(3)"
- },
- {
-  "type": "p",
-  "text": "Withdraw consent at any time without affecting the lawfulness of processing before withdrawal. Marketing emails: unsubscribe link in each email or via account settings."
- },
- {
-  "type": "heading",
-  "text": "9.2 CCPA / CPRA Rights — California Residents",
-  "level": 2
- },
- {
-  "type": "p",
-  "text": "Submit requests to ⟦legal@naampata.com⟧(mailto:legal@naampata.com) (Subject: \"CCPA Rights Request\"). We respond to verified requests within 45 calendar days (extendable by a further 45 days for complex requests, with prior notice). Rights include:"
- },
- {
-  "type": "list",
-  "ordered": false,
-  "items": [
-   "Right to Know: categories and specific pieces of personal data collected, used, disclosed, or \"sold\" in the preceding 12 months.",
-   "Right to Delete: deletion of personal data collected from you, subject to statutory exceptions.",
-   "Right to Correct: correction of inaccurate personal data.",
-   "Right to Opt-Out of Sale or Sharing: We do NOT sell personal data and do not share it for cross-context behavioural advertising. If this changes, a \"Do Not Sell or Share\" link will be displayed at ⟦www.naampata.com⟧(http://www.naampata.com).",
-   "Right to Limit Use of Sensitive Personal Information: limit processing to purposes necessary for service delivery.",
-   "Right to Non-Discrimination: we will not discriminate against you for exercising any CCPA/CPRA right."
+  "level": 2,
+  "text": "3. Why we use it"
+ },
+ {
+  "type": "table",
+  "rows": [
+   [
+    "__What we do__",
+    "__Legal reason (EU/UK law)__"
+   ],
+   [
+    "Run your account, listing, reviews, Requests and chats; send codes, receipts and notices; take payments through Apple or Google; pay affiliates",
+    "To provide the service (contract), and legal duty for some notices and tax"
+   ],
+   [
+    "Check content before it is shown, remove rule-breaking content, decide appeals, stop fraud, keep banned people out, count views and contacts, keep the platform working, improve how NAAMPATA works and tune our own safety checks from the results of reports and appeals, protect someone from serious harm, defend a legal claim, pass information on if the company is sold, and show public reviews and photos, with the public name, in our own advertising",
+    "Our legitimate interest — a real business need that we have weighed against your rights and found fair. You can object (Section 9)."
+   ],
+   [
+    "Keep consent and financial records; answer courts, police or regulators",
+    "Legal duty"
+   ],
+   [
+    "Send you news and offers by email; set the affiliate cookie and the visitor counting cookie where a cookie banner applies",
+    "__Your consent.__ You can withdraw it at any time, as easily as you gave it."
+   ]
   ]
  },
  {
   "type": "heading",
-  "text": "9.3 Pakistan Data Rights",
-  "level": 2
+  "level": 2,
+  "text": "4. Automatic decisions"
  },
  {
   "type": "p",
-  "text": "Pakistani residents may exercise equivalent data rights under PECA 2016, ETO 2002, and the Consumer Rights Act 2020 by contacting ⟦legal@naampata.com⟧(mailto:legal@naampata.com). NAAMPATA applies GDPR-equivalent standards to all such requests as a matter of policy."
+  "text": "__1. __Listings, reviews, Requests, chat messages, photos and links are checked automatically before they are shown, for safety and legality, not to decide whether they are true."
+ },
+ {
+  "type": "p",
+  "text": "__2. __Content that fails is usually sent back to you with the reason."
+ },
+ {
+  "type": "p",
+  "text": "__3. __Rejections, removals and penalties can be appealed, except illegal content involving children. A person decides the appeal. That decision is final on NAAMPATA; you can still complain to a regulator or go to court."
+ },
+ {
+  "type": "p",
+  "text": "__4. __Reports from trusted accounts count more than reports from new or suspicious ones. Enough weight can hide content while a person reviews it. You are told why."
+ },
+ {
+  "type": "p",
+  "text": "__5. __Repeat rule breaking may lead to stronger steps, from a warning up to removal. Serious harm or illegal content can mean the content is blocked and the account suspended at once. Any automatic penalty can be put to a person through Appeal."
+ },
+ {
+  "type": "p",
+  "text": "__6. __Search ranking is automatic."
+ },
+ {
+  "type": "p",
+  "text": "__7. __Requests are matched to businesses automatically."
  },
  {
   "type": "heading",
-  "text": "10. Security Measures",
-  "level": 1
+  "level": 2,
+  "text": "5. Phone permissions"
  },
  {
   "type": "p",
-  "text": "Security Control"
- },
- {
-  "type": "p",
-  "text": "Specification"
- },
- {
-  "type": "p",
-  "text": "Data Encryption at Rest"
- },
- {
-  "type": "p",
-  "text": "AES-256 encryption for all personal data in production databases and AWS S3 file storage"
- },
- {
-  "type": "p",
-  "text": "Data Encryption in Transit"
- },
- {
-  "type": "p",
-  "text": "TLS 1.2 minimum enforced on all endpoints and API calls; TLS 1.0 and TLS 1.1 explicitly disabled"
- },
- {
-  "type": "p",
-  "text": "Access Control Architecture"
- },
- {
-  "type": "p",
-  "text": "Role-Based Access Control (RBAC); principle of least privilege; mandatory two-factor authentication (2FA) for all admin accounts"
- },
- {
-  "type": "p",
-  "text": "Admin Panel Security"
- },
- {
-  "type": "p",
-  "text": "Accessible only from pre-approved, whitelisted IP addresses; automatic session timeout enforced"
- },
- {
-  "type": "p",
-  "text": "Web Application Firewall (WAF)"
- },
- {
-  "type": "p",
-  "text": "OWASP Core Rule Set deployed and enabled on all public-facing endpoints"
- },
- {
-  "type": "p",
-  "text": "Password Storage"
- },
- {
-  "type": "p",
-  "text": "All passwords stored as bcrypt one-way cryptographic hashes — never stored in plaintext under any circumstance"
- },
- {
-  "type": "p",
-  "text": "Penetration Testing"
- },
- {
-  "type": "p",
-  "text": "Third-party penetration test conducted prior to public launch and at least annually thereafter. Critical findings remediated within 5 business days; high-severity within 30 business days."
- },
- {
-  "type": "p",
-  "text": "Audit Logs"
- },
- {
-  "type": "p",
-  "text": "Immutable, tamper-evident audit logs for all administrative actions, retained for a minimum of 24 months"
- },
- {
-  "type": "p",
-  "text": "Rate Limiting & DDoS Protection"
- },
- {
-  "type": "p",
-  "text": "Global rate limiting on all API endpoints; DDoS mitigation on all public infrastructure"
- },
- {
-  "type": "p",
-  "text": "Fraud Detection"
- },
- {
-  "type": "p",
-  "text": "Behavioural fraud detection engine with automated flagging and mandatory human review before any enforcement action"
- },
- {
-  "type": "p",
-  "text": "Backup & Disaster Recovery"
- },
- {
-  "type": "p",
-  "text": "Daily automated backups with tested quarterly restoration procedures; defined Recovery Time Objective (RTO) and Recovery Point Objective (RPO)"
- },
- {
-  "type": "p",
-  "text": "No security system is absolutely impenetrable. We cannot guarantee that our security measures will be entirely effective against all threats. In the event of a personal data breach likely to result in high risk to your rights and freedoms, we will notify you as required by GDPR Article 34 without undue delay. Data breach notifications are published at ⟦www.naampata.com/security⟧(http://www.naampata.com/security)."
+  "text": "The app may ask for permissions, such as location, camera and photos, and notifications, when a feature needs them. You can refuse; some features may then not work. If you turn off notifications, messages about your own money, security and account may still reach you by email."
  },
  {
   "type": "heading",
-  "text": "11. Special Categories & Biometric Data",
-  "level": 1
+  "level": 2,
+  "text": "6. Who sees your information"
  },
  {
   "type": "p",
-  "text": "__NOTICE: __NAAMPATA DOES NOT COLLECT BIOMETRIC DATA of any kind — including fingerprints, facial recognition data, retinal scans, voiceprints, palm prints, or any other unique biological identifier. If this ever changes, we will update this Policy and obtain required explicit written consent before commencing any biometric collection."
+  "text": "__Public:__ a business listing, its photos, reviews and rating — to anyone, and to search engines. A review shows your public name. A Request and a chat are not public. Affiliate details are not public."
  },
  {
   "type": "p",
-  "text": "We do not intentionally collect special category personal data under GDPR Article 9, including racial or ethnic origin, political opinions, religious or philosophical beliefs, trade union membership, genetic data, health data, sex life, or sexual orientation. If you voluntarily include such information in free-text fields, we process it only in the context of general content moderation. We strongly recommend you do not include special category data in Platform submissions."
+  "text": "__Companies that help us run NAAMPATA__, under contracts that limit what they may do and require them to protect it at least as well as this policy does: hosting and storage, site protection, email, safety checks of text, links and images, maps, sign-in, push notifications, app-store payments, one-time codes by WhatsApp or SMS, error reports, our mailbox, and our bank for affiliate payments. Ask privacy@naampata.com for the current list."
+ },
+ {
+  "type": "p",
+  "text": "__Outside AI safety checks.__ Before your posts and photos are shown, outside AI services check them for safety: OpenAI checks the text of posts, and Amazon and Google check photos. The app asks for your agreement before anything is sent to them."
+ },
+ {
+  "type": "p",
+  "text": "__Our staff__ may see your information to do their job. Access to an affiliate's full CNIC and bank details is limited to the people who handle payouts, our bank and tax authorities."
+ },
+ {
+  "type": "p",
+  "text": "__Law and safety.__ We give information to police, courts or regulators when the law requires it, or to protect someone from serious harm, or to defend a legal claim. We report illegal content involving children to the authorities where the law requires or allows it."
+ },
+ {
+  "type": "p",
+  "text": "__Copyright complaints.__ We may give the person who posted the content the complainant's name and complaint. The appeal, with the poster's name, address and phone number, goes to the person who complained. Our Copyright Policy at naampata.com/copyright explains this."
+ },
+ {
+  "type": "p",
+  "text": "__If NAAMPATA is sold or merged__, your information may pass to the new owner."
+ },
+ {
+  "type": "p",
+  "text": "__Totals__ that identify nobody may be shared with anyone."
+ },
+ {
+  "type": "p",
+  "text": "__We never sell your information.__"
  },
  {
   "type": "heading",
-  "text": "12. Children's Privacy",
-  "level": 1
+  "level": 2,
+  "text": "7. Where it is kept"
  },
  {
   "type": "p",
-  "text": "__NOTICE: __The NAAMPATA Platform is NOT directed at children under 13 years of age. We do not knowingly collect personal data from children under 13."
- },
- {
-  "type": "p",
-  "text": "Users must be at least 13 years of age. Users aged 13–17 require verifiable parental or guardian consent, with a parent or guardian accepting the Legal Suite on their behalf. In EU/EEA member states where GDPR Article 8 or applicable national law sets the digital services age at 16 (or another age above 13), that higher age applies to residents of those states. If we discover an account belonging to a child under 13 without valid parental consent, we will: (i) immediately suspend the account; and (ii) permanently delete all associated personal data within 30 calendar days. To report a suspected under-13 account: ⟦legal@naampata.com⟧(mailto:legal@naampata.com) (Subject: \"Minor Account Report\") — treated as highest priority. We do not direct advertising or promotional content at users we know or have reasonable grounds to believe are under 18 years of age."
+  "text": "Our servers are at present in Singapore. Some companies in Section 6 process data in other countries, including the United States. For people in the EU or UK this means your information leaves those places; we use safeguards the EU and UK accept, such as their standard contract terms, or an official decision that a country protects data well enough. Email privacy@naampata.com for details."
  },
  {
   "type": "heading",
-  "text": "13. Device Fingerprinting for Fraud Prevention",
-  "level": 1
+  "level": 2,
+  "text": "8. How long we keep it"
  },
  {
-  "type": "p",
-  "text": "For fraud prevention, enforcement of permanent account bans against re-registration, and detection of coordinated abuse patterns, our web application may collect browser and device signals to generate a probabilistic device identifier (\"device fingerprint\"). Signals may include: browser type and version; operating system and version; screen resolution and colour depth; time zone; language preferences; and network connectivity type. Device fingerprinting is used exclusively for: (i) detecting fake reviews, fake accounts, and affiliate fraud; (ii) enforcing permanent bans against re-registration by banned users; and (iii) identifying coordinated abusive behaviour. It is NOT used for advertising targeting, commercial profiling, or sharing with third parties other than fraud-prevention sub-processors under strict data processing obligations. Lawful basis: Legitimate Interests (GDPR Art. 6(1)(f)) — LIA documented."
- },
- {
-  "type": "heading",
-  "text": "14. Cookies & Web Tracking",
-  "level": 1
- },
- {
-  "type": "p",
-  "text": "Cookies, web beacons, pixel tags, and similar tracking technologies used on our web application (⟦www.naampata.com⟧(http://www.naampata.com)) are governed separately and in detail by our Cookie Policy (Document 6), available at ⟦www.naampata.com/legal⟧(http://www.naampata.com/legal) and at ⟦www.naampata.com/cookie-settings⟧(http://www.naampata.com/cookie-settings). Non-essential Tracking Technologies are never placed without your active consent through our Consent Management Platform (CMP). Mobile app tracking is governed by this Privacy Policy (see Sections 5 and 8 above)."
- },
- {
-  "type": "heading",
-  "text": "15. Marketing Communications",
-  "level": 1
- },
- {
-  "type": "p",
-  "text": "Transactional notifications (billing alerts, lead alerts, chat messages, listing approvals/rejections, security alerts, OTP codes) are a core component of service delivery and cannot be disabled from within the Platform, though you may disable push notification permissions at the device operating system level. Marketing emails are sent only with your separate, explicit opt-in consent and may be unsubscribed at any time via the unsubscribe link in each email or via account settings. Unsubscribing from marketing does not affect transactional communications. OTP SMS is required for account authentication and cannot be opted out of."
- },
- {
-  "type": "heading",
-  "text": "16. Data Breach Notification Procedures",
-  "level": 1
- },
- {
-  "type": "list",
-  "ordered": false,
-  "items": [
-   "We maintain a complete record of all personal data breaches per GDPR Article 33(5).",
-   "We notify the relevant supervisory authority within 72 hours of becoming aware of a notifiable personal data breach affecting EU/EEA or UK data subjects (GDPR Art. 33 / UK GDPR).",
-   "We notify affected individuals without undue delay where a breach is likely to result in high risk to their rights and freedoms (GDPR Art. 34).",
-   "Breach notifications and security incident updates are published at ⟦www.naampata.com/security⟧(http://www.naampata.com/security)."
+  "type": "table",
+  "rows": [
+   [
+    "__What__",
+    "__How long__"
+   ],
+   [
+    "Your account and everything in it",
+    "While the account exists, unless a shorter time is listed below"
+   ],
+   [
+    "After you delete your account",
+    "30 days to change your mind. Personal data leaves our systems and backups within 90 days, counted from the day you asked, except the records listed below."
+   ],
+   [
+    "Your reviews after you delete your account",
+    "Kept, but no longer shown with your name or account. This stops anyone erasing honest criticism by closing an account."
+   ],
+   [
+    "A listing you delete",
+    "Hidden, then removed soon after, with its reviews and items. Cannot be undone. A short fraud code made from it is kept 3 years (below)."
+   ],
+   [
+    "Sign-in sessions and the device details with them",
+    "Until you sign out, or after 90 days of no use"
+   ],
+   [
+    "Chats",
+    "24 months"
+   ],
+   [
+    "Requests, in-app notifications, Contact Us messages",
+    "12 months after they end or close"
+   ],
+   [
+    "Detailed search and view records, with nobody attached",
+    "90 days, then only daily totals"
+   ],
+   [
+    "Your internet address, if our safety check spots something odd",
+    "30 days"
+   ],
+   [
+    "Error reports",
+    "Up to 90 days"
+   ],
+   [
+    "Content removed or blocked for breaking the rules, the record of it, copyright complaints and appeals, and a short fraud code made from deleted records (used only to spot people who cheated before)",
+    "3 years, staff only; survives account deletion"
+   ],
+   [
+    "Your agreement to the Terms, this policy and news email",
+    "7 years, or longer if the law or a legal matter requires"
+   ],
+   [
+    "Purchase, tax and affiliate payout records (CNIC, IBAN included)",
+    "As long as tax and company law require"
+   ],
+   [
+    "Staff action logs",
+    "As long as needed to show what was done, and as the law requires"
+   ],
+   [
+    "Email and phone of an account permanently removed for serious rule breaking; the phone, identity number and bank account of an affiliate removed from the programme; a code that lets us spot the same illegal picture or text again",
+    "Permanently, so they cannot return"
+   ]
   ]
  },
  {
-  "type": "heading",
-  "text": "17. Supervisory Authorities",
-  "level": 1
- },
- {
   "type": "p",
-  "text": "Jurisdiction"
- },
- {
-  "type": "p",
-  "text": "Authority & Contact"
- },
- {
-  "type": "p",
-  "text": "EU/EEA (GDPR)"
- },
- {
-  "type": "p",
-  "text": "Your competent national Data Protection Authority. Full list: ⟦https://edpb\\.europa\\.eu/about\\-edpb/about\\-edpb/members\\_en⟧(https://edpb%5C.europa%5C.eu/about%5C-edpb/about%5C-edpb/members%5C_en)"
- },
- {
-  "type": "p",
-  "text": "United Kingdom (UK GDPR)"
- },
- {
-  "type": "p",
-  "text": "Information Commissioner's Office (ICO) — ⟦www.ico.org.uk⟧(http://www.ico.org.uk) | Wycliffe House, Water Lane, Wilmslow, SK9 5AF"
- },
- {
-  "type": "p",
-  "text": "Pakistan (PECA / Consumer Rights)"
- },
- {
-  "type": "p",
-  "text": "FIA Cybercrime Wing — reportcyber.fia.gov.pk | Consumer Rights Commission of Pakistan (CRCP)"
- },
- {
-  "type": "p",
-  "text": "EU Online Dispute Resolution"
- },
- {
-  "type": "p",
-  "text": "⟦https://ec\\.europa\\.eu/consumers/odr⟧(https://ec%5C.europa%5C.eu/consumers/odr)"
- },
- {
-  "type": "p",
-  "text": "SECP (Company Law / Investor Matters)"
- },
- {
-  "type": "p",
-  "text": "Securities & Exchange Commission of Pakistan — ⟦www.secp.gov.pk⟧(http://www.secp.gov.pk) | Corporate ID: 0330350"
- },
- {
-  "type": "p",
-  "text": "FBR (Tax Matters)"
- },
- {
-  "type": "p",
-  "text": "Federal Board of Revenue — ⟦www.fbr.gov.pk⟧(http://www.fbr.gov.pk) | NTN: I739330"
+  "text": "If there is an open case, a legal hold or a police request, we wait. The times above start when it ends."
  },
  {
   "type": "heading",
-  "text": "18. Changes to This Privacy Policy",
-  "level": 1
+  "level": 2,
+  "text": "9. Your rights"
+ },
+ {
+  "type": "table",
+  "rows": [
+   [
+    "__You want to__",
+    "__Do this__"
+   ],
+   [
+    "See or take a copy of your data, in a file other apps can read",
+    "Settings → Account → __Download my data__. A copy of your data may leave out parts that would reveal another person's information, or how our safety and fraud checks work."
+   ],
+   [
+    "Fix something",
+    "Edit it in Settings or on your listing"
+   ],
+   [
+    "Delete your account",
+    "Settings → Account → __Delete account__, or naampata.com/delete-account without the app"
+   ],
+   [
+    "Stop news email",
+    "The unsubscribe link in any news email, or Settings → Account → Notifications"
+   ],
+   [
+    "Switch off the affiliate or counting cookie",
+    "The cookie link in the website footer"
+   ],
+   [
+    "Object to how we use your information (including the trust score), limit it, or anything else",
+    "Email privacy@naampata.com"
+   ]
+  ]
  },
  {
   "type": "p",
-  "text": "We may update this Privacy Policy at any time. Material changes affecting your rights will be notified at least 14 calendar days in advance by email to your registered address and by prominent in-Platform notice. Non-material changes (typographical corrections, clarifications) are indicated by an updated Effective Date. Previous versions are archived at ⟦www.naampata.com/legal⟧(http://www.naampata.com/legal) and available on request from ⟦legal@naampata.com⟧(mailto:legal@naampata.com). Continued use of the Platform after the effective date of any change constitutes your acceptance of the updated Policy."
+  "text": "We answer email requests within one month, or tell you within that month if we need longer. We may ask you to prove it is your account, and wait until you do. No charge. If a request is clearly groundless, or repeated too often, we may charge a fair fee or refuse it, where the law allows. If you object, we stop, unless we have strong reasons that outweigh your rights, or we need the information for a legal claim."
+ },
+ {
+  "type": "p",
+  "text": "__EU and UK:__ you may also complain to your data-protection authority. __United States:__ if a state privacy law (such as California's) applies to us, you may ask what we collect, delete it, fix it, and not be treated differently for asking; we do not sell or share your information for advertising. __Pakistan:__ the Prevention of Electronic Crimes Act 2016 and the Electronic Transactions Ordinance 2002 apply."
  },
  {
   "type": "heading",
-  "text": "Governing Law & Dispute Resolution",
-  "level": 2
+  "level": 2,
+  "text": "10. Age"
  },
  {
   "type": "p",
-  "text": "These Terms and all disputes, claims, or proceedings arising out of or in connection with them — including non-contractual disputes — are governed by and construed in accordance with the laws of the Islamic Republic of Pakistan, including the Companies Act 2017, Contract Act 1872, Electronic Transactions Ordinance 2002 (ETO 2002), Prevention of Electronic Crimes Act 2016 (PECA 2016), Consumer Rights Act 2020, and Competition Act 2010, without regard to conflict-of-law principles."
- },
- {
-  "type": "p",
-  "text": "Mandatory pre-litigation resolution: Before commencing any formal proceedings, you must submit a written Dispute Notice to ⟦legal@naampata.com⟧(mailto:legal@naampata.com) (Subject: \"Dispute Notice\"). The parties shall attempt good-faith resolution for thirty (30) calendar days. If unresolved, disputes shall be submitted to the exclusive jurisdiction of the courts of Lahore, Punjab, Pakistan, except that EU/EEA and UK consumers retain the non-waivable right to bring proceedings before courts in their country of residence under applicable mandatory consumer protection law."
- },
- {
-  "type": "p",
-  "text": "EU/EEA consumers: EU Online Dispute Resolution — ⟦https://ec\\.europa\\.eu/consumers/odr\\⟧(https://ec%5C.europa%5C.eu/consumers/odr%5C). UK consumers: applicable ADR scheme. Pakistani consumers: Consumer Rights Commission of Pakistan (CRCP) or relevant provincial consumer authority. NAAMPATA is not obligated to participate in any alternative dispute resolution scheme except where required by applicable mandatory law."
+  "text": "NAAMPATA is for adults, 18 and over. If you believe someone under 18 has an account, tell us at naampata.com/contact. We may suspend, close or delete the account."
  },
  {
   "type": "heading",
-  "text": "General Provisions",
-  "level": 2
+  "level": 2,
+  "text": "11. Cookies"
  },
  {
   "type": "p",
-  "text": "Entire Agreement."
+  "text": "Our Cookie Policy at naampata.com/cookies explains the cookies we use and how to switch off the ones that need your yes."
+ },
+ {
+  "type": "heading",
+  "level": 2,
+  "text": "12. Security"
  },
  {
   "type": "p",
-  "text": "The NAAMPATA Legal Suite (all 9 documents) constitutes the entire agreement between you and NAAMPATA concerning the Platform and supersedes all prior agreements, understandings, representations, and communications, written or oral, including all prior versions of any Legal Suite document."
+  "text": "We use reasonable security, such as scrambled passwords and a locked connection (HTTPS). No system is perfectly safe: if a security problem puts your information at serious risk, we tell you and the authorities where the law requires it."
+ },
+ {
+  "type": "heading",
+  "level": 2,
+  "text": "13. Changes"
  },
  {
   "type": "p",
-  "text": "Severability."
+  "text": "The \"Last updated\" line at the top shows when this page last changed. If we make an important change, we tell you in the app or by email, where reasonable before it takes effect. If the change needs your agreement, we ask first."
+ },
+ {
+  "type": "heading",
+  "level": 2,
+  "text": "14. Which law applies"
  },
  {
   "type": "p",
-  "text": "If any provision of these Terms is found invalid, illegal, or unenforceable by a court of competent jurisdiction, it shall be modified to the minimum extent necessary to make it valid, legal, and enforceable, or severed if modification is not possible, without affecting the validity and enforceability of the remaining provisions."
- },
- {
-  "type": "p",
-  "text": "No Waiver."
- },
- {
-  "type": "p",
-  "text": "Failure to enforce any provision of these Terms does not constitute a waiver of that provision or any other provision. Any waiver must be in writing and signed by an authorised NAAMPATA representative to be effective."
- },
- {
-  "type": "p",
-  "text": "Assignment."
- },
- {
-  "type": "p",
-  "text": "You may not assign, transfer, novate, or sub-licence any of your rights or obligations under these Terms without NAAMPATA's prior written consent. Any purported assignment without consent is void. NAAMPATA may freely assign all of its rights and obligations, including in connection with corporate restructuring, merger, acquisition, or asset sale, with reasonable prior notice of any material change to the contracting entity."
- },
- {
-  "type": "p",
-  "text": "No Third-Party Rights."
- },
- {
-  "type": "p",
-  "text": "These Terms are for the benefit of the contracting parties only. No third party has any right to enforce any provision under applicable third-party rights legislation."
- },
- {
-  "type": "p",
-  "text": "Survival."
- },
- {
-  "type": "p",
-  "text": "All provisions that by their nature should survive termination of these Terms shall survive, including: intellectual property ownership, content licences, limitation of liability, exclusion of indirect damages, warranty disclaimer, class action waiver, indemnification, sanctions compliance, governing law, dispute resolution, and these general provisions."
- },
- {
-  "type": "p",
-  "text": "Relationship of the Parties."
- },
- {
-  "type": "p",
-  "text": "Nothing in these Terms creates any employment, agency, partnership, joint venture, franchise, or fiduciary relationship. The parties are independent contracting parties."
- },
- {
-  "type": "p",
-  "text": "Electronic Notices."
- },
- {
-  "type": "p",
-  "text": "All notices under these Terms shall be delivered electronically. Notices to you are sent to your registered email address or delivered as in-Platform notifications. Electronic delivery constitutes legally effective written notice for all purposes under these Terms, including under ETO 2002. Notices to NAAMPATA shall be sent to ⟦legal@naampata.com⟧(mailto:legal@naampata.com) with an appropriate subject line as specified in the relevant provision."
- },
- {
-  "type": "p",
-  "text": "Language."
- },
- {
-  "type": "p",
-  "text": "These Terms are written in English. Where translations are provided for convenience, the English version prevails in all cases of conflict or ambiguity."
- },
- {
-  "type": "p",
-  "text": "Future Documents."
- },
- {
-  "type": "p",
-  "text": "NAAMPATA may publish additional legal documents (Document 10 onwards) at any time, including without limitation: Payments & Escrow Terms; Enterprise Licence Agreement; Advertising & Sponsored Content Policy; and AI Services Terms. Upon publication at ⟦www.naampata.com/legal⟧(http://www.naampata.com/legal), each additional document is incorporated into and subject to the Legal Suite conflict hierarchy. Material changes take effect no earlier than 14 calendar days after notification."
+  "text": "The laws of Pakistan. Disputes go to the courts of Gujranwala, Punjab, Pakistan. A consumer in the EU or UK may use the courts and consumer bodies of their own country, and we will bring any claim against them only there. This page is written in English; if translated, the English version decides."
  }
 ]

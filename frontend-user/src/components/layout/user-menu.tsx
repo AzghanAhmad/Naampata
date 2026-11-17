@@ -47,7 +47,7 @@ export function UserMenu() {
         { label: "Saved", href: "/account/saved", icon: <Bookmark className="h-4 w-4" /> },
         role === "BUSINESS_OWNER"
           ? { label: "Business dashboard", href: "/account/business", icon: <Briefcase className="h-4 w-4" /> }
-          : { label: "List your business", href: "/account/business/new", icon: <Briefcase className="h-4 w-4" /> },
+          : { label: "List My Business", href: "/account/business/new", icon: <Briefcase className="h-4 w-4" /> },
         { label: "Settings", href: "/account/settings", icon: <Settings className="h-4 w-4" /> },
         "separator",
         { label: "Sign out", onSelect: signOut, icon: <LogOut className="h-4 w-4" />, danger: true },

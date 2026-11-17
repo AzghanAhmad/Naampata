@@ -1,6 +1,6 @@
 import type { PermissionKey } from "./permission";
 
-export type BuiltInRoleId = "super_admin" | "content_moderator" | "list_manager" | "csam_reviewer" | "support_agent";
+export type BuiltInRoleId = "super_admin" | "content_moderator" | "list_manager" | "csam_reviewer" | "support_agent" | "affiliate_manager";
 
 export type RoleState = "active" | "retired";
 

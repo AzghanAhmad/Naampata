@@ -7,6 +7,7 @@ import { marketingStatus, newsEmails } from "./mock/marketing";
 import { pushAlert } from "./mock/alerts";
 import { recordAudit } from "./mock/audit";
 import { currentActor, nextId } from "./mock/helpers";
+import { affiliatesService } from "./affiliates.service";
 
 function numberOf(key: string, override?: { key: string; value: string }): number {
   if (override?.key === key) return Number(override.value);
@@ -24,6 +25,9 @@ function invariantError(key: string, value: string): string | null {
     if (total > numberOf("BACKUP_PURGE_DAYS", change)) return `ACTIVE_PURGE_DAYS + BACKUP_RETENTION_DAYS + 7 (${total}) must not be more than BACKUP_PURGE_DAYS. Change refused.`;
   }
   if (key === "REQUEST_LIFE_DAYS" && Number(value) > 30) return "REQUEST_LIFE_DAYS can never be above 30 (RQ 6.1).";
+  if (key === "AFFILIATE_ENABLED" && value !== "On" && value !== "Off") return "AFFILIATE_ENABLED must be On or Off.";
+  if (key === "AFFILIATE_TAX_PERCENT" && !(Number(value) >= 0 && Number(value) < 100)) return "AFFILIATE_TAX_PERCENT must be a number from 0 up to 100.";
+  if (key === "SUPPORT_TOPICS" && value.split("·").filter((t) => t.trim()).length === 0) return "SUPPORT_TOPICS needs at least one topic.";
   return null;
 }
 
@@ -60,6 +64,7 @@ export const settingsService = {
       newVersion(s, value);
       recordAudit({ action: "Setting changed", target: key, oldValue: old, newValue: value });
       if (s.money) moneyAlert(key, old, value);
+      if (key === "AFFILIATE_ENABLED") affiliatesService.onProgrammeSwitched(value);
       return delay(s);
     }
     return api.put<PlatformSetting>(`/admin/settings/${key}`, { value, confirmedLarge });

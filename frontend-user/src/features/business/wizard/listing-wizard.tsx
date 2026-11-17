@@ -60,7 +60,7 @@ function Wizard({ initial, onPublished }: { initial: ListingDraft | null; onPubl
   return (
     <div className="mx-auto max-w-3xl space-y-5 pb-4">
       <div>
-        <h1 className="text-page-title">List your business</h1>
+        <h1 className="text-page-title">List My Business</h1>
         <p className="mt-1 text-meta">Every step here is required. Your progress is saved after every step, on the web and in the app.</p>
       </div>
       <WizardProgress steps={steps.map((s) => TITLES[s])} current={safeIndex} />

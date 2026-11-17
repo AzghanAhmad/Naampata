@@ -10,7 +10,7 @@ export function ConsentLine() {
     <p className="text-center text-caption">
       By joining you confirm you are 18 or over and agree to the{" "}
       <Link href="/terms" className="underline">
-        Terms
+        Terms of Service
       </Link>{" "}
       and{" "}
       <Link href="/privacy" className="underline">

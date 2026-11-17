@@ -214,6 +214,28 @@ export const settings: PlatformSetting[] = [
   admin("PHONE_CODE_PROVIDER_ORDER", "WhatsApp → SMS primary → SMS fallback", "order", "Order in which phone-code providers are tried", "AL 11.3"),
   admin("MIN_SUPPORTED_APP_VERSION_ANDROID", "Set at launch", "version", "Oldest Android app version allowed to sign in", "PRD-03 3.7.2"),
   admin("MIN_SUPPORTED_APP_VERSION_IOS", "Set at launch", "version", "Oldest iOS app version allowed to sign in", "PRD-03 3.7.2"),
+  // Contact Us topics (AP 4.14, AL 3.12): data, changes without a release. Super Admin only.
+  admin("SUPPORT_TOPICS", "My account · My listing · Payments · Report a problem · Feedback · Something else", "list, separated by ·", "The fixed topics a person picks on the Contact Us form", "AP 4.14, AL 3.12"),
+  // Rulebook 3.10.9: weekdays (Monday to Friday) counted from the day the copyright appeal was received.
+  admin("COPYRIGHT_RESTORE_HOLD_DAYS", "12", "weekdays", "Hold before a won copyright appeal restores the content", "Rulebook 3.10.9, AP 4.9"),
+  // AF 6.5 / Rulebook 7.8.3: every AFFILIATE_ setting, Super Admin only (shown under Settings → Affiliates).
+  admin("AFFILIATE_AMOUNT_PK", "500", "PKR", "Commission when the business paid the Pakistan price", "AF 6.5", { money: true }),
+  admin("AFFILIATE_AMOUNT_WORLD", "1000", "PKR", "Commission when the business paid any other price", "AF 6.5", { money: true }),
+  admin("AFFILIATE_LINK_DAYS", "90", "days", "How long the website cookie and the app's saved code last", "AF 6.5"),
+  admin("AFFILIATE_EARN_DAYS", "180", "days", "Window after sign-up in which a first Paid Plan payment earns", "AF 6.5"),
+  admin("AFFILIATE_HOLD_APPLE_DAYS", "90", "days", "Hold on a commission from an Apple payment", "AF 6.5"),
+  admin("AFFILIATE_HOLD_GOOGLE_DAYS", "30", "days", "Hold on a commission from a Google payment", "AF 6.5"),
+  admin("AFFILIATE_PAYOUT_MIN", "2000", "PKR", "Smallest gross payout, before tax", "AF 6.5", { money: true }),
+  admin("AFFILIATE_PAYOUT_HOLD_DAYS", "30", "days", "Length of an admin hold on a payout row or a marked referral", "AF 6.5"),
+  admin("AFFILIATE_BANK_CHANGE_HOLD_DAYS", "7", "days", "Payout pause after the affiliate changes bank details", "AF 6.5"),
+  admin("AFFILIATE_APPEAL_DAYS", "30", "days", "Time an affiliate has to appeal a Stop or a fake mark", "AF 6.5"),
+  admin("AFFILIATE_INACTIVE_DAYS", "365", "days", "An Active affiliate with an unused link and nothing owed is closed as Left after this long", "AF 5.1, AF 6.5"),
+  admin("AFFILIATE_STRIKE_STOP_COUNT", "3", "strikes in 12 months", "Strikes that Stop an affiliate automatically", "AF 6.5"),
+  admin("AFFILIATE_BIG_PAYOUT_PKR", "25000", "PKR", "A first payout at or above this carries a warning mark", "AF 6.5", { money: true }),
+  // TODO(spec): the accountant has not answered (AF 7.5). Empty on purpose; Mark Paid is blocked until a Super Admin sets it.
+  admin("AFFILIATE_TAX_PERCENT", "", "%", "Tax deducted from every payout when marked Paid. Not set until the accountant answers.", "AF 7.5, AF 13", { money: true }),
+  admin("AFFILIATE_COUNTRIES", "Pakistan", "list of countries", "Countries whose people may join", "AF 2.3"),
+  admin("AFFILIATE_ENABLED", "On", "On or Off", "Switching Off ends the programme: Join and Share stop, Signed-up referrals become Not paid (Programme ended); earned money is still paid", "AF 11.6"),
   admin("FEATURE_SWITCHES", "Offers, Events, Auctions, Opportunities, Requests, Chat, Reviews", "switches on", "Features switched on", "PRD-03 3.8"),
   admin("SEARCH_QUERY_MAX_CHARS", "100", "characters", "Longest search query", "S 6.1.2"),
   admin("RECENT_SEARCHES_KEPT", "10", "searches", "Recent searches kept per person", "S 6.1.2"),
@@ -320,7 +342,7 @@ for (const list of lists) {
 
 export const templates: Template[] = [
   { id: "tpl-comeback", name: "Come-back email", subject: "We miss you on NAAMPATA", body: "Hi {name},\n\nThere is new activity near you on NAAMPATA. Come and see what is new in {city}.", updatedAt: daysAgo(20), updatedBy: "Emily Carter" },
-  { id: "tpl-removal", name: "Removal notice", subject: "Your {item_type} was removed", body: "Your {item_type} “{title}” was removed because: {reason}. You can appeal from the app.", updatedAt: daysAgo(90), updatedBy: "Emily Carter" },
+  { id: "tpl-removal", name: "Removal notice", subject: "Your {item_type} was removed", body: "Your {item_type} “{title}” was removed because: {reason}. {decided_by}. You can appeal from the app.", updatedAt: daysAgo(90), updatedBy: "Emily Carter" },
   { id: "tpl-days", name: "Days changed", subject: "Days changed on your {item_type}", body: "NAAMPATA team changed the days on “{title}” by {quantity}. Reason: {reason}.", updatedAt: daysAgo(60), updatedBy: "Sarah Johnson" },
 ];
 

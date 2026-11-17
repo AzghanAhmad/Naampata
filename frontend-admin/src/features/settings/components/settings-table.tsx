@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { History, Lock, Pencil } from "lucide-react";
 import { Badge, Button, ButtonLink, DataTable, Select, type Column } from "@/components/ui";
+import { usePermission } from "@/hooks/use-permission";
 import { SearchBox } from "@/components/admin/search-box";
 import { formatDateTime } from "@/lib/format";
 import type { PlatformSetting, SettingGroup } from "@/types/setting";
@@ -17,15 +18,16 @@ const GROUP_LABEL: Record<SettingGroup, string> = {
 };
 
 /** AP 4.9: name, current value, unit, who may change, last changed by and when, version, Restore-a-version. */
-export function SettingsTable() {
+export function SettingsTable({ scope = "general" }: { scope?: "general" | "affiliates" }) {
   const query = useSettings();
+  const canAffiliate = usePermission("MANAGE_AFFILIATE_SETTINGS");
   const [q, setQ] = useState("");
   const [group, setGroup] = useState<SettingGroup | "">("");
   const [editing, setEditing] = useState<string | null>(null);
   const [history, setHistory] = useState<string | null>(null);
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return query.data?.filter((s) => (!group || s.group === group) && (s.key.toLowerCase().includes(needle) || s.description.toLowerCase().includes(needle)));
+    return query.data?.filter((s) => (scope === "affiliates") === s.key.startsWith("AFFILIATE_")).filter((s) => (!group || s.group === group) && (s.key.toLowerCase().includes(needle) || s.description.toLowerCase().includes(needle)));
   }, [query.data, q, group]);
   // Look up live data so dialogs reflect the newest version after a save.
   const editingSetting = query.data?.find((s) => s.key === editing);
@@ -49,7 +51,7 @@ export function SettingsTable() {
       ),
       sortValue: (s) => s.key,
     },
-    { key: "value", header: "Current value", cell: (s) => <span className="font-semibold tabular-nums">{s.value}</span> },
+    { key: "value", header: "Current value", cell: (s) => (s.value === "" ? <span className="font-semibold text-amber-700">Not set</span> : <span className="font-semibold tabular-nums">{s.value}</span>) },
     { key: "unit", header: "Unit", cell: (s) => s.unit },
     { key: "who", header: "Who may change", cell: (s) => s.whoMayChange, hideable: true },
     { key: "changed", header: "Last changed", cell: (s) => (<div className="text-sm"><p>{s.lastChangedBy}</p><p className="text-caption">{formatDateTime(s.lastChangedAt)}</p></div>), hideable: true },
@@ -86,6 +88,8 @@ export function SettingsTable() {
         rowActions={(s) =>
           s.group === "fixed" ? (
             <span className="text-caption">Needs a release</span>
+          ) : s.key.startsWith("AFFILIATE_") && !canAffiliate ? (
+            <span className="text-caption">Super Admin only</span>
           ) : (
             <div className="flex justify-end gap-1.5">
               <Button size="sm" variant="ghost" onClick={() => setHistory(s.key)} aria-label={`Restore a version of ${s.key}`}>

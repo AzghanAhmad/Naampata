@@ -40,6 +40,8 @@ export interface User {
   countryChangeAvailableAt?: ISODate | null;
   /** End date of a restriction or suspension, where it has one (AL 5.1 transitions). */
   restrictionEndsAt?: ISODate | null;
+  /** S3: who applied the restriction or suspension. */
+  decidedBy?: "AUTO" | "PERSON";
 }
 
 export function roleOf(user: Pick<User, "listingId">): AccountRole {

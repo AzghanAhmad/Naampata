@@ -31,7 +31,7 @@ export const POPULAR_CATEGORIES = [
 
 /** Rotating banner on the landing page. */
 export const HERO_SLIDES = [
-  { title: "List your business, free", text: "Reach people searching nearby. Set up your profile in a few minutes.", cta: "List your business", href: "/business", icon: Store, tone: "from-navy-900 to-navy-700" },
+  { title: "List My Business, free", text: "Reach people searching nearby. Set up your profile in a few minutes.", cta: "List My Business", href: "/business", icon: Store, tone: "from-navy-900 to-navy-700" },
   { title: "Need something done?", text: "Post a request and matching businesses will come to you.", cta: "Post a request", href: "/account/requests/new", icon: ClipboardList, tone: "from-brand-600 to-brand-500" },
   { title: "Find trusted pros nearby", text: "Compare reviews, check hours and contact them directly.", cta: "Start searching", href: "/search", icon: MapPin, tone: "from-navy-800 to-navy-600" },
   { title: "Offers, events and auctions", text: "See what local businesses are running this week.", cta: "How it works", href: "/how-it-works", icon: Megaphone, tone: "from-navy-900 to-brand-600" },

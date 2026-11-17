@@ -8,6 +8,7 @@ import { userService } from "@/services/user.service";
 import { useAuthStore } from "@/stores/auth.store";
 import { authErrorText } from "@/features/auth/errors";
 import { AL_TEXT } from "@/constants/auth";
+import { DecidedByLine } from "@/features/legal/decided-by-line";
 import type { NotificationCategory } from "@/types/user";
 
 /**
@@ -73,6 +74,7 @@ export default function NotificationsPage() {
             <li key={n.id} className="px-5 py-3">
               <p className={n.read ? "text-sm" : "text-sm font-medium"}>{n.title}</p>
               <p className="text-caption">{n.body}{n.category === null ? " (can't be turned off)" : ""}</p>
+              <DecidedByLine decidedBy={n.decidedBy} />
             </li>
           ))}
           {!recent.isLoading && !recent.data?.length && <li className="px-5 py-4 text-caption">No messages yet.</li>}

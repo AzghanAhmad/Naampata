@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Bookmark, Briefcase, ClipboardList, History, Star, Heart, LayoutGrid, MessageSquare, Settings, Shield, User } from "lucide-react";
+import { Bell, Bookmark, Briefcase, ClipboardList, Gift, History, Star, Heart, LayoutGrid, MessageSquare, Settings, Shield, User } from "lucide-react";
 import { SideNav, type SideNavSection } from "@/components/layout/side-nav";
 import { useAuthStore } from "@/stores/auth.store";
 
@@ -25,6 +25,7 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
         { href: "/account/notifications", label: "Notifications", icon: <Bell className="h-4 w-4" /> },
         { href: "/account/history", label: "History", icon: <History className="h-4 w-4" /> },
         { href: "/account/settings", label: "Settings", icon: <Settings className="h-4 w-4" /> },
+        { href: "/account/affiliate", label: "Earn with NAAMPATA", icon: <Gift className="h-4 w-4" /> },
       ],
     },
     {
@@ -32,7 +33,7 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
       items: [
         role === "BUSINESS_OWNER"
           ? { href: "/account/business", label: "Business dashboard", icon: <Briefcase className="h-4 w-4" /> }
-          : { href: "/account/business/new", label: "List your business", icon: <Briefcase className="h-4 w-4" /> },
+          : { href: "/account/business/new", label: "List My Business", icon: <Briefcase className="h-4 w-4" /> },
       ],
     },
   ];

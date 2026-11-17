@@ -83,6 +83,9 @@ const SEEDS: AlertSeed[] = [
   { type: "marketing_brake", severity: "danger", title: "Marketing email paused by spam complaints", description: "Spam reports reached MARKETING_COMPLAINT_PAUSE_PERCENT of the last 7 days' deliveries. Restarted by hand afterwards.", hours: 60, href: "/marketing", emailed: true, ackBy: "Emily Carter" },
   { type: "job_failed", severity: "warning", title: "Background job failed all retries", description: "The nightly search-counter job failed after every retry (TS 4.4).", hours: 66, href: "/analytics?section=provider-health", emailed: false, ackBy: "Sarah Johnson" },
   { type: "photo_queue_waiting", severity: "info", title: "Photo-clearing queue waiting over 15 minutes", description: "The TS 4.5.2 photo-clearing queue is behind.", hours: 70, href: "/analytics?section=provider-health", emailed: false, ackBy: "Sarah Johnson" },
+  // AF 10: the two admin messages the programme sends. Payout list goes to Super Admins, the watch-list row to Affiliate Managers.
+  { type: "affiliate_payouts_built", severity: "info", title: "Affiliate payout list built", description: "Affiliate payouts for this month are ready: 6 payouts, PKR 17,500 gross, 2 rows need review (AF 10).", hours: 5, href: "/affiliates/payouts", emailed: true, audience: "MARK_PAYOUT_PAID" },
+  { type: "affiliate_watch_row", severity: "warning", title: "Affiliate watch-list row added", description: "Affiliate y5b1c8v3pq has 11 refunded or removed referrals. Please review (AF 8.3).", hours: 8, href: "/affiliates/watch", emailed: true, audience: "VIEW_AFFILIATES" },
   // AP 4.1: the CSAM count only, never content; shown to count holders.
   { type: "csam_flag", severity: "danger", title: "New CSAM flag", description: "1 new CSAM flag. Count only; only the CSAM Reviewer can open it.", hours: 3, href: "/", emailed: true, audience: "VIEW_CSAM_COUNT" },
 ];

@@ -52,7 +52,7 @@ export default function AccountOverviewPage() {
               <p className="text-sm text-slate-300">{role === "BUSINESS_OWNER" ? "Manage your listing, items, requests and reviews." : "List it free and reach people searching nearby."}</p>
             </div>
           </div>
-          <ButtonLink href={role === "BUSINESS_OWNER" ? "/account/business" : "/account/business/new"}>{role === "BUSINESS_OWNER" ? "Open dashboard" : "List your business"}</ButtonLink>
+          <ButtonLink href={role === "BUSINESS_OWNER" ? "/account/business" : "/account/business/new"}>{role === "BUSINESS_OWNER" ? "Open dashboard" : "List My Business"}</ButtonLink>
         </div>
       </Card>
     </>

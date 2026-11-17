@@ -8,6 +8,8 @@ import { capitalTimeZones, demoUsers, following, history, mockAuthTriggers, noti
 import { mockCodes, mockSessionKey, readMockUser, writeMockUser, type CodeChallenge } from "./auth.service";
 import { AL } from "@/constants/auth";
 import type { CursorPage } from "@/types/common";
+import { SAFETY } from "@/constants/policy";
+import { useAuthStore } from "@/stores/auth.store";
 import type { DeletionStatus, HistoryEntry, HistoryFilter, NotificationCategory, NotificationPreference, Provider, Session, User } from "@/types/user";
 import type { AppNotification, MyReview, ReviewTarget, ConsumerRequest, FollowedListing, SavedEntry } from "@/types/engagement";
 
@@ -43,6 +45,8 @@ function checkPassword(reauth: Reauth) {
 }
 
 /* ------------------------------------------- service ------------------------------------------- */
+
+let mockAgreedVersion: string | null = null;
 
 export const userService = {
   /** AL 4.1: at most 5 name changes per 30 days; the name passes the text check on save (AL 8.2). */
@@ -285,6 +289,26 @@ export const userService = {
       return delay(undefined, 250);
     }
     return api.delete(`/me/reviews/${id}`);
+  },
+
+  /** AL 3.13: the account's agreement to the outside safety checks, and the current wording version. */
+  safetyAgreement(): Promise<{ agreedVersion: string | null; currentVersion: string }> {
+    if (useMocks) return delay({ agreedVersion: mockAgreedVersion, currentVersion: SAFETY.version }, 100);
+    return api.get("/me/safety-agreement");
+  },
+  /**
+   * AL 3.13.3: saved on the server first (consent record: date, time, wording version); only then is the
+   * name sent to the AI text check (AL 8.2). `nameOk: false` holds the started action (A21).
+   */
+  agreeSafety(): Promise<{ nameOk: boolean }> {
+    if (useMocks) {
+      if (typeof navigator !== "undefined" && !navigator.onLine) return fail(0, "OFFLINE", SAFETY.noConnection);
+      mockAgreedVersion = SAFETY.version;
+      const name = useAuthStore.getState().user?.displayName ?? "";
+      // Mock stand-in for the AI name check.
+      return delay({ nameOk: !/blockedname/i.test(name) }, 400);
+    }
+    return api.post("/me/safety-agreement", { version: SAFETY.version });
   },
 
   /** In-app notification list for the header bell (Rulebook 8.3). */

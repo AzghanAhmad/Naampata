@@ -84,6 +84,7 @@ export const PERMISSION_GROUPS: { id: PermissionGroupId; label: string }[] = [
   { id: "support", label: "Support" },
   { id: "people", label: "Admin people and roles" },
   { id: "insights", label: "Reports, alerts and audit" },
+  { id: "affiliates", label: "Affiliates" },
   { id: "csam", label: "CSAM" },
 ];
 

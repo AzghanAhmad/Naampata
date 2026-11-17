@@ -2,6 +2,7 @@
 
 import { useAuthStore } from "@/stores/auth.store";
 import { useLegalStore } from "@/stores/legal.store";
+import type { READ_ONLY_ALLOWED } from "@/constants/policy";
 
 /**
  * Whether the signed-in account may post content. Unverified accounts are read-only (AL 2, Rulebook
@@ -9,6 +10,21 @@ import { useLegalStore } from "@/stores/legal.store";
  * action by moderation, so the API stays the authority — this only drives the UI.
  */
 export function useCanPost() {
+  return useCanPostState();
+}
+
+/**
+ * W33 / PRD-02 5.5.5: Report, Block and Appeal stay open for any signed-in account, including after
+ * "Not now" on a legal change, and never show the blocked-tap message. Use this, not useCanPost, there.
+ */
+export function useCanAct(kind: (typeof READ_ONLY_ALLOWED)[number]) {
+  const user = useAuthStore((s) => s.user);
+  const state = useCanPostState();
+  void kind;
+  return { canAct: !!user, reason: user ? null : state.reason };
+}
+
+function useCanPostState() {
   const user = useAuthStore((s) => s.user);
   const legalReadOnly = useLegalStore((s) => s.readOnly);
   if (!user) return { canPost: false, reason: "GUEST" as const };

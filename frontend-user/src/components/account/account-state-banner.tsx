@@ -11,6 +11,7 @@ import { useAuthFlowStore } from "@/features/auth/auth-flow.store";
 import { authErrorText } from "@/features/auth/errors";
 import { AL_TEXT } from "@/constants/auth";
 import { formatDate } from "@/lib/format";
+import { DECIDED_BY_LABEL, POLICY } from "@/constants/policy";
 
 /**
  * Owner-only account state banners (AL 5.1 "Visible to: Owner"). Never a badge and never shown to
@@ -44,7 +45,9 @@ export function AccountStateBanner() {
   if (user.state === "RESTRICTED" || user.state === "SUSPENDED") {
     // TODO(spec): AL 5.1 makes this state visible to the owner but gives no banner wording; the
     // moderation notice itself comes from Rulebook 3 / 10.4.
-    const ends = user.restrictionEndsAt ? ` until ${formatDate(user.restrictionEndsAt)}` : "";
+    // L12: the duration is no longer printed in the legal pages, so the notice shows it (RESTRICTION_DAYS / SUSPENSION_DAYS).
+    const days = user.state === "RESTRICTED" ? POLICY.RESTRICTION_DAYS : POLICY.SUSPENSION_DAYS;
+    const ends = user.restrictionEndsAt ? ` until ${formatDate(user.restrictionEndsAt)}` : ` for ${days} days`;
     return (
       <Bar tone="danger" icon={<ShieldAlert className="h-4 w-4" aria-hidden />}>
         <span>
@@ -52,6 +55,7 @@ export function AccountStateBanner() {
           <Link href="/account/history" className="font-medium underline">
             See History
           </Link>
+          {user.decidedBy && <span className="ml-2 opacity-80">· {DECIDED_BY_LABEL[user.decidedBy]}</span>}
         </span>
       </Bar>
     );

@@ -6,10 +6,10 @@ export default function CreditsPage() {
   return (
     <StaticPage title="Credits">
       <h2>Place data</h2>
-      {/* GeoNames is CC BY 4.0 and requires this credit line (TS 5.2). */}
+      {/* CC BY 4.0 needs name, source link, licence link and a changed-data note (R24, PRD-02 2.2.1). */}
       <p>
-        Countries, regions, cities and areas are based on data from{" "}
-        <a href="https://www.geonames.org/" target="_blank" rel="nofollow noopener noreferrer" className="font-medium text-brand-600 hover:underline">GeoNames</a>, licensed under CC BY 4.0.
+        Place data: contains information from <a href="https://www.geonames.org/" target="_blank" rel="nofollow noopener noreferrer" className="font-medium text-brand-600 hover:underline">GeoNames (geonames.org)</a>, licensed under{" "}
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="nofollow noopener noreferrer" className="font-medium text-brand-600 hover:underline">CC BY 4.0 (creativecommons.org/licenses/by/4.0)</a>. NAAMPATA has filtered and reorganised the data.
       </p>
       <h2>Maps</h2>
       <p>Land, water and country boundaries from Natural Earth (public domain). Maps by Google.</p>

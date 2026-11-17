@@ -15,7 +15,7 @@ import { formatDate } from "@/lib/format";
 import { hasPassword, type Provider, type User } from "@/types/user";
 
 /**
- * AL 4.5 / Rulebook 11.8.4: "Export my data" sits directly beside "Delete account".
+ * AL 4.5 / Rulebook 11.8.4: "Download my data" sits directly beside "Delete account".
  * Export: one per 7 days; the link arrives by email and opens a signed-in page (Rulebook 11.8.2, 11.8.5).
  * Delete: follows Deletion Logic and Rulebook 11.2 — the account is hidden and signed out at once, with
  * a 30-day recovery window that only a fresh sign-in can use (AL 3.11).
@@ -49,7 +49,7 @@ export function DataCard({ user }: { user: User }) {
       <div className="grid gap-px overflow-hidden rounded-b-2xl bg-line sm:grid-cols-2">
         <div className="flex flex-col gap-3 bg-surface p-5">
           <div>
-            <p className="text-sm font-medium">Export my data</p>
+            <p className="text-sm font-medium">Download my data</p>
             <p className="text-caption">
               Everything on your account, including your History. We email a link; it opens a signed-in page. One export every {AL.DATA_EXPORT_COOLDOWN_DAYS} days.
             </p>
@@ -58,7 +58,7 @@ export function DataCard({ user }: { user: User }) {
           {cooldownUntil && <Notice tone="info">You can request another export on {formatDate(cooldownUntil)}.</Notice>}
           {exportData.isError && !cooldownUntil && <Notice tone="danger">{authErrorText(exportData.error)}</Notice>}
           <Button variant="outline" className="mt-auto w-fit" onClick={() => exportData.mutate()} loading={exportData.isPending}>
-            <Download className="h-4 w-4" aria-hidden /> Export my data
+            <Download className="h-4 w-4" aria-hidden /> Download my data
           </Button>
         </div>
         <div className="flex flex-col gap-3 bg-surface p-5">

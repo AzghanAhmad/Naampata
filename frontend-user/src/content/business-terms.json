@@ -1,1230 +1,508 @@
 [
  {
-  "type": "heading",
-  "text": "naampata Legal",
-  "level": 1
+  "type": "p",
+  "text": "__NAAMPATA__"
  },
  {
   "type": "p",
-  "text": "NAAMPATA (SMC-PRIVATE) LIMITED"
+  "text": "__Business Terms of Service__"
  },
  {
   "type": "p",
-  "text": "Corporate ID: 0330350 | NTN: I739330 | PSEB: Z-25-19606/26"
+  "text": "Legal page 3 of 7"
  },
  {
   "type": "p",
-  "text": "Office No. 4, Taj Market, Neewan Bazaar, Ghakhar, Wazirabad, Gujranwala, Punjab, Pakistan"
+  "text": "Published at naampata.com/business-terms · Mobile app · Web app · Website"
  },
  {
   "type": "p",
-  "text": "⟦legal@naampata.com⟧(mailto:legal@naampata.com) | ⟦support@naampata.com⟧(mailto:support@naampata.com) | +92 321 111 6966"
+  "text": "© NAAMPATA — All Rights Reserved"
  },
  {
   "type": "p",
-  "text": "Business Terms of Service"
+  "text": "These are the extra rules for listing a business on NAAMPATA. By listing a business, or by managing a listing, you agree to them. The Terms of Service at naampata.com/terms also apply to you; where the two differ for a business, these Business Terms decide."
  },
  {
   "type": "p",
-  "text": "Document 3 of 9 · NAAMPATA (SMC-PRIVATE) LIMITED · Business Owners"
+  "text": "__Who \"we\" and \"you\" mean__"
  },
  {
   "type": "p",
-  "text": "Effective: June 2026 · ⟦www.naampata.com/legal⟧(http://www.naampata.com/legal)"
- },
- {
-  "type": "p",
-  "text": "__Legal Suite Reference — Document 3 of 9: __Business Terms of Service. Audience: All Business Owners and Business Account Holders. This document forms part of the NAAMPATA Legal Suite (9 documents). All documents are published at ⟦www.naampata.com/legal⟧(http://www.naampata.com/legal) and are incorporated into one integrated legal framework. Governs business account registration, listing management, platform features, analytics, prohibited categories, enforcement, and closure. Supplements Document 2 (Terms of Service — Users), which applies to Business Owners in their individual capacity."
- },
- {
-  "type": "p",
-  "text": "These Business Terms of Service (\"Business Terms\") govern the registration, management, and operation of Business accounts and listings on the NAAMPATA Platform. They apply to all Business Owners in ADDITION to the Terms of Service — Users (Document 2). By creating or managing any Business listing, you accept both documents and the complete NAAMPATA Legal Suite. All defined terms have the meanings given in Document 2."
- },
- {
-  "type": "p",
-  "text": "__NOTICE: __AUTHORITY TO BIND: By creating a Business account, you warrant, represent, and covenant that you have full legal authority to bind the entity you represent to the complete NAAMPATA Legal Suite. Personal liability attaches immediately and fully if this warranty is false or becomes false."
+  "text": "\"We\" means NAAMPATA (SMC-PRIVATE) LIMITED. \"NAAMPATA\" means our app, web app and website at naampata.com. \"You\" means the account holder who lists or manages a business. \"A business\" means an account that has listed a business. A business also includes one person who offers their own work or skills. \"Your content\" means anything you post: your listing, its photos and words, your replies, Offers, Events, Auctions, Business Opportunities, Requests and chat messages."
  },
  {
   "type": "heading",
-  "text": "1. Business Account Registration",
-  "level": 1
- },
- {
-  "type": "heading",
-  "text": "1.1 Mandatory Dual Verification",
-  "level": 2
- },
- {
-  "type": "p",
-  "text": "Business accounts require BOTH successful email OTP verification AND successful SMS OTP verification before the account is activated and any listing is created. Both verifications are mandatory — neither may be waived. No exceptions under any circumstances. The email OTP is sent to the registered email address. The SMS OTP is sent to the registered and validated mobile phone number."
- },
- {
-  "type": "heading",
-  "text": "1.2 Account Structure & Architecture",
-  "level": 2
- },
- {
-  "type": "p",
-  "text": "Rule"
- },
- {
-  "type": "p",
-  "text": "Detail & Explanation"
- },
- {
-  "type": "p",
-  "text": "Unified Account Model"
- },
- {
-  "type": "p",
-  "text": "NAAMPATA uses a single unified account model. One personal account per individual. A business listing is an optional entity attached to that personal account. One user may own multiple business listings."
- },
- {
-  "type": "p",
-  "text": "One Listing Per Entity Per Location"
- },
- {
-  "type": "p",
-  "text": "One active Business listing is permitted per legal entity per distinct physical trading location. Each separate branch or trading location must be registered as an independent listing with its own subscription, billing cycle, and add-ons."
- },
- {
-  "type": "p",
-  "text": "Non-Transferable Accounts"
- },
- {
-  "type": "p",
-  "text": "Business accounts and individual listings are non-transferable. Changes of business ownership require the new owner to register a new account independently. NAAMPATA does not transfer, migrate, or reassign accounts between owners."
- },
- {
-  "type": "p",
-  "text": "Previous Owner Liability"
- },
- {
-  "type": "p",
-  "text": "The previous owner remains fully responsible for all activity, obligations, and liabilities on the account until the account is properly closed and all subscriptions are cancelled."
- },
- {
-  "type": "p",
-  "text": "Multiple Listings"
- },
- {
-  "type": "p",
-  "text": "One user may own and manage multiple Business listings. Each listing is an independent entity with its own subscription plan, billing cycle, add-ons, and analytics. Managing one listing has no effect on the others."
- },
- {
-  "type": "p",
-  "text": "Simultaneous Consumer & Business Use"
- },
- {
-  "type": "p",
-  "text": "A Business Owner may deactivate their listing at any time and continue using the Platform as a consumer. They may re-activate or create a new listing at any time."
- },
- {
-  "type": "p",
-  "text": "Affiliate Code at Signup Only"
- },
- {
-  "type": "p",
-  "text": "An Affiliate referral code may be entered exclusively during initial Business signup. Referral codes cannot be added, modified, or retroactively applied to any existing account under any circumstances."
- },
- {
-  "type": "heading",
-  "text": "1.3 Data Accuracy & Ongoing Update Obligation",
-  "level": 2
- },
- {
-  "type": "p",
-  "text": "All Business registration and listing data must be accurate, complete, and kept current at all times. You must update your listing within 5 business days of any material change to any of the following: (i) business address or operating location; (ii) primary category or subcategories; (iii) goods or services offered; (iv) operating hours; (v) contact details; (vi) ownership structure or legal status; (vii) applicable licences, certifications, or professional credentials. NAAMPATA is not responsible for any consequences — to you or to any third party — arising from inaccurate, outdated, or incomplete listing information."
- },
- {
-  "type": "heading",
-  "text": "2. Business Listing Standards",
-  "level": 1
- },
- {
-  "type": "p",
-  "text": "__NOTICE: __Zero tolerance for false, misleading, deceptive, or inaccurate Business information. You are personally and legally responsible for the accuracy and lawfulness of all listing information at all times. NAAMPATA does not independently verify, audit, validate, endorse, certify, or warrant any Business information. Users should independently verify Business credentials before engaging any Business."
- },
- {
-  "type": "heading",
-  "text": "2.1 Mandatory Accuracy Requirements",
-  "level": 2
- },
- {
-  "type": "list",
-  "ordered": false,
-  "items": [
-   "All listed goods and services must be genuinely offered at the listed location and currently available to consumers.",
-   "All photographs must depict actual premises, actual staff, actual products, or actual services. Stock images are prohibited as primary listing images. AI-generated images must not be presented or described as genuine photographs of the business.",
-   "Business descriptions must be factual, non-misleading, and updated promptly on any material change. Maximum 2,000 characters. Minimum 20 characters.",
-   "Offers, deals, and events must be current, accurately priced, genuinely available for the stated duration, and comply with all applicable consumer protection law.",
-   "Operating hours must accurately reflect actual trading hours. Manual \"Temporarily Closed\" override with expected reopen date is available.",
-   "All contact details must be accurate, current, actively monitored, and responded to within a reasonable period.",
-   "Responses to Broadcast Inquiries must represent genuine, current availability to fulfil the specific service or job requested."
-  ]
- },
- {
-  "type": "heading",
-  "text": "2.2 Prohibited Listing Content",
-  "level": 2
- },
- {
-  "type": "list",
-  "ordered": false,
-  "items": [
-   "False claims, unverified certifications, fabricated awards, misleading credentials, or unsubstantiated comparative superiority claims.",
-   "Keyword stuffing, category misrepresentation, or any attempt to artificially manipulate search rankings or discovery.",
-   "AI-generated or stock photographs presented or implied as genuine, authentic Business imagery.",
-   "Incentivised review solicitation in any form — absolute zero tolerance with no exceptions whatsoever.",
-   "Collection, storage, or misuse of User personal data outside NAAMPATA-approved in-Platform channels.",
-   "Impersonation of any other Business, person, or entity; creation of duplicate or mirror listings.",
-   "Advertising or promoting goods or services in a category prohibited under Section 3 below."
-  ]
- },
- {
-  "type": "heading",
-  "text": "3. Prohibited Business Categories — Absolute",
-  "level": 1
- },
- {
-  "type": "p",
-  "text": "__NOTICE: __Absolute prohibition. Listing in any prohibited category or offering any prohibited service through the Platform is grounds for IMMEDIATE PERMANENT TERMINATION without notice, without refund, and without appeal. NAAMPATA's determination of whether a Business falls within a prohibited category is made at its SOLE AND ABSOLUTE DISCRETION and is FINAL."
- },
- {
-  "type": "p",
-  "text": "Prohibited Category"
- },
- {
-  "type": "p",
-  "text": "Legal & Ethical Basis"
- },
- {
-  "type": "p",
-  "text": "Alcohol, narcotics, controlled substances, intoxicants, and related paraphernalia"
- },
- {
-  "type": "p",
-  "text": "Islamic ethical principles; Pakistan Prohibition (Enforcement of Hadd) Order 1979; Control of Narcotic Substances Act 1997 (CNSA 1997)"
- },
- {
-  "type": "p",
-  "text": "Gambling, betting, lottery, Ponzi schemes, pyramid schemes, and speculative or fraudulent financial schemes"
- },
- {
-  "type": "p",
-  "text": "Islamic ethical principles; Pakistan Gambling Ordinance 1961; PECA 2016; Competition Act 2010"
- },
- {
-  "type": "p",
-  "text": "Adult entertainment, pornography, escort services, and sexual services of any nature"
- },
- {
-  "type": "p",
-  "text": "Islamic ethical principles; Pakistan Penal Code; Prevention of Electronic Crimes Act 2016"
- },
- {
-  "type": "p",
-  "text": "Riba-based (interest-based) financial products, conventional insurance (excluding Takaful)"
- },
- {
-  "type": "p",
-  "text": "Islamic ethical principles; applicable Pakistani financial regulation"
- },
- {
-  "type": "p",
-  "text": "Counterfeit goods, IP-infringing products, grey-market goods, pirated software, and pirated content"
- },
- {
-  "type": "p",
-  "text": "Trade Marks Ordinance 2001; Copyright Ordinance 1962; Consumer Rights Act 2020"
- },
- {
-  "type": "p",
-  "text": "Unlicensed firearms, weapons, explosives, ammunition, and dual-use military or surveillance equipment"
- },
- {
-  "type": "p",
-  "text": "Arms Act 1878; Explosives Act 1884; applicable Pakistani law"
- },
- {
-  "type": "p",
-  "text": "Tobacco products, cigarettes, vaping products, e-cigarettes, shisha, and all related accessories"
- },
- {
-  "type": "p",
-  "text": "Prohibition of Smoking and Protection of Non-Smokers Health Ordinance 2002"
- },
- {
-  "type": "p",
-  "text": "Human trafficking, bonded labour, forced labour, organ trafficking, and any form of human exploitation"
- },
- {
-  "type": "p",
-  "text": "Prevention of Trafficking in Persons Act 2018; Pakistan Penal Code; PECA 2016"
- },
- {
-  "type": "p",
-  "text": "Any unlicensed regulated business (including unlicensed medical, dental, legal, financial advisory, and educational institutions)"
- },
- {
-  "type": "p",
-  "text": "Applicable professional licensing and regulatory law in the relevant jurisdiction"
- },
- {
-  "type": "p",
-  "text": "Any business NAAMPATA determines at its sole and absolute discretion to be harmful, unethical, contrary to public order, or contrary to Islamic ethical principles"
- },
- {
-  "type": "p",
-  "text": "NAAMPATA sole discretion; applicable Pakistani law and public policy"
- },
- {
-  "type": "heading",
-  "text": "4. Location Data — Business Listings",
-  "level": 1
- },
- {
-  "type": "p",
-  "text": "During Business registration (Step 8 of the Business Listing Wizard), we request \"When In Use\" location permission solely to assist with accurate map pin placement for the listing. Manual pin placement is always available as an equivalent alternative — no GPS permission is required to complete registration. Once placed: (i) your GPS coordinates (latitude and longitude) are stored permanently to power proximity search, distance filtering, and map display features; (ii) we do not re-geocode your location unless you actively update your address; (iii) the coordinates are used to display your map pin to all Platform visitors, including unauthenticated guests. You consent to this permanent storage and public display of your business coordinates as a condition of listing on the Platform. See Privacy Policy (Document 1), Section 5 for complete location data processing details."
- },
- {
-  "type": "heading",
-  "text": "5. Platform Features by Plan",
-  "level": 1
- },
- {
-  "type": "p",
-  "text": "Feature"
- },
- {
-  "type": "p",
-  "text": "Free Plan"
- },
- {
-  "type": "p",
-  "text": "Paid Plan"
- },
- {
-  "type": "p",
-  "text": "Monthly fee"
- },
- {
-  "type": "p",
-  "text": "PKR 0 — permanently free"
- },
- {
-  "type": "p",
-  "text": "Admin-configured per region. Current pricing: ⟦www.naampata.com/pricing⟧(http://www.naampata.com/pricing)"
- },
- {
-  "type": "p",
-  "text": "Primary category"
- },
- {
-  "type": "p",
-  "text": "1 primary category"
- },
- {
-  "type": "p",
-  "text": "Subcategories"
- },
- {
-  "type": "p",
-  "text": "None available"
- },
- {
-  "type": "p",
-  "text": "Up to 3 subcategories (4 total including primary)"
- },
- {
-  "type": "p",
-  "text": "Gallery images"
- },
- {
-  "type": "p",
-  "text": "Maximum 3 images"
- },
- {
-  "type": "p",
-  "text": "Unlimited images + album creation with ordering control"
- },
- {
-  "type": "p",
-  "text": "Album creation"
- },
- {
-  "type": "p",
-  "text": "Not available"
- },
- {
-  "type": "p",
-  "text": "Available — group images into named albums with ordering"
- },
- {
-  "type": "p",
-  "text": "Click-to-Call / Click-to-SMS"
- },
- {
-  "type": "p",
-  "text": "Not available"
- },
- {
-  "type": "p",
-  "text": "Available (Paid Plan only)"
- },
- {
-  "type": "p",
-  "text": "Click-to-WhatsApp"
- },
- {
-  "type": "p",
-  "text": "Not available"
- },
- {
-  "type": "p",
-  "text": "Available (Paid Plan only; Meta's additional terms apply)"
- },
- {
-  "type": "p",
-  "text": "Broadcast Inquiry visibility"
- },
- {
-  "type": "p",
-  "text": "Summary view only — full details and response locked with upgrade prompt"
- },
- {
-  "type": "p",
-  "text": "Full details displayed + direct response capability enabled"
- },
- {
-  "type": "p",
-  "text": "Outbound Broadcasts per day"
- },
- {
-  "type": "p",
-  "text": "Up to 3 per day"
- },
- {
-  "type": "p",
-  "text": "Up to 10 per day"
- },
- {
-  "type": "p",
-  "text": "In-app chat"
- },
- {
-  "type": "p",
-  "text": "Not available"
- },
- {
-  "type": "p",
-  "text": "Available (via Firebase Realtime Database / Firestore)"
- },
- {
-  "type": "p",
-  "text": "Search keywords"
- },
- {
-  "type": "p",
-  "text": "Visible in dashboard; locked; data saved to backend immediately"
- },
- {
-  "type": "p",
-  "text": "Up to 5 keywords active and publicly indexed after moderation approval"
- },
- {
-  "type": "p",
-  "text": "Social media links"
- },
- {
-  "type": "p",
-  "text": "Visible in dashboard; locked; data saved to backend"
- },
- {
-  "type": "p",
-  "text": "Fully displayed on public listing profile"
- },
- {
-  "type": "p",
-  "text": "Named phone numbers"
- },
- {
-  "type": "p",
-  "text": "Not available"
- },
- {
-  "type": "p",
-  "text": "Up to 5 named numbers (each with a custom label)"
- },
- {
-  "type": "p",
-  "text": "FAQs on profile"
- },
- {
-  "type": "p",
-  "text": "Visible in dashboard; locked; data saved to backend"
- },
- {
-  "type": "p",
-  "text": "Up to 10 FAQ pairs displayed on public profile"
- },
- {
-  "type": "p",
-  "text": "Reply to reviews"
- },
- {
-  "type": "p",
-  "text": "Not available"
- },
- {
-  "type": "p",
-  "text": "One response per review — Paid Plan Business Owner only"
- },
- {
-  "type": "p",
-  "text": "Franchise & Business Opportunities section"
- },
- {
-  "type": "p",
-  "text": "Data saved to backend; NOT displayed publicly until upgrade"
- },
- {
-  "type": "p",
-  "text": "Displayed and indexed for franchise discovery; franchise filter included in main search"
- },
- {
-  "type": "p",
-  "text": "Offers Add-On"
- },
- {
-  "type": "p",
-  "text": "Not available"
- },
- {
-  "type": "p",
-  "text": "Available with separate Add-On purchase at applicable price"
- },
- {
-  "type": "p",
-  "text": "Events Add-On"
- },
- {
-  "type": "p",
-  "text": "Not available"
- },
- {
-  "type": "p",
-  "text": "Available with separate Add-On purchase at applicable price"
- },
- {
-  "type": "p",
-  "text": "Basic analytics dashboard"
- },
- {
-  "type": "p",
-  "text": "Not available"
- },
- {
-  "type": "p",
-  "text": "Available — summary-level insights only (see Section 6)"
- },
- {
-  "type": "p",
-  "text": "Customer Notes"
- },
- {
-  "type": "p",
-  "text": "Not available"
- },
- {
-  "type": "p",
-  "text": "Private notes per user interaction; visible to Business Owner and NAAMPATA admin staff only"
- },
- {
-  "type": "p",
-  "text": "__NOTE: __LOCKED FEATURES POLICY: Locked features (visible in the business dashboard but not yet active) are ALWAYS visible to Business Owners in their management dashboard — they are NEVER hidden. Data entered in any locked field is saved to the backend IMMEDIATELY and is NEVER discarded. Locked content is NOT displayed on the public listing profile until the Business Owner upgrades to Paid Plan. Upgrade prompts must never block access to or obscure any currently active Free Plan features."
- },
- {
-  "type": "heading",
-  "text": "6. Business Analytics — Summary Level Only",
-  "level": 1
- },
- {
-  "type": "p",
-  "text": "__NOTICE: __IMPORTANT: Business Owners have access to BASIC SUMMARY-LEVEL INSIGHTS ONLY for their own listing. Deep analytics, search intelligence, keyword performance metrics, ranking signals, click-through rates, click-path data, competitor benchmarking, search heatmaps, conversion funnels, and all platform-wide intelligence are EXCLUSIVELY accessible to authorised NAAMPATA admin roles. No subscription tier provides Business Owners with access to deep analytics."
- },
- {
-  "type": "p",
-  "text": "Paid Plan basic insights dashboard includes: (i) approximate total profile view count — total only, not segmented by source or time period; (ii) total Broadcast Inquiries received in the current period; (iii) total reviews received and current average star rating; (iv) Profile Completeness Score with specific improvement prompts; and (v) current subscription plan status and next renewal date."
- },
- {
-  "type": "p",
-  "text": "All dashboard metrics are approximate figures subject to data sampling. They must not be relied upon for commercial decision-making without independent verification. NAAMPATA may add, modify, or remove dashboard metrics at any time without notice or obligation."
- },
- {
-  "type": "heading",
-  "text": "7. Reviews — Receiving, Responding & Zero Tolerance Rules",
-  "level": 1
- },
- {
-  "type": "p",
-  "text": "__NOTICE: __ZERO TOLERANCE (No Exceptions): (1) Soliciting, requesting, incentivising, or arranging for reviews in any form whatsoever. (2) Creating, commissioning, or purchasing fake reviews. (3) Arranging review exchanges, reciprocal review agreements, or coordinated review campaigns. (4) Using in-Platform channels or any other channel to pressure, encourage, or reward review modification or removal. All of the above constitute fraud. Grounds for IMMEDIATE PERMANENT TERMINATION without notice and without refund."
- },
- {
-  "type": "p",
-  "text": "All Businesses may receive reviews from verified Registered Users. You cannot opt out of the review system. Paid Plan Businesses may post one professional response per review. Review responses:"
- },
- {
-  "type": "list",
-  "ordered": false,
-  "items": [
-   "Must be factual, professional, measured, and courteous at all times.",
-   "Must NOT threaten, imply, or initiate legal action against the reviewer for a good-faith review.",
-   "Must NOT pressure, suggest, or incentivise the reviewer to modify, edit, or remove their review.",
-   "Must NOT disclose, reveal, or reference the reviewer's personal data in any form.",
-   "Must NOT be retaliatory, abusive, defamatory, misleading, or otherwise in breach of the Legal Suite."
+  "level": 2,
+  "text": "1. Who we are"
+ },
+ {
+  "type": "table",
+  "rows": [
+   [
+    "__Item__",
+    "__Detail__"
+   ],
+   [
+    "Company",
+    "NAAMPATA (SMC-PRIVATE) LIMITED, registered in Pakistan. SECP number 0330350. NTN I739330."
+   ],
+   [
+    "Address",
+    "Office Number 4, Taj Market, Neewan Bazaar, Ghakhar, Wazirabad, District Gujranwala, Punjab 52200, Pakistan"
+   ],
+   [
+    "Help and questions",
+    "support@naampata.com, or naampata.com/contact"
+   ],
+   [
+    "Privacy questions",
+    "privacy@naampata.com"
+   ]
   ]
  },
  {
   "type": "p",
-  "text": "Non-compliant responses are removed without notice. Repeated violations may result in permanent loss of review response privileges, and, where serious, account-level enforcement."
+  "text": "NAAMPATA helps people find local businesses and helps businesses be found. We are a directory. We are not a party to anything you sell, buy or agree with a customer you meet here."
  },
  {
   "type": "heading",
-  "text": "8. Broadcast Inquiries — Business Side",
-  "level": 1
+  "level": 2,
+  "text": "2. Listing your business"
  },
  {
   "type": "p",
-  "text": "All Businesses — regardless of plan — receive Broadcast Inquiry notifications matched to their primary business category within the admin-configured radius (default approximately 16 km / 10 miles). Free Plan Businesses receive summary view only. Paid Plan Businesses receive full inquiry details and may respond directly; maximum 10 outbound Broadcast Inquiries per day."
+  "text": "__1. __You must be 18 or older, with an account whose email address is confirmed."
  },
  {
   "type": "p",
-  "text": "__NOTICE: __EMERGENCY SERVICES DISCLAIMER: Do not market your Business as an emergency responder or emergency service unless you are a licensed emergency service provider regulated by applicable Pakistani law. The Broadcast Inquiry system is a commercial lead-generation tool, not an emergency response system. NAAMPATA accepts no liability for failure to connect any person with emergency assistance."
- },
- {
-  "type": "heading",
-  "text": "9. In-App Chat — Business Side",
-  "level": 1
+  "text": "__2. __You confirm that you are allowed to list this business and to speak for it."
  },
  {
   "type": "p",
-  "text": "Available exclusively to Businesses with an active Paid Plan subscription. Chat operates via Firebase Realtime Database / Firestore. Messages are NOT end-to-end encrypted and are accessible to NAAMPATA admin staff for moderation, compliance, fraud prevention, and dispute resolution. Business Owners must NOT use in-app chat to:"
- },
- {
-  "type": "list",
-  "ordered": false,
-  "items": [
-   "Share prohibited content or material in breach of the Content & Moderation Policy (Document 5);",
-   "Harass, threaten, abuse, or intimidate any User;",
-   "Solicit, suggest, incentivise, or request reviews;",
-   "Share external payment links designed to circumvent NAAMPATA's billing infrastructure;",
-   "Collect User personal data in breach of applicable data protection law; or",
-   "Conduct any activity that violates any provision of the Legal Suite."
-  ]
+  "text": "__3. One account holds one listing.__ A listing is one business, at one address, serving one area. A second branch, or a second city, needs its own account with its own email address."
  },
  {
   "type": "p",
-  "text": "Customer Notes (Paid Plan): private notes on user interactions, stored securely and visible only to the Business Owner and NAAMPATA admin staff — never visible to consumers or other Users. Do not use Customer Notes to record unlawful personal data or information that violates applicable data protection law."
- },
- {
-  "type": "heading",
-  "text": "10. Franchise & Business Opportunities",
-  "level": 1
+  "text": "__4. __Today, a listing is free to create and the Free plan costs nothing."
  },
  {
   "type": "p",
-  "text": "The Franchise & Business Opportunities section is available exclusively to Paid Plan Businesses. Data entered is saved immediately to the backend regardless of plan, but is not displayed publicly or indexed for franchise discovery until the Business upgrades to Paid Plan."
+  "text": "__5. __A listing can never move to another account — not by sale, gift or request to us. If the business changes hands, the new owner creates a new listing, which starts with no reviews, no rating and no history. Until you delete your account, you remain responsible for it and for its listing."
  },
  {
   "type": "p",
-  "text": "You are solely and exclusively responsible — with no contribution from NAAMPATA — for compliance with all applicable franchise disclosure laws, securities regulations, anti-fraud regulations, and consumer protection obligations in every jurisdiction in which the opportunity is offered or promoted, including without limitation: the US Federal Trade Commission Franchise Rule (16 CFR Part 436); UK franchise disclosure obligations; EU Directive 2005/29/EC; applicable national franchise laws; and applicable investment and securities regulations. NAAMPATA does not verify, validate, certify, or endorse any franchise, dealership, or investment information and accepts absolutely no liability for any investment, commitment, or loss made in reliance on such information."
+  "text": "__6. __A listing needs at least one confirmed phone number or email address to go live. A confirmed phone number or email address means only that a code was entered. It does not mean we checked your business, and you may not describe it as our check or approval."
+ },
+ {
+  "type": "p",
+  "text": "__7. __When you tick the acceptance boxes, you accept these Business Terms, the Privacy Policy and the Content Moderation Policy. We keep a record of the date, the time and the version you accepted. Agreeing this way is valid under Pakistan's Electronic Transactions Ordinance 2002, the law that says a tick-box counts as a signature."
+ },
+ {
+  "type": "p",
+  "text": "__8. __If you joined through an affiliate's link, the affiliate may earn a commission under our Affiliate Commission Policy."
+ },
+ {
+  "type": "p",
+  "text": "__9. __Listing on NAAMPATA does not make you our partner, agent or representative. We do not endorse or certify your business. You may not say or suggest that we do."
  },
  {
   "type": "heading",
-  "text": "11. Offers & Events Add-Ons",
-  "level": 1
+  "level": 2,
+  "text": "3. What your listing must be"
  },
  {
   "type": "p",
-  "text": "Creating and publicly displaying Offers or Events on the Platform requires both: (i) an active Paid Plan subscription on the relevant listing; AND (ii) a separately purchased and currently active Add-On product (Offers Add-On for offers/deals; Events Add-On for events). All Offer and Event content must comply with the Content & Moderation Policy (Document 5) and all applicable consumer protection and advertising law. Content is subject to moderation approval before going live."
+  "text": "__1. Real.__ A business that exists, at the address and in the place you give, offering what you say it offers."
  },
  {
   "type": "p",
-  "text": "When an Add-On lapses (due to expiry or non-renewal) or the Paid Plan is cancelled: all Add-On content is immediately hidden from public view; the content is preserved in the backend for 90 calendar days; reactivating the relevant Add-On within 90 days restores the preserved content subject to re-moderation approval; after 90 days without reactivation, the preserved content may be permanently deleted, and NAAMPATA is not liable for such deletion."
- },
- {
-  "type": "heading",
-  "text": "12. Business Listing Moderation",
-  "level": 1
+  "text": "__2. Accurate and current.__ Your name, category, contact details, hours, prices and photos must be true. Keep them up to date. A listing we find to be out of date, false or misleading may be hidden until you fix it."
  },
  {
   "type": "p",
-  "text": "Business listings go live automatically after submission — there is no manual pre-approval queue. Following go-live, the business is taken to their dashboard showing a Profile Completeness progress bar. Business Owners may edit any listing field at any time from their dashboard. A full edit history is stored and accessible to admin roles. Profile Completeness Score recalculates in real time after every save."
+  "text": "__3. Yours.__ Photos and words must be yours to use. Do not use another business's name, photos, text or details, and do not pretend to be a business you are not."
  },
  {
   "type": "p",
-  "text": "Moderation Queue"
+  "text": "__4. One listing per business.__ Do not create a second listing for the same business. We may hide duplicates."
  },
  {
   "type": "p",
-  "text": "Trigger Event"
+  "text": "__5. Honest about search.__ Do not fill fields with keywords, wrong categories or repeated words to show up in more searches. Your category must be what you actually do."
  },
  {
   "type": "p",
-  "text": "SLA Target"
+  "text": "__6. Your own claims.__ Everything you say or do on NAAMPATA — your listing, your Offers, Events, Auctions and Business Opportunities, your Requests, your replies and your chat messages — is your own statement and your own responsibility. That includes where you serve, who each post is for, and answers such as \"handmade\", \"family-run\" or \"years of experience\". We do not check any of it. Customers can report a false claim, and a false claim counts as rule breaking."
  },
  {
   "type": "p",
-  "text": "Responsible Role"
+  "text": "__7. We do not check your business.__ We do not check that a business, its licences, its goods or its prices are real. You are responsible for every word and picture on your listing, for having any licence or permission the law requires for your business, and for any tax on what you sell. You must follow every law and rule on advertising, and on what you may claim, that applies to your business, including the rules of your profession, such as for doctors, pharmacies or lawyers."
  },
  {
   "type": "p",
-  "text": "New listing submission"
- },
- {
-  "type": "p",
-  "text": "Business completes and submits the listing wizard for the first time"
- },
- {
-  "type": "p",
-  "text": "24 business hours"
- },
- {
-  "type": "p",
-  "text": "Content Moderator"
- },
- {
-  "type": "p",
-  "text": "Listing edit — core fields"
- },
- {
-  "type": "p",
-  "text": "Business updates business name, primary address, or primary category"
- },
- {
-  "type": "p",
-  "text": "24 business hours"
- },
- {
-  "type": "p",
-  "text": "Content Moderator"
- },
- {
-  "type": "p",
-  "text": "Review (flagged)"
- },
- {
-  "type": "p",
-  "text": "Automated fraud detection system flags a review for human review"
- },
- {
-  "type": "p",
-  "text": "48 business hours"
- },
- {
-  "type": "p",
-  "text": "Content Moderator"
- },
- {
-  "type": "p",
-  "text": "Offer content submission"
- },
- {
-  "type": "p",
-  "text": "Business submits new offer via active Offers Add-On"
- },
- {
-  "type": "p",
-  "text": "24 business hours"
- },
- {
-  "type": "p",
-  "text": "Content Moderator"
- },
- {
-  "type": "p",
-  "text": "Event content submission"
- },
- {
-  "type": "p",
-  "text": "Business submits new event via active Events Add-On"
- },
- {
-  "type": "p",
-  "text": "24 business hours"
- },
- {
-  "type": "p",
-  "text": "Content Moderator"
- },
- {
-  "type": "p",
-  "text": "Search keyword submission"
- },
- {
-  "type": "p",
-  "text": "Paid Plan Business submits a new keyword for approval"
- },
- {
-  "type": "p",
-  "text": "48 business hours"
- },
- {
-  "type": "p",
-  "text": "Content Moderator"
- },
- {
-  "type": "p",
-  "text": "Reported listing"
- },
- {
-  "type": "p",
-  "text": "A User or admin flags a listing as potentially inappropriate"
- },
- {
-  "type": "p",
-  "text": "48 business hours"
- },
- {
-  "type": "p",
-  "text": "Content Moderator"
- },
- {
-  "type": "p",
-  "text": "On rejection of any moderated content: the Business Owner receives email and in-app notification with a specific, human-readable reason for rejection. The Business may correct the content and resubmit. Resubmitted content re-enters the moderation queue as a new submission."
+  "text": "__8. Our right to act.__ We may refuse, hide or remove any listing or content at any time if we think it breaks these rules or puts NAAMPATA at risk. If we close your account and the law where your business is requires notice first, we give it, except where you have broken these rules repeatedly or the law lets us act at once."
  },
  {
   "type": "heading",
-  "text": "13. Data Ownership & Platform Intelligence",
-  "level": 1
+  "level": 2,
+  "text": "4. What cannot be listed"
  },
  {
   "type": "p",
-  "text": "__You retain ownership of: __original Content you create and submit to the Platform (subject to the Content Licence in Document 2, Section 8.2); underlying business information that exists independently of the Platform; and any data you export using available Platform export tools."
+  "text": "__1. __These business types are not offered as categories and may not be listed in any form: alcohol (liquor stores, bars, pubs); tobacco and vape shops; gambling, betting, casinos and lotteries; weapons and firearms dealers; cannabis and CBD; adult entertainment, escort services and nightclubs; fireworks sellers; crypto exchanges and crypto businesses."
  },
  {
   "type": "p",
-  "text": "__NAAMPATA owns exclusively: __all Platform infrastructure, software, algorithms, AI models, architecture, and technology; all aggregated, anonymised, or de-identified Platform data derived from any source; search rankings, relevance signals, Trust Scores, and all algorithmic outputs; all analytics and intelligence data beyond the basic summary dashboard (Section 6); the Platform's category taxonomy and search index; and all NAAMPATA-generated Content and metadata."
+  "text": "__2. __These services are also not allowed, because hosting them puts NAAMPATA at risk: selling fake reviews, followers or bots; piracy and illegal streaming; counterfeit goods; selling log-in details; spam marketing services; dark-web services."
  },
  {
   "type": "p",
-  "text": "__IMPORTANT: __No Analytics Portability: Search intelligence, ranking signals, click data, engagement analytics, and algorithmic outputs are NAAMPATA's proprietary data and are NOT personal data you provided. No portability obligation arises under GDPR or any other data protection law with respect to this data."
- },
- {
-  "type": "heading",
-  "text": "14. Sanctions, Legal & Regulatory Compliance",
-  "level": 1
- },
- {
-  "type": "heading",
-  "text": "Sanctions & Export Compliance",
-  "level": 2
+  "text": "__3. __Anything illegal is not allowed anywhere on NAAMPATA, including trafficking, forged documents, hacking for hire, and the sale of prescription medicines without a prescription or of controlled drugs."
  },
  {
   "type": "p",
-  "text": "You represent and warrant, on a continuing basis throughout your use of the Platform, that you are not: (i) listed on any sanctions list maintained by the United Nations Security Council, Pakistan, the United States Office of Foreign Assets Control (OFAC), the European Union, or the UK Office of Financial Sanctions Implementation (OFSI); (ii) located in, organised under the laws of, or ordinarily resident in any country or territory subject to a comprehensive trade embargo enforced by any of the foregoing authorities; or (iii) owned, controlled by, or acting on behalf of any such person or entity (\"Sanctioned Person\")."
+  "text": "__4. __Nothing listed or done on NAAMPATA may be against Islam, as we judge it. We may remove a listing or content that is, and take the steps in Section 11."
  },
  {
   "type": "p",
-  "text": "You will not use the Platform to violate any applicable sanctions, anti-money laundering (AML), counter-terrorism financing (CTF), anti-bribery, or export control laws. Breach entitles NAAMPATA to immediately terminate your account and all subscriptions without notice, refund, or liability, and to report the breach to relevant Pakistani regulatory and law enforcement authorities including FIA, SECP, and FBR."
+  "text": "__5. __No business may use a promotion on NAAMPATA to promote prescription medicines or financial products. Clinics, pharmacies, hospitals and similar businesses may list normally; free check-ups, awareness events and cosmetics are fine."
+ },
+ {
+  "type": "p",
+  "text": "__6. __A listing in an allowed category whose text mentions one of the types above may be sent back with the words to fix. An illegal business or service may be blocked at once and its account suspended at once, and a person then reviews the case (Section 11)."
  },
  {
   "type": "heading",
-  "text": "15. Enforcement Framework",
-  "level": 1
+  "level": 2,
+  "text": "5. Your location"
  },
  {
   "type": "p",
-  "text": "Level"
+  "text": "__1. __A business with a physical place customers visit must put a pin on the map. The pin, the city and the service area you choose are public: they appear on your profile, in search results and on the map, to everyone, with or without an account."
  },
  {
   "type": "p",
-  "text": "Action"
+  "text": "__2. __The pin is what customers see, so put it where your business really is."
  },
  {
   "type": "p",
-  "text": "Prior Notice Required?"
- },
- {
-  "type": "p",
-  "text": "L1 — Written Warning"
- },
- {
-  "type": "p",
-  "text": "Written warning via email and/or in-app notification. Content correction may be required and a deadline set."
- },
- {
-  "type": "p",
-  "text": "YES — except for CSAM, active illegal content, or active security threats"
- },
- {
-  "type": "p",
-  "text": "L2 — Content Removal"
- },
- {
-  "type": "p",
-  "text": "Specific Content removed or access disabled. No credit, refund, or compensation arises from content removal."
- },
- {
-  "type": "p",
-  "text": "YES — except for emergency safety removals"
- },
- {
-  "type": "p",
-  "text": "L3 — Feature Restriction"
- },
- {
-  "type": "p",
-  "text": "Access to specific features temporarily suspended (e.g. review submission; Broadcast Inquiries; in-app chat)."
- },
- {
-  "type": "p",
-  "text": "Where practicable"
- },
- {
-  "type": "p",
-  "text": "L4 — Account Suspension"
- },
- {
-  "type": "p",
-  "text": "Temporary account-wide suspension pending investigation or completion of required compliance action."
- },
- {
-  "type": "p",
-  "text": "Where practicable; NOT required for urgent or serious cases"
- },
- {
-  "type": "p",
-  "text": "L5 — Subscription Suspension"
- },
- {
-  "type": "p",
-  "text": "Paid Plan subscription suspended without refund where the subscription was used to facilitate or benefit from the violation."
- },
- {
-  "type": "p",
-  "text": "Where practicable"
- },
- {
-  "type": "p",
-  "text": "L6 — Permanent Ban"
- },
- {
-  "type": "p",
-  "text": "Permanent account termination across ALL associated identifiers: email address, phone number, device fingerprint, and IP addresses. No re-registration permitted on the Platform under any identity."
- },
- {
-  "type": "p",
-  "text": "NOT required in advance for serious, fraudulent, or criminal violations"
- },
- {
-  "type": "p",
-  "text": "L7 — Legal Referral"
- },
- {
-  "type": "p",
-  "text": "Matter formally referred to FIA Cybercrime Wing, Pakistan Police, SECP, FBR, NAB, NCMEC, or applicable international law enforcement or regulatory authorities."
- },
- {
-  "type": "p",
-  "text": "NOT required; may conflict with active law enforcement requirements"
- },
- {
-  "type": "p",
-  "text": "NAAMPATA may escalate directly to any enforcement level, including L6 Permanent Ban, without sequential progression through lower levels, based on the nature and severity of the violation. All enforcement decisions are at NAAMPATA's sole and absolute discretion. Appeals: ⟦legal@naampata.com⟧(mailto:legal@naampata.com) (Subject: \"Enforcement Appeal\") within 14 calendar days of the action."
+  "text": "__3. __Our Privacy Policy explains how a home-based business's location is shown. If you choose to hold an Event or Auction at your home address, you confirm first that the address and exact location will be public for that item."
  },
  {
   "type": "heading",
-  "text": "16. Business Closure & Change of Ownership",
-  "level": 1
+  "level": 2,
+  "text": "6. Free and Paid"
  },
  {
   "type": "p",
-  "text": "If your Business ceases trading, is dissolved, or is wound up, you must notify NAAMPATA within 14 calendar days at ⟦legal@naampata.com⟧(mailto:legal@naampata.com) (Subject: \"Business Account Closure\"). The listing will be marked \"Permanently Closed\" and removed from active search and discovery. Existing reviews are retained in anonymised form. Subscription continues to auto-renew and will be charged unless separately cancelled through the applicable platform. A business sale or change of ownership does not automatically transfer the NAAMPATA Business account — the new owner must register an independent new account."
+  "text": "__1. __There are two plans: __Free__ and __Paid__. The Plans screen shows what each plan includes and what it costs. We may change what a plan includes, or stop offering the Paid Plan or days, for future periods. A change does not take away Paid cover you have already paid for, or days you have already bought for an item."
+ },
+ {
+  "type": "p",
+  "text": "__2. __The Paid Plan covers the one listing on the account that bought it."
+ },
+ {
+  "type": "p",
+  "text": "__3. __When your Paid cover ends, your listing moves to the Free plan. Paid-only photos, products and fields may not be shown to the public while you are on the Free plan."
+ },
+ {
+  "type": "p",
+  "text": "__4. __The numbers your dashboard shows about your listing are approximate and may change. They are not a promise of any business result."
  },
  {
   "type": "heading",
-  "text": "17. Business Electronic Communications",
-  "level": 1
+  "level": 2,
+  "text": "7. Paying"
  },
  {
   "type": "p",
-  "text": "Type"
+  "text": "__1. Where you pay.__ The Paid Plan and days for Offers, Events, Auctions and Business Opportunities are bought through the App Store or Google Play. The store takes your money, issues the receipt, handles tax under its own rules and holds your payment details; we do not hold your card details. __We never ask for card details anywhere else.__ Anyone who does is not us. Pay for NAAMPATA only inside the NAAMPATA app, through the App Store or Google Play. Do not pay an affiliate, or anyone else, who offers to sell you a plan, days, a ranking, a badge or reviews. Such a payment is not a payment to us."
  },
  {
   "type": "p",
-  "text": "Channel"
+  "text": "__2. The price.__ The price the store shows you on its payment sheet is the price you pay. It may differ from a price shown on the website."
  },
  {
   "type": "p",
-  "text": "Opt-Out?"
+  "text": "__3. Renewal.__ The Paid Plan renews by itself, monthly or yearly, until you cancel. The store charges you at the start of each period at the price it shows. The store's own rules say how you are told about a price change. If the store asks you to agree to a new price and you do not, your plan ends."
  },
  {
   "type": "p",
-  "text": "Subscription billing alerts (renewal reminders, payment failure, payment receipts)"
+  "text": "__4. Cancelling.__ Cancel in the store's own subscription settings. Your cover runs to the end of the period you have already paid for, then your listing moves to Free. Deleting your listing or your account does __not__ cancel the subscription — cancel it in the store as well."
  },
  {
   "type": "p",
-  "text": "Email + Push"
+  "text": "__5. Switching monthly and yearly.__ If you switch between monthly and yearly, the store handles any unused time under its own rules. A refund or credit the store gives you for a switch does not end your cover and does not count as a refund under 7.7."
  },
  {
   "type": "p",
-  "text": "NO — mandatory for subscription and payment management"
+  "text": "__6. A failed payment.__ If a renewal payment fails, we may give you a short grace period to fix it; the app shows any deadline. If it is not fixed in time, or if payments keep failing, your listing moves to Free."
  },
  {
   "type": "p",
-  "text": "Listing management alerts (moderation approval, rejection, compliance notices)"
+  "text": "__7. Refunds.__ We do not give refunds. Refunds come from the store you paid through, under its own rules: ask Apple (support.apple.com/en-us/118223) or Google Play (support.google.com/googleplay/answer/15574897). If the store sends you to us, the same applies, except where the law where you live gives you a right we cannot take away. If the store refunds or reverses a Paid Plan payment (a reversal includes a chargeback by your bank), your cover ends at once, with no grace period. If it refunds or reverses a purchase of days, the unused days from that purchase are removed; days already used are not touched. Repeated store refunds or reversals may pause new purchases on your account; you can appeal."
  },
  {
   "type": "p",
-  "text": "Email + Push"
+  "text": "__8. One store account, one listing.__ One App Store or Google Play account can pay for one NAAMPATA listing. To pay for a second branch, use a different store account."
  },
  {
   "type": "p",
-  "text": "NO — mandatory for listing management"
- },
- {
-  "type": "p",
-  "text": "Lead and Broadcast Inquiry notifications"
- },
- {
-  "type": "p",
-  "text": "Push + In-App"
- },
- {
-  "type": "p",
-  "text": "Push: disable via device OS settings only"
- },
- {
-  "type": "p",
-  "text": "In-app chat message notifications"
- },
- {
-  "type": "p",
-  "text": "Push + In-App"
- },
- {
-  "type": "p",
-  "text": "Push: disable via device OS settings only"
- },
- {
-  "type": "p",
-  "text": "Review notifications (new reviews on your listing)"
- },
- {
-  "type": "p",
-  "text": "Push + In-App"
- },
- {
-  "type": "p",
-  "text": "Push: disable via device OS settings only"
- },
- {
-  "type": "p",
-  "text": "Account security alerts (login alerts, 2FA, password changes)"
- },
- {
-  "type": "p",
-  "text": "Email + Push"
- },
- {
-  "type": "p",
-  "text": "NO — mandatory for account security"
- },
- {
-  "type": "p",
-  "text": "Legal and policy update notices"
- },
- {
-  "type": "p",
-  "text": "Email + In-App"
- },
- {
-  "type": "p",
-  "text": "NO — mandatory legal notification"
- },
- {
-  "type": "p",
-  "text": "Platform product news and new feature announcements"
- },
- {
-  "type": "p",
-  "text": "Email only"
- },
- {
-  "type": "p",
-  "text": "YES — unsubscribe link in each email or via Account Settings"
+  "text": "__9. Store billing mistakes.__ A store billing mistake, such as a wrong or double charge, is fixed by the store under its rules. Ask the store first. Section 7.7 says what happens if it sends you to us."
  },
  {
   "type": "heading",
-  "text": "18. Indemnification",
-  "level": 1
+  "level": 2,
+  "text": "8. Offers, Events, Auctions and Business Opportunities"
  },
  {
   "type": "p",
-  "text": "You agree to indemnify, defend at NAAMPATA's request, and hold harmless the NAAMPATA Parties from and against all claims, liabilities, damages, losses, costs, and expenses (including reasonable legal fees) arising from: (a) your Business listing operations in violation of the Legal Suite; (b) any Content, information, or data you submit; (c) your violation of any applicable law or third-party right; (d) any misrepresentation, false credential, or misleading information in your listing; (e) any transaction, dispute, or commercial relationship between you and any User or third party; (f) your failure to comply with franchise disclosure, professional licensing, or regulatory obligations; or (g) any claim by a User arising from reliance on your listing information."
+  "text": "__1. __These are posted from your listing and are shown to the public only on days you have paid for. We may ask for a confirmed phone number before you buy days."
+ },
+ {
+  "type": "p",
+  "text": "__2. How days work.__ Days are visibility for one item, not a credit or a balance. You buy days for an item, up to the maximum the app shows, at the daily price the app shows. Days are bought for that one item only. They cannot be moved to another item, turned into money, or shared between listings."
+ },
+ {
+  "type": "p",
+  "text": "__3. When days are lost.__ If you end or delete an item or your listing, its unused days are lost. If you delete your account, they are lost when the 30 days to change your mind end. Days also stop at the item's own end time, even if some are unused."
+ },
+ {
+  "type": "p",
+  "text": "__4. When we hide your item.__ If we hide an item for a reason that is not your fault, its days may be paused while it is hidden. If the pause runs past the item's own end time, those days are lost. Switching your listing off, a dead link, or a penalty under Section 11 does not pause days. If we hide an item because it breaks the rules, its days keep running. If you appeal and win, days lost while it was hidden are added back (Content Moderation Policy, Section 7)."
+ },
+ {
+  "type": "p",
+  "text": "__5. When days run out,__ the item stops showing until you buy more days."
+ },
+ {
+  "type": "p",
+  "text": "__6. What you promise.__ An Offer must be real and honoured as written for the days it shows. An Event or Auction must happen as stated. You, not NAAMPATA, run each Event and Auction, including its place, its safety and anything that happens there. We are not its organiser. For an Auction we only announce it. Bids, deposits, payments and the result happen with you, outside NAAMPATA. A Business Opportunity — a franchise, partnership or business for sale — is your offer alone. You are responsible for every figure in it, and for following the law where you offer it, including franchise and investment law. You confirm this each time you post one. We check none of this and are not a party to any deal that follows."
+ },
+ {
+  "type": "p",
+  "text": "__7. Outages and faults.__ Days keep running while NAAMPATA is unavailable; an outage is not hiding under Section 8.4. After a serious outage we may add days to affected items. We decide this case by case. If a fault on our side uses up days it should not have, we add those days back to the item. Where the law allows, this is all we owe for it."
  },
  {
   "type": "heading",
-  "text": "Limitation of Liability",
-  "level": 2
+  "level": 2,
+  "text": "9. Reviews"
  },
  {
   "type": "p",
-  "text": "TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE TOTAL CUMULATIVE AGGREGATE LIABILITY OF NAAMPATA (SMC-PRIVATE) LIMITED, ITS AFFILIATES, SUBSIDIARIES, DIRECTORS, OFFICERS, EMPLOYEES, AGENTS, CONTRACTORS, LICENSORS, SUCCESSORS, AND ASSIGNS (COLLECTIVELY \"NAAMPATA PARTIES\") TO YOU, ARISING OUT OF OR IN CONNECTION WITH THE PLATFORM, THESE TERMS, OR ANY SERVICES PROVIDED UNDER THEM — WHETHER IN CONTRACT, TORT (INCLUDING NEGLIGENCE), MISREPRESENTATION, STATUTE, OR OTHERWISE — SHALL NOT EXCEED THE GREATER OF: (A) THE TOTAL SUBSCRIPTION AND PLATFORM FEES ACTUALLY PAID BY YOU DIRECTLY TO NAAMPATA (NOT VIA APPLE OR GOOGLE) IN THE THREE (3) CALENDAR MONTHS IMMEDIATELY PRECEDING THE EVENT GIVING RISE TO THE CLAIM; OR (B) PKR 5,000 (FIVE THOUSAND PAKISTANI RUPEES)."
+  "text": "__1. __People may review your listing and its items. You cannot opt out of reviews, and you cannot delete or hide one. If a review breaks the rules, report it; we decide."
  },
  {
   "type": "p",
-  "text": "For amounts paid through Apple App Store or Google Play Store: NAAMPATA has no access to or control over such funds. The applicable app store's refund policy governs exclusively. This cap applies on a per-claimant, lifetime aggregate basis covering all claims by you, whether from a single event or series of related events."
+  "text": "__2. __You may reply under a review, and send the reviewer one private message, as the app allows. A reply or a message must be polite and factual. It may not threaten the reviewer, name or reveal who they are, or pressure them to change or remove the review."
  },
  {
   "type": "p",
-  "text": "Exclusion of Indirect Losses."
+  "text": "__3. __You may not write, buy, swap or reward reviews, review your own business, ask customers for a review in return for anything, or post reviews to harm a competitor. Doing so is rule breaking under Section 11."
  },
  {
   "type": "p",
-  "text": "TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE NAAMPATA PARTIES SHALL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, EXEMPLARY, PUNITIVE, OR ENHANCED DAMAGES, OR ANY LOSS OF PROFITS, REVENUE, BUSINESS, GOODWILL, DATA, OPPORTUNITY, ANTICIPATED SAVINGS, OR MANAGEMENT TIME, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES, WHETHER IN CONTRACT, TORT, OR UNDER ANY OTHER THEORY."
- },
- {
-  "type": "p",
-  "text": "Mandatory Law Carve-Outs."
- },
- {
-  "type": "p",
-  "text": "Nothing in this clause limits or excludes liability for: (i) death or personal injury caused by NAAMPATA's proven gross negligence or wilful misconduct; (ii) fraud or fraudulent misrepresentation by NAAMPATA; or (iii) any other liability that cannot be lawfully limited or excluded under applicable mandatory law, including mandatory consumer protection rights in the EU/EEA, UK, and under Pakistan's Consumer Rights Act 2020."
+  "text": "__4. __We may remove a review that breaks the Terms of Service."
  },
  {
   "type": "heading",
-  "text": "Disclaimer of Warranties",
-  "level": 2
+  "level": 2,
+  "text": "10. Requests and chat"
  },
  {
   "type": "p",
-  "text": "THE PLATFORM AND ALL CONTENT, SERVICES, FEATURES, RANKINGS, SEARCH RESULTS, AI OUTPUTS, AND INFORMATION PROVIDED THROUGH THE PLATFORM ARE MADE AVAILABLE \"AS IS\" AND \"AS AVAILABLE\" WITHOUT ANY WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. THE NAAMPATA PARTIES EXPRESSLY DISCLAIM ALL WARRANTIES, INCLUDING IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, SATISFACTORY QUALITY, TITLE, AND NON-INFRINGEMENT. NAAMPATA DOES NOT WARRANT THAT: (A) THE PLATFORM WILL BE UNINTERRUPTED, ERROR-FREE, OR SECURE; (B) DEFECTS WILL BE CORRECTED; (C) THE PLATFORM IS FREE FROM HARMFUL COMPONENTS; (D) SEARCH RESULTS, RANKINGS, OR AI OUTPUTS WILL BE ACCURATE, COMPLETE, OR COMMERCIALLY USEFUL; OR (E) ANY SPECIFIC COMMERCIAL RESULT WILL BE ACHIEVED FROM ANY PLAN, FEATURE, OR LISTING. NOTHING IN THIS CLAUSE EXCLUDES RIGHTS THAT CANNOT LAWFULLY BE EXCLUDED UNDER APPLICABLE MANDATORY CONSUMER PROTECTION LAW."
+  "text": "__1. __A Request is a customer's message about something they need, sent to matching businesses. Matching is automatic, mainly by category and place. Requests matched to your listing may appear in your dashboard; who may reply depends on your plan. We do not check that a Request, or the person who sent it, is genuine. We do not promise that the customer will reply."
+ },
+ {
+  "type": "p",
+  "text": "__2. __Customers can message you in chat. __Chats are not end-to-end encrypted__; our staff may open one, as the Terms of Service say."
+ },
+ {
+  "type": "p",
+  "text": "__3. __In Requests and chat you may not: send spam or unwanted advertising; ask for reviews; move a customer to another app to avoid our rules; collect their details for anything other than serving them; or send anything the Terms of Service forbid."
+ },
+ {
+  "type": "p",
+  "text": "__4. Requests and chat are not for emergencies__, and you may not present your business as an emergency service unless the law licenses you as one."
  },
  {
   "type": "heading",
-  "text": "Class Action Waiver & Limitation Period",
-  "level": 2
+  "level": 2,
+  "text": "11. Checks, penalties and appeals"
  },
  {
   "type": "p",
-  "text": "TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, ANY CLAIM ARISING OUT OF OR RELATING TO THE PLATFORM OR THESE TERMS MUST BE BROUGHT IN YOUR INDIVIDUAL CAPACITY AND NOT AS A PLAINTIFF, CLAIMANT, OR CLASS MEMBER IN ANY PURPORTED CLASS ACTION, COLLECTIVE PROCEEDING, REPRESENTATIVE ACTION, MASS ARBITRATION, OR CONSOLIDATED MULTI-PARTY PROCEEDING. YOU EXPRESSLY WAIVE ANY RIGHT TO BRING OR PARTICIPATE IN SUCH PROCEEDINGS. WHERE THIS WAIVER IS UNENFORCEABLE UNDER APPLICABLE MANDATORY LAW, ONLY THAT PORTION IS SEVERED AND THE REMAINDER OF THIS CLAUSE REMAINS IN FULL FORCE."
+  "text": "__1. __We may check what you post with automatic tools, before or after it is shown. Section 10 of the Terms of Service — checks, the penalty steps, and appeals — applies to you and to your listing exactly as written there."
  },
  {
   "type": "p",
-  "text": "LIMITATION PERIOD: To the maximum extent permitted by applicable law, any claim or cause of action arising out of or relating to the Platform or these Terms must be commenced within one (1) year of the date you first knew or, acting reasonably, ought to have known of the circumstances giving rise to the claim. Claims not brought within this period are permanently time-barred, to the fullest extent permitted by law. Where applicable mandatory law prohibits contractual shortening of limitation periods, the statutory period applies."
+  "text": "__2. __A penalty on your account applies to your listing: while your account is suspended, your listing and its items are hidden. A listing that is suspended or under review cannot be switched off or deleted by you until the case is decided."
+ },
+ {
+  "type": "p",
+  "text": "__3. __If your account is removed for good, your listing, its items and its reviews are removed with it, and the account's email address and phone numbers cannot be used to list again."
+ },
+ {
+  "type": "p",
+  "text": "__4. __We tell you the reason when we restrict, hide, suspend or remove your listing, your content or your account, unless the law stops us or lets us hold it back."
  },
  {
   "type": "heading",
-  "text": "Force Majeure",
-  "level": 2
+  "level": 2,
+  "text": "12. Switching off, deleting, long absence and change of owner"
  },
  {
   "type": "p",
-  "text": "NAAMPATA shall not be liable for any failure or delay in performing its obligations under these Terms to the extent caused by circumstances beyond its reasonable control, including: acts of God; natural disasters; pandemic or epidemic; war, armed conflict, or civil unrest; acts or omissions of government or regulatory authorities; cyberattacks or malicious third-party interference; failure of critical internet or telecommunications infrastructure; power outages; or failure of third-party service providers including AWS, Google, Apple, or Firebase. Upon a Force Majeure Event, NAAMPATA will: (i) notify affected users as soon as reasonably practicable; (ii) take commercially reasonable steps to minimise impact and restore service; and (iii) where the event continues for more than sixty (60) calendar days, either party may terminate affected services by written notice, subject to applicable refund provisions under the Subscription & Refund Policy (Document 4). Force Majeure does not excuse payment obligations for services already rendered before the event."
+  "text": "__1. Switching off.__ You can switch your listing off and on, except as Section 11.2 says. While it is off, it is hidden; paid days keep running."
+ },
+ {
+  "type": "p",
+  "text": "__2. Deleting.__ You can delete your listing at any time, except as Section 11.2 says. Deletion is final: the listing, its photos, reviews, items and unused days are hidden and then removed, and cannot be brought back. A store subscription is not cancelled by this (Section 7.4). After deletion you can no longer open the listing or download its data in the app, so download it first (Section 13.3). What we keep, and for how long, is in our Privacy Policy."
+ },
+ {
+  "type": "p",
+  "text": "__3. Long absence.__ If you do not sign in for a long time, we may hide a Free listing until you sign in again."
+ },
+ {
+  "type": "p",
+  "text": "__4. Deleting your account__ follows Section 3 of the Terms of Service."
+ },
+ {
+  "type": "p",
+  "text": "__5. Change of owner.__ A listing does not pass to a new owner. The new owner creates a new listing (Section 2.5)."
  },
  {
   "type": "heading",
-  "text": "Governing Law & Dispute Resolution",
-  "level": 2
+  "level": 2,
+  "text": "13. Your content and your customers' data"
  },
  {
   "type": "p",
-  "text": "These Terms and all disputes, claims, or proceedings arising out of or in connection with them — including non-contractual disputes — are governed by and construed in accordance with the laws of the Islamic Republic of Pakistan, including the Companies Act 2017, Contract Act 1872, Electronic Transactions Ordinance 2002 (ETO 2002), Prevention of Electronic Crimes Act 2016 (PECA 2016), Consumer Rights Act 2020, and Competition Act 2010, without regard to conflict-of-law principles."
+  "text": "__1. __Section 9 of the Terms of Service applies: what you post stays yours. You give us permission to store, show and use it to run NAAMPATA and to promote NAAMPATA, for example by showing your listing in our ads or on social media. Our rankings, search data and totals are ours."
  },
  {
   "type": "p",
-  "text": "Mandatory pre-litigation resolution: Before commencing any formal proceedings, you must submit a written Dispute Notice to ⟦legal@naampata.com⟧(mailto:legal@naampata.com) (Subject: \"Dispute Notice\"). The parties shall attempt good-faith resolution for thirty (30) calendar days. If unresolved, disputes shall be submitted to the exclusive jurisdiction of the courts of Lahore, Punjab, Pakistan, except that EU/EEA and UK consumers retain the non-waivable right to bring proceedings before courts in their country of residence under applicable mandatory consumer protection law."
+  "text": "__2. __Between you and us, you are responsible for what you put in your listing, including any personal details in it. You tell anyone whose details you put in your listing that they will be public on NAAMPATA. We decide how NAAMPATA stores and shows a listing, as our Privacy Policy says."
  },
  {
   "type": "p",
-  "text": "EU/EEA consumers: EU Online Dispute Resolution — ⟦https://ec\\.europa\\.eu/consumers/odr\\⟧(https://ec%5C.europa%5C.eu/consumers/odr%5C). UK consumers: applicable ADR scheme. Pakistani consumers: Consumer Rights Commission of Pakistan (CRCP) or relevant provincial consumer authority. NAAMPATA is not obligated to participate in any alternative dispute resolution scheme except where required by applicable mandatory law."
+  "text": "__3. __Your dashboard shows numbers about your listing. You can get a copy of your account data as our Privacy Policy (Section 9) says. Download it before you delete your account. We do not give you our search data or data about other listings."
+ },
+ {
+  "type": "p",
+  "text": "__4. __Customers' names and messages, and any contact details a customer chooses to share, reach you through Requests and chat. We keep our copy as our Privacy Policy says. You are responsible for the copy you receive: use it only to serve that customer and in line with every law that applies to you."
+ },
+ {
+  "type": "p",
+  "text": "__5. __We do not act as your data processor (a company that handles data for you, on your instructions), and you do not act as ours. We do not offer a separate data-processing agreement (a contract that sets how one company handles data for another). Between you and us, each of us is responsible for the customer data it holds."
+ },
+ {
+  "type": "p",
+  "text": "__6. __If a person asks either of us about their information, each of us handles the request for its own copy and may send the person to the other."
  },
  {
   "type": "heading",
-  "text": "General Provisions",
-  "level": 2
+  "level": 2,
+  "text": "14. Messages from us"
  },
  {
   "type": "p",
-  "text": "Entire Agreement."
+  "text": "__1. __We may send you messages about your money, your listing's status, your own content, your security and legal notices, by email and in the app. You cannot switch these off, because they are part of running a listing."
  },
  {
   "type": "p",
-  "text": "The NAAMPATA Legal Suite (all 9 documents) constitutes the entire agreement between you and NAAMPATA concerning the Platform and supersedes all prior agreements, understandings, representations, and communications, written or oral, including all prior versions of any Legal Suite document."
+  "text": "__2. __Other alerts may come as app notifications. You can switch off their push notifications in your phone settings."
  },
  {
   "type": "p",
-  "text": "Severability."
+  "text": "__3. __News and offers come by email only if you said yes, and you can stop them with the unsubscribe link in any such email."
+ },
+ {
+  "type": "heading",
+  "level": 2,
+  "text": "15. What we do not promise"
  },
  {
   "type": "p",
-  "text": "If any provision of these Terms is found invalid, illegal, or unenforceable by a court of competent jurisdiction, it shall be modified to the minimum extent necessary to make it valid, legal, and enforceable, or severed if modification is not possible, without affecting the validity and enforceability of the remaining provisions."
+  "text": "__1. NAAMPATA is provided \"as is\".__ We do not promise that it will always be available, free of mistakes, or fast, or that support will reply within a set time, except where the law sets one. We do not promise any number of views, calls, leads, customers or sales. We may change, add, pause or remove any feature at any time (Section 6.1 says what you keep), and we may show advertising. We decide how and where listings appear. Listings are ordered mainly by: how well they match the search; distance; rating; how often people view, save, share and contact them; how quickly and often the business replies; the number of reviews; and how complete the profile is. Match and distance usually matter most, because people searching want a business that fits their need and is near them. Paying us is not one of these factors."
  },
  {
   "type": "p",
-  "text": "No Waiver."
+  "text": "__2. Customers are not ours.__ Anything you agree with a customer is between you and them. We are not responsible for what any customer does or fails to do."
  },
  {
   "type": "p",
-  "text": "Failure to enforce any provision of these Terms does not constitute a waiver of that provision or any other provision. Any waiver must be in writing and signed by an authorised NAAMPATA representative to be effective."
+  "text": "__3. Outside services.__ The app stores, sign-in providers, maps and messaging services we use have their own rules. We are not responsible for them."
  },
  {
   "type": "p",
-  "text": "Assignment."
+  "text": "__4. The most we can owe you.__ If we are responsible for a loss, there is a cap on what we pay for all claims together. The cap is the higher of USD 50 or what you paid for NAAMPATA through the app stores in the 12 months before the claim. We are not responsible for any lost profit, lost business, lost data or lost opportunity, whether direct or indirect, or for any other indirect loss."
  },
  {
   "type": "p",
-  "text": "You may not assign, transfer, novate, or sub-licence any of your rights or obligations under these Terms without NAAMPATA's prior written consent. Any purported assignment without consent is void. NAAMPATA may freely assign all of its rights and obligations, including in connection with corporate restructuring, merger, acquisition, or asset sale, with reasonable prior notice of any material change to the contracting entity."
+  "text": "__5. Where the law decides otherwise.__ Nothing in this section limits what we owe for death or injury caused by our negligence. It also does not limit what we owe for fraud, deliberate wrongdoing or gross negligence by us or anyone acting for us, or for anything the law does not let us limit. Wherever you are, you keep every right the law there does not let us take away."
  },
  {
   "type": "p",
-  "text": "No Third-Party Rights."
+  "text": "__6. Your responsibility.__ If your listing, your content, your rule breaking, or a claim by a customer about your business causes a claim, fine or cost for us, you pay the part you caused, including reasonable legal costs."
  },
  {
   "type": "p",
-  "text": "These Terms are for the benefit of the contracting parties only. No third party has any right to enforce any provision under applicable third-party rights legislation."
+  "text": "__7. Beyond our control.__ We are not responsible for a failure caused by something outside our reasonable control. Examples: a power or internet outage, a natural disaster, war, a government order, or a failure of a service we depend on."
  },
  {
   "type": "p",
-  "text": "Survival."
+  "text": "__8. Who this section protects.__ Everything in this section also protects our owners, directors, employees and contractors."
  },
  {
   "type": "p",
-  "text": "All provisions that by their nature should survive termination of these Terms shall survive, including: intellectual property ownership, content licences, limitation of liability, exclusion of indirect damages, warranty disclaimer, class action waiver, indemnification, sanctions compliance, governing law, dispute resolution, and these general provisions."
+  "text": "__9. Not exclusive.__ Search results and Requests show several businesses side by side, including your competitors. Listing with us is not exclusive: we may list any business, and you may list anywhere else."
  },
  {
   "type": "p",
-  "text": "Relationship of the Parties."
+  "text": "__10. No advice.__ We do not give medical, legal, financial or investment advice on NAAMPATA."
+ },
+ {
+  "type": "heading",
+  "level": 2,
+  "text": "16. Changes to these Business Terms"
  },
  {
   "type": "p",
-  "text": "Nothing in these Terms creates any employment, agency, partnership, joint venture, franchise, or fiduciary relationship. The parties are independent contracting parties."
+  "text": "The \"Last updated\" line at the top shows when this page last changed. A small change — a typo, a clearer sentence, a new address — takes effect when published. For an important change we tell you first, in the app or by email, and ask you to accept it before you continue. Where the law where you are requires notice before a change, we give it. You can choose \"Not now\". You can then still sign in, look, report, block and appeal, but not post, edit, chat, reply, review or buy until you accept. Your listing may be switched off until you accept; any paid days keep running. You can also delete your account at any time. Each acceptance is recorded with the version you accepted."
+ },
+ {
+  "type": "heading",
+  "level": 2,
+  "text": "17. Which law applies"
  },
  {
   "type": "p",
-  "text": "Electronic Notices."
+  "text": "__1. __The laws of Pakistan. Disputes go to the courts of Gujranwala, Punjab, Pakistan. A consumer in the EU or UK may use the courts and consumer bodies of their own country, and we will bring any claim against them only there."
  },
  {
   "type": "p",
-  "text": "All notices under these Terms shall be delivered electronically. Notices to you are sent to your registered email address or delivered as in-Platform notifications. Electronic delivery constitutes legally effective written notice for all purposes under these Terms, including under ETO 2002. Notices to NAAMPATA shall be sent to ⟦legal@naampata.com⟧(mailto:legal@naampata.com) with an appropriate subject line as specified in the relevant provision."
+  "text": "__2. __Before going to court, please write to support@naampata.com so we can try to sort it out."
  },
  {
   "type": "p",
-  "text": "Language."
+  "text": "__3. __If any part of these Business Terms is found invalid, the rest still applies. If we do not enforce a rule once, we can still enforce it later."
  },
  {
   "type": "p",
-  "text": "These Terms are written in English. Where translations are provided for convenience, the English version prevails in all cases of conflict or ambiguity."
+  "text": "__4. __We may pass these Business Terms to another company, for example one that takes over NAAMPATA or part of it; you may not pass your account, your listing or these Business Terms to anyone."
  },
  {
   "type": "p",
-  "text": "Future Documents."
+  "text": "__5. __Apart from the people named in Section 15.8, no one else has rights under these Business Terms. Your agreement is with the company only. Our owners, directors and staff are not parties to it in their own names."
  },
  {
   "type": "p",
-  "text": "NAAMPATA may publish additional legal documents (Document 10 onwards) at any time, including without limitation: Payments & Escrow Terms; Enterprise Licence Agreement; Advertising & Sponsored Content Policy; and AI Services Terms. Upon publication at ⟦www.naampata.com/legal⟧(http://www.naampata.com/legal), each additional document is incorporated into and subject to the Legal Suite conflict hierarchy. Material changes take effect no earlier than 14 calendar days after notification."
+  "text": "__6. __Sections 2.5, 2.9, 3.6, 3.7, 7.4, 7.7, 7.9, 8.3, 8.6, 11.3, 13, 15 and 17 still apply after your listing or account closes."
+ },
+ {
+  "type": "p",
+  "text": "__7. __These Business Terms are written in English; if translated, the English version decides. Together with the Terms of Service and the other policies they name, they are the whole agreement between you and us about your listing."
  }
 ]

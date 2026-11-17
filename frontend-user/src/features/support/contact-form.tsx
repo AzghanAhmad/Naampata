@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { CheckCircle2 } from "lucide-react";
-import { Button, Field, Input, Notice, Textarea } from "@/components/ui";
+import { Button, Field, Input, Notice, Select, Textarea } from "@/components/ui";
 import { BotChallenge, useBotChallenge } from "@/features/auth/bot-challenge";
 import { authErrorText } from "@/features/auth/errors";
 import { contactSchema, type ContactForm as Values } from "@/schemas/support.schema";
@@ -17,7 +17,7 @@ import { AL } from "@/constants/auth";
 const NAME_MAX = 100;
 
 /**
- * AL 3.12 / AL 4.7 Contact Us, fields exactly as AP 4.14: name, email, subject (120), message (2,000).
+ * AL 3.12 / AL 4.7 Contact Us, fields exactly as AP 4.14: name, email, topic, subject (120), message (2,000).
  * Open to guests. Signed-in people have name and email pre-filled and the API attaches their account
  * ID from the session. One open ticket per email — a second message joins it. Replies come by email;
  * no reply time is promised (AP 4.14, PRD-04 5.3). The bot check appears only after rapid-fire attempts.
@@ -28,8 +28,10 @@ export function ContactForm() {
   const [result, setResult] = useState<ContactResult | null>(null);
   const { register, handleSubmit, watch, reset, setValue, formState } = useForm<Values>({
     resolver: zodResolver(contactSchema),
-    defaultValues: { name: "", email: "", subject: "", message: "" },
+    defaultValues: { name: "", email: "", topic: "", subject: "", message: "" },
   });
+  // AP 4.14: the list is admin data (SUPPORT_TOPICS), so it comes from the service with a built-in fallback.
+  const topics = useQuery({ queryKey: ["support-topics"], queryFn: supportService.topics });
   const send = useMutation({
     mutationFn: (v: Values) => supportService.contact({ ...v, botToken: bot.consume() }),
     onSuccess: (r) => {
@@ -79,6 +81,12 @@ export function ContactForm() {
           <Input id="c-email" type="email" autoComplete="email" maxLength={AL.EMAIL_MAX} invalid={!!e.email} {...register("email")} />
         </Field>
       </div>
+      <Field label="Topic" htmlFor="c-topic" required error={e.topic?.message}>
+        <Select id="c-topic" invalid={!!e.topic} {...register("topic")}>
+          <option value="">Choose a topic</option>
+          {topics.data?.map((t) => <option key={t} value={t}>{t}</option>)}
+        </Select>
+      </Field>
       <Field label="Subject" htmlFor="c-subject" required error={e.subject?.message} count={{ value: subject.length, max: AL.CONTACT_SUBJECT_MAX }}>
         <Input id="c-subject" maxLength={AL.CONTACT_SUBJECT_MAX} invalid={!!e.subject} {...register("subject")} />
       </Field>

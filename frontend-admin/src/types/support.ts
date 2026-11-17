@@ -18,6 +18,8 @@ export interface SupportTicket {
   fromName: string;
   fromEmail: string;
   accountId: string | null;
+  /** The sender's own choice from SUPPORT_TOPICS (AP 4.14). An agent never changes it. */
+  topic: string;
   subject: string;
   message: string;
   state: TicketState;
@@ -29,5 +31,16 @@ export interface SupportTicket {
 
 export interface TicketFilters {
   state?: TicketState;
+  topic?: string;
   q?: string;
+}
+
+/** AP 4.14 "File a copyright report for a notice" (Super Admin). The system handles it as a form complaint, minus the email code. */
+export interface CopyrightNoticeInput {
+  senderName: string;
+  senderEmail: string;
+  link: string;
+  whatCopiedAndWhy: string;
+  statementsTicked: boolean;
+  reason: string;
 }

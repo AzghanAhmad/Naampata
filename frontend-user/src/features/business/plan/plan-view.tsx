@@ -96,7 +96,7 @@ export function PlanView() {
             <p className="text-caption">The Paid Plan can only be bought in the NAAMPATA mobile app. Losing cover never takes your listing down: it drops to Free and stays Live.</p>
           </CardBody>
         </Card>
-        <p className="text-caption"><Link href="/terms" className="underline">Terms</Link> · <Link href="/privacy" className="underline">Privacy</Link> · <Link href="/refunds" className="underline">Refund Policy</Link></p>
+        <p className="text-caption"><Link href="/terms" className="underline">Terms of Service</Link> · <Link href="/privacy" className="underline">Privacy Policy</Link> · <Link href="/refunds" className="underline">Refunds</Link></p>
         {subscription.isPending ? <CardSkeleton lines={4} /> : subscription.isError ? <ErrorState onRetry={() => subscription.refetch()} /> : <Billing sub={subscription.data} />}
       </div>
     </>

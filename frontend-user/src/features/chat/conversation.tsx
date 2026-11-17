@@ -4,7 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, ArrowLeft, Ban, Check, CheckCheck, Flag, ImageIcon, Send, ShieldAlert } from "lucide-react";
 import { AttachButton, AttachmentStrip, Button, ConfirmDialog, ErrorState, Modal, Skeleton, Textarea, toast, useImageAttachments } from "@/components/ui";
+import Link from "next/link";
 import { errorMessage } from "@/lib/api-client";
+import { usePostGuard } from "@/features/account/use-post-guard";
+import { copyFiles } from "@/features/account/safety-agreement";
 import { chatService } from "@/services/chat.service";
 import { LIMITS } from "@/constants/limits";
 import { formatDateTime } from "@/lib/format";
@@ -13,6 +16,7 @@ import type { ChatThread } from "@/types/engagement";
 
 export function Conversation({ thread, onBack }: { thread: ChatThread; onBack: () => void }) {
   const qc = useQueryClient();
+  const { guard } = usePostGuard();
   const [text, setText] = useState("");
   const photos = useImageAttachments(LIMITS.chat.images);
   const [viewer, setViewer] = useState<string | null>(null);
@@ -48,16 +52,23 @@ export function Conversation({ thread, onBack }: { thread: ChatThread; onBack: (
 
   const submit = () => {
     if (!text.trim() && photos.files.length === 0) return;
-    send.mutate({ text: text.trim(), files: photos.files });
+    // AL 3.13.4: text-only chat never needs the agreement; photos do. Report and Block below stay unguarded (W33).
+    guard(() => send.mutate({ text: text.trim(), files: photos.files }), { agreement: photos.files.length > 0 });
   };
 
   const readOnly = thread.state === "READ_ONLY";
+  const outreach = thread.reviewOutreach;
+  // CH 2.4.2: the listing's box stays locked until the reviewer replies.
+  const locked = outreach?.side === "LISTING" && !outreach.replied;
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-3 border-b border-line px-4 py-3">
         <button type="button" onClick={onBack} className="rounded-lg p-1 hover:bg-navy-50 md:hidden" aria-label="Back to chats"><ArrowLeft className="h-5 w-5" /></button>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold">{thread.counterpartName}</p>
+          <p className="truncate text-sm font-semibold">
+            {thread.counterpartName}
+            {thread.counterpartListing && <> · <Link href={thread.counterpartListing.href} className="text-brand-600 hover:underline">{thread.counterpartListing.name}</Link></>}
+          </p>
           <p className="flex items-center gap-1.5 text-caption"><span className={cn("h-2 w-2 rounded-full", thread.online ? "bg-green-500" : "bg-slate-300")} aria-hidden />{thread.online ? "Online" : "Offline"}</p>
         </div>
         <Button variant="ghost" size="sm" onClick={() => report.mutate()} loading={report.isPending}><Flag className="h-4 w-4" /><span className="hidden sm:inline">Report</span></Button>
@@ -76,6 +87,7 @@ export function Conversation({ thread, onBack }: { thread: ChatThread; onBack: (
       )}
       <div className="flex-1 space-y-3 overflow-y-auto bg-canvas px-4 py-4" aria-live="polite">
         {/* CH 4.5 / RQ 6.5.2: system lines belong to neither side. */}
+        {outreach?.side === "REVIEWER" && !outreach.replied && <p className="text-center text-caption">{outreach.listingName} sent you one message about your review. They can&apos;t write again unless you reply.</p>}
         {thread.posterMasked && <p className="text-center text-caption">You&apos;re shown as &apos;A user in {thread.posterLocation}&apos;. If you reply, {thread.listingName} will see your name.</p>}
         {messages.isLoading ? (
           <><Skeleton className="h-12 w-2/3" /><Skeleton className="ml-auto h-12 w-1/2" /></>
@@ -108,6 +120,8 @@ export function Conversation({ thread, onBack }: { thread: ChatThread; onBack: (
       </div>
       {readOnly ? (
         <p className="border-t border-line px-4 py-4 text-center text-meta">This chat is read-only.</p> /* CH 6.6: the same line for every cause, so a block is never revealed. */
+      ) : locked ? (
+        <p className="border-t border-line px-4 py-4 text-center text-meta">You can write again when {outreach!.displayName} replies.</p>
       ) : (
         <form
           className="space-y-2 border-t border-line p-3"
@@ -115,7 +129,7 @@ export function Conversation({ thread, onBack }: { thread: ChatThread; onBack: (
         >
           <AttachmentStrip items={photos.items} onRemove={photos.remove} />
           <div className="flex items-end gap-2">
-          <AttachButton onPick={photos.add} disabled={photos.full || wait > 0} />
+          <AttachButton onPick={(f) => { const kept = copyFiles(f); guard(() => photos.add(kept)); }} disabled={photos.full || wait > 0 || locked} />
           <Textarea
             aria-label="Message"
             rows={1}
@@ -132,7 +146,7 @@ export function Conversation({ thread, onBack }: { thread: ChatThread; onBack: (
           </div>
         </form>
       )}
-      {!readOnly && (
+      {!readOnly && !locked && (
         <p className="flex items-center gap-1.5 px-4 pb-2 text-caption">{wait > 0 ? `Please wait ${wait} seconds.` : <><ImageIcon className="h-3.5 w-3.5" /> {photos.error ?? `Up to ${LIMITS.chat.images} photos per message. JPG, PNG or WebP.`}</>}</p>
       )}
       {/* TODO(spec): image button (1–5 per message) stays off until an approved upload-time scanner exists (CH 8.1). Heartbeat, typing and delivered ticks need the realtime API (CH 6.8). */}

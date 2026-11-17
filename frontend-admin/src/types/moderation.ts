@@ -42,6 +42,10 @@ export interface CopyrightComplaint {
   email: string;
   link: string;
   whatCopiedAndWhy: string;
+  /** PRD-02 4.8.1: the required good-faith tick-box, with the date it was ticked. */
+  goodFaithTickedAt: string;
+  /** AP 4.14: filed by a Super Admin for a notice that arrived by email or post (no email code was sent). */
+  filedFromNotice?: boolean;
 }
 
 export type ContentVisibility = "visible" | "emergency_hidden" | "rule_hidden";

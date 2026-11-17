@@ -19,7 +19,7 @@ const MAX_RETRIES = 2; // ML 5.1.2
 
 /**
  * No map ever loads by itself (ML 6.3): a placeholder with the address and a "Show map" button,
- * then Maps Embed. All provider details live in map-provider.ts.
+ * then Maps Embed. The button wording makes the tap a valid yes in the EU and UK (B23). All provider details live in map-provider.ts.
  */
 export function MapEmbed({ address, plusCode, point, approximate }: MapEmbedProps) {
   const [shown, setShown] = useState(false);
@@ -87,7 +87,7 @@ export function MapEmbed({ address, plusCode, point, approximate }: MapEmbedProp
               )}
             </>
           ) : canEmbed ? (
-            <Button variant="outline" size="sm" onClick={show}>Show map</Button>
+            <Button variant="outline" size="sm" onClick={show}>Show map · the map service may set its own cookies</Button>
           ) : (
             <p className="text-caption">Map not configured in this environment.</p>
           )}

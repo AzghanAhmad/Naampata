@@ -29,7 +29,7 @@ export default function DeleteAccountPage() {
       <h2>Subscriptions</h2>
       <p>Deleting your account does not cancel a subscription bought through the App Store or Google Play. Cancel it separately with Apple or Google.</p>
       <p>
-        Prefer to keep a copy first? Sign in and use <Link href="/account/settings" className="font-medium text-brand-600 hover:underline">Export my data</Link> in Settings.
+        Prefer to keep a copy first? Sign in and use <Link href="/account/settings" className="font-medium text-brand-600 hover:underline">Download my data</Link> in Settings.
       </p>
       <h2>If deletion is held</h2>
       <p>Your deletion will finish once an open case or store dispute is settled. You can still sign in to get your account back while it is held, and the 30 days start when the hold clears.</p>
