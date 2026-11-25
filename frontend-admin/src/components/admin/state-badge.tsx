@@ -7,6 +7,8 @@ const TONES: Record<string, BadgeTone> = {
   answered: "info",
   closed: "neutral",
   suspended: "danger",
+  deletion_pending: "danger",
+  left: "neutral",
   removed: "neutral",
   locked: "warning",
   invited: "info",

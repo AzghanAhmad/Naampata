@@ -40,6 +40,8 @@ export const ACTION_REASONS: Record<ModerationAction, readonly string[]> = {
   // TODO(spec): CSAM Confirm/Clear reasons are not listed in AP 4.4; Tier-1 reasons used.
   csam_confirm: BAN_REASONS,
   csam_clear: BAN_REASONS,
+  // Launch reasons from the AP 4.4 row for this mark.
+  complainant_court: ["Court action filed", "Court order received"],
 };
 
 export const ACTION_LABELS: Record<ModerationAction, string> = {
@@ -59,6 +61,7 @@ export const ACTION_LABELS: Record<ModerationAction, string> = {
   leave_hidden: "Leave hidden",
   csam_confirm: "Confirm",
   csam_clear: "Clear",
+  complainant_court: "Complainant went to court",
 };
 
 export const ACTION_EFFECTS: Record<ModerationAction, string> = {
@@ -78,6 +81,7 @@ export const ACTION_EFFECTS: Record<ModerationAction, string> = {
   leave_hidden: "Changes nothing. The item stays hidden.",
   csam_confirm: "Files the legal report, permanent-bans the account and keeps evidence under legal hold.",
   csam_clear: "False match: content returns to the normal review queue; the account suspension lifts at once.",
+  complainant_court: "Marks that the complainant told us they went to court. A won appeal then does not restore the content; it stays removed. The appeal stays open for its own decision.",
 };
 
 /** AP 4.6: hand suspension asks only for a reason from the fixed list, including "Under 18". */
@@ -89,6 +93,8 @@ export const ACCOUNT_ACTION_REASONS: Record<AccountActionKind, readonly string[]
   lift_requests_restriction: ["Restricted by mistake", "Issue resolved"],
   lift_purchase_block: ["Store reversal was an error", "Issue resolved"],
   end_sessions: ["Lost or stolen device", "Account security concern", "Owner asked"],
+  // TODO(spec): AL 6.4 names the action but no reason list; one launch reason.
+  confirm_under_18: ["Under 18 confirmed"],
 };
 
 export const ACCOUNT_ACTION_LABELS: Record<AccountActionKind, string> = {
@@ -98,6 +104,7 @@ export const ACCOUNT_ACTION_LABELS: Record<AccountActionKind, string> = {
   lift_requests_restriction: "Lift Requests restriction",
   lift_purchase_block: "Lift purchase block",
   end_sessions: "End all sessions",
+  confirm_under_18: "Confirm under 18",
 };
 
 export const LISTING_ACTION_REASONS: Record<ListingActionKind, readonly string[]> = {

@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { RequirePermission } from "@/components/auth/require-permission";
 import { QueryBoundary } from "@/components/admin/query-boundary";
 import { Badge, Card } from "@/components/ui";
+import { DecisionSource } from "@/components/admin/decision-source";
 import { useRuleHidden } from "@/features/moderation/hooks/use-queues";
 import { DecisionActions } from "@/features/moderation/components/decision-actions";
 import { FEATURE_LABELS } from "@/constants/geo";
@@ -29,6 +30,7 @@ export default function RuleHiddenPage() {
                     <div>
                       <div className="mb-1.5 flex gap-1.5">
                         <Badge tone="navy">{FEATURE_LABELS[r.feature]}</Badge>
+                        <DecisionSource automatic />
                         <Badge tone={age > RULE_HIDDEN_TARGET_HOURS ? "danger" : "warning"}>
                           {age} h of {RULE_HIDDEN_TARGET_HOURS} h target
                         </Badge>

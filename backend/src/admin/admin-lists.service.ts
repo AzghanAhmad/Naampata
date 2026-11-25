@@ -1,0 +1,146 @@
+import { Injectable } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
+import { orderByOf, pageArgs, paginated } from "../common/utils/pagination";
+import { PrismaService } from "../prisma/prisma.service";
+import { ListAppealsQueryDto, ListBusinessesQueryDto, ListListingsQueryDto, ListReportsQueryDto, ListReviewsQueryDto } from "./dto/admin-lists.dto";
+
+const range = (q: { from?: Date; to?: Date }) => (q.from || q.to ? { gte: q.from, lte: q.to } : undefined);
+const contains = (s?: string) => (s?.trim() ? { contains: s.trim(), mode: "insensitive" as const } : undefined);
+
+/** Read-only management lists. Decisions and edits live in the modules that own the data. */
+@Injectable()
+export class AdminListsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** Counters only; no chart data on Home (AP 4.1). */
+  async dashboard() {
+    const [openReports, openAppeals, openSupportTickets, businessesPendingApproval, users, businesses, listings, reviewsChecking, openAlerts] = await Promise.all([
+      this.prisma.report.count({ where: { status: { in: ["OPEN", "UNDER_REVIEW", "ESCALATED"] } } }),
+      this.prisma.appeal.count({ where: { status: { in: ["SUBMITTED", "UNDER_REVIEW"] } } }),
+      this.prisma.supportTicket.count({ where: { state: "OPEN" } }),
+      this.prisma.business.count({ where: { status: "PENDING" } }),
+      this.prisma.user.count({ where: { status: { not: "DELETED" } } }),
+      this.prisma.business.count({ where: { status: { notIn: ["DELETED", "DRAFT"] } } }),
+      this.prisma.listing.count({ where: { status: { notIn: ["DELETED", "DRAFT"] } } }),
+      this.prisma.review.count({ where: { status: "CHECKING" } }),
+      this.prisma.alert.count({ where: { status: "OPEN" } }),
+    ]);
+    return { openReports, openAppeals, openSupportTickets, businessesPendingApproval, users, businesses, listings, reviewsChecking, openAlerts, generatedAt: new Date() };
+  }
+
+  async businesses(q: ListBusinessesQueryDto) {
+    const where: Prisma.BusinessWhereInput = {
+      status: q.status,
+      plan: q.plan,
+      categoryId: q.categoryId,
+      createdAt: range(q),
+      OR: q.search?.trim() ? [{ name: contains(q.search) }, { slug: contains(q.search) }, { code: contains(q.search) }, { owner: { email: contains(q.search) } }] : undefined,
+    };
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.business.findMany({
+        where,
+        orderBy: orderByOf(q, ["createdAt", "name", "status", "ratingAverage", "publishedAt"] as const, "createdAt"),
+        ...pageArgs(q),
+        select: {
+          id: true, name: true, slug: true, code: true, status: true, plan: true, ratingAverage: true, ratingCount: true, createdAt: true, publishedAt: true,
+          category: { select: { id: true, name: true } },
+          owner: { select: { id: true, email: true, displayName: true } },
+          location: { select: { countryCode: true, cityName: true } },
+        },
+      }),
+      this.prisma.business.count({ where }),
+    ]);
+    return paginated(rows, total, q);
+  }
+
+  async listings(q: ListListingsQueryDto) {
+    const where: Prisma.ListingWhereInput = {
+      status: q.status,
+      kind: q.kind,
+      businessId: q.businessId,
+      createdAt: range(q),
+      OR: q.search?.trim() ? [{ title: contains(q.search) }, { slug: contains(q.search) }, { business: { name: contains(q.search) } }] : undefined,
+    };
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.listing.findMany({
+        where,
+        orderBy: orderByOf(q, ["createdAt", "title", "status", "kind", "visibleFrom"] as const, "createdAt"),
+        ...pageArgs(q),
+        select: { id: true, title: true, slug: true, kind: true, status: true, visibleFrom: true, visibleUntil: true, createdAt: true, business: { select: { id: true, name: true } } },
+      }),
+      this.prisma.listing.count({ where }),
+    ]);
+    return paginated(rows, total, q);
+  }
+
+  async reviews(q: ListReviewsQueryDto) {
+    const where: Prisma.ReviewWhereInput = {
+      status: q.status,
+      businessId: q.businessId,
+      listingId: q.listingId,
+      rating: q.rating,
+      createdAt: range(q),
+      body: contains(q.search),
+    };
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.review.findMany({
+        where,
+        orderBy: orderByOf(q, ["createdAt", "rating", "status"] as const, "createdAt"),
+        ...pageArgs(q),
+        select: {
+          id: true, rating: true, body: true, status: true, createdAt: true, editedAt: true,
+          author: { select: { id: true, displayName: true } },
+          business: { select: { id: true, name: true } },
+          listing: { select: { id: true, title: true } },
+        },
+      }),
+      this.prisma.review.count({ where }),
+    ]);
+    return paginated(rows, total, q);
+  }
+
+  async reports(q: ListReportsQueryDto) {
+    const where: Prisma.ReportWhereInput = {
+      status: q.status,
+      targetType: q.targetType,
+      reason: q.reason,
+      createdAt: range(q),
+      note: contains(q.search),
+    };
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.report.findMany({
+        where,
+        orderBy: orderByOf(q, ["createdAt", "status", "reason", "weight"] as const, "createdAt"),
+        ...pageArgs(q),
+        select: {
+          id: true, targetType: true, targetId: true, reason: true, status: true, weight: true, note: true, createdAt: true, decidedAt: true,
+          assignedTo: { select: { id: true, name: true } },
+        },
+      }),
+      this.prisma.report.count({ where }),
+    ]);
+    return paginated(rows, total, q);
+  }
+
+  async appeals(q: ListAppealsQueryDto) {
+    const where: Prisma.AppealWhereInput = {
+      status: q.status,
+      targetType: q.targetType,
+      createdAt: range(q),
+      text: contains(q.search),
+    };
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.appeal.findMany({
+        where,
+        orderBy: orderByOf(q, ["createdAt", "status", "decidedAt"] as const, "createdAt"),
+        ...pageArgs(q),
+        select: {
+          id: true, targetType: true, targetId: true, status: true, text: true, createdAt: true, decidedAt: true, reportId: true,
+          appellant: { select: { id: true, displayName: true } },
+        },
+      }),
+      this.prisma.appeal.count({ where }),
+    ]);
+    return paginated(rows, total, q);
+  }
+}

@@ -21,11 +21,20 @@ import * as db from "./mock/moderation";
 import { findAccount } from "./mock/catalog";
 import { recordAudit } from "./mock/audit";
 import { currentActor } from "./mock/helpers";
+import { affiliatesService } from "./affiliates.service";
+import { settings } from "./mock/settings";
+import { effectivePermissions, useSessionStore } from "@/stores/session.store";
+
+/** COPYRIGHT_RESTORE_HOLD_DAYS is read when the card is served, so a Super Admin's change reaches open appeals (R27). */
+function withHold(a: AppealItem): AppealItem {
+  if (!a.copyright) return a;
+  return { ...a, copyright: { ...a.copyright, holdWeekdays: Number(settings.find((s) => s.key === "COPYRIGHT_RESTORE_HOLD_DAYS")?.value ?? 12) } };
+}
 
 /** Actions each queue may ever offer (AP 4.2, AP 4.4). The card narrows further by state. */
 const QUEUE_ACTIONS: Record<QueueName, ModerationAction[]> = {
   review: ["clear", "remove", "restore", "record_violation", "remove_reply", "escalate_csam"],
-  appeals: ["uphold", "overturn"],
+  appeals: ["uphold", "overturn", "complainant_court"],
   held: ["release", "refuse"],
   bans: ["confirm_ban", "reject_ban"],
   csam: ["csam_confirm", "csam_clear"],
@@ -66,6 +75,15 @@ function applyDecision(input: DecisionInput): string | null {
     if (!appeal) return null;
     // Rulebook 3.10.2: never decide an appeal against your own decision, except the solo-operator case.
     if (appeal.originalAdminId === actor.id && !appeal.soloOperatorCase) return "You made the original decision, so another admin must decide this appeal.";
+    // Rulebook 14.6.1: an affiliate appeal is decided only with the affiliate key; any other appeal only with the moderator key.
+    const held = effectivePermissions(useSessionStore.getState());
+    if (action !== "complainant_court" && !held.includes(appeal.affiliate ? "DECIDE_AFFILIATE_APPEAL" : "DECIDE_APPEAL")) return "Your roles cannot decide this appeal.";
+    if (action === "complainant_court") {
+      if (!appeal.copyright) return "Only a copyright appeal has this mark.";
+      appeal.copyright.wentToCourt = { at: new Date().toISOString(), reason: input.reason, by: actor.name };
+      return null;
+    }
+    if (appeal.affiliate && (action === "uphold" || action === "overturn")) affiliatesService.applyAppealOutcome(appeal.affiliate, action);
     if (appeal.soloOperatorCase && Date.now() - new Date(appeal.decidedAt).getTime() < SELF_APPEAL_COOLING_MS) {
       return "The 24-hour cooling period has not passed yet (Rulebook 3.10.3).";
     }
@@ -137,14 +155,14 @@ export const moderationService = {
   },
 
   async appeals(): Promise<AppealItem[]> {
-    if (useMocks) return delay(oldestFirst(db.appeals, (a) => a.filedAt));
+    if (useMocks) return delay(oldestFirst(db.appeals, (a) => a.filedAt).map(withHold));
     return api.get<AppealItem[]>("/admin/queues/appeals");
   },
 
   async appeal(id: string): Promise<AppealItem> {
     if (useMocks) {
       const appeal = db.appeals.find((a) => a.id === id);
-      return appeal ? delay(appeal) : fail(404, "NOT_FOUND", "This appeal is no longer open.");
+      return appeal ? delay(withHold(appeal)) : fail(404, "NOT_FOUND", "This appeal is no longer open.");
     }
     return api.get<AppealItem>(`/admin/queues/appeals/${id}`);
   },

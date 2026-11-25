@@ -6,6 +6,7 @@ import { ACCOUNT_ACTION_LABELS } from "@/constants/reasons";
 import { delay, fail, paginate } from "./mock/delay";
 import { accounts, findAccount } from "./mock/catalog";
 import { tickets } from "./mock/support";
+import { affiliates } from "./mock/affiliates";
 import { recordAudit } from "./mock/audit";
 import { currentActor, matches, nextId } from "./mock/helpers";
 
@@ -32,7 +33,9 @@ export const accountsService = {
       const account = findAccount(id);
       if (!account) return fail(404, "NOT_FOUND", "Account not found.");
       recordAudit({ action: "Investigation access", target: `Account ${id}` });
-      return delay(account);
+      const aff = affiliates.find((x) => x.accountId === id);
+      const referral = affiliates.find((x) => x.referrals.some((r) => r.referredAccountId === id));
+      return delay({ ...account, affiliate: aff ? { id: aff.id, code: aff.code, state: aff.state } : null, referredByCode: referral?.code ?? null });
     }
     return api.get<AccountDetail>(`/admin/accounts/${id}`);
   },
@@ -115,11 +118,18 @@ export const accountsService = {
         case "end_sessions":
           a.sessions = [];
           break;
+        case "confirm_under_18":
+          // AL 6.4: Deletion pending, no recovery window, nobody can restore it; the email is NOT locked.
+          if (a.state !== "suspended" || a.suspensionReason !== "Under 18") return fail(409, "BAD_STATE", "Only an account suspended for \"Under 18\" can be confirmed.");
+          a.state = "deletion_pending";
+          a.sessions = [];
+          break;
       }
       const label = ACCOUNT_ACTION_LABELS[input.kind];
       a.history.unshift({ id: nextId("h"), at: new Date().toISOString(), text: label, adminName: currentActor().name });
       recordAudit({
         action: label,
+        ...(input.kind === "confirm_under_18" ? { note: "No recovery window; email not locked" } : {}),
         target: `Account ${a.id}`,
         oldValue: JSON.stringify(before),
         newValue: JSON.stringify({ state: a.state, req: a.requestsRestricted, block: a.purchaseBlocked, sessions: a.sessions.length }),

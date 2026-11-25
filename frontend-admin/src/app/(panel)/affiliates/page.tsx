@@ -38,7 +38,7 @@ function CounterTile({ label, value, hint }: { label: string; value: React.React
   return (
     <div className="rounded-2xl border border-line bg-surface p-4 shadow-card">
       <p className="text-caption">{label}</p>
-      <p className="mt-1 text-xl font-semibold tabular-nums">{value ?? "…"}</p>
+      <p className="mt-1 text-xl font-semibold tabular-nums">{value ?? "â€¦"}</p>
       {hint && <p className="text-caption">{hint}</p>}
     </div>
   );

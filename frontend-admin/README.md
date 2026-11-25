@@ -29,11 +29,14 @@ All accounts use password `Naampata-Admin-2026` and authenticator code `246810`.
 | `lists@naampata.com` | List Manager |
 | `csam@naampata.com` | CSAM Reviewer (sees only the CSAM Queue) |
 | `support@naampata.com` | Support Agent |
-| `operator@naampata.com` | Solo operator — all five built-in roles (AP 2.4) |
+| `affiliates@naampata.com` | Affiliate Manager (affiliate screens, masked CNIC/IBAN; no Mark Paid, CSV or settings) |
+| `operator@naampata.com` | Solo operator — all six built-in roles (AP 2.4) |
 
 Five wrong passwords/codes within 15 minutes lock the email for 30 minutes (AP 3.1). The account menu has a **Dev: preview as role** switcher (mock mode only) to see each built-in role's navigation without signing out. Mock state is in memory: a full page reload resets it.
 
 Edge cases wired into the mocks: review item `rv-1004` returns "Already decided by another admin" on first confirm; appeal `ap-2001` was decided by Hira Baig (moderator login cannot decide it); `ap-2003` is the solo-operator case for Ayesha (24-hour cooling, reason hidden, written reason required).
+
+Affiliate demo cases: `p7d2w5n8ce` (two strikes, bank changed 2 days ago, marked rows, open fake-mark appeal), `t4h8y1r6df` (Stopped, Policy breach, open Stop appeal), `j6v3b9m2gh` (Stopped, Joining condition: Ready money survives Removal), `r8f4g2t6no` (link unused 352 of 365 days: lower AFFILIATE_INACTIVE_DAYS in Settings → Affiliates and open the list to see the daily job close it), `e3a6u9i2rs` (big first payout), `y5b1c8v3pq` (watch list, bounced transfer). AFFILIATE_TAX_PERCENT is empty on purpose, so Mark Paid is blocked until it is set. Copyright appeal `ap-2004`; under-18 suspension: see Accounts → state Suspended.
 
 ## Architecture
 
@@ -77,6 +80,8 @@ src/
 * Settings table seeds a representative subset of Rulebook 7.8 and the per-spec settings lists.
 * Legal footer text for news emails is supplied by the lawyer (placeholder).
 * Work-email domain for new admins assumed `@naampata.com`.
+* `DECISION(spec-conflict)`: the brief lists an admin "Remove" for affiliates; AF 5.1.1 has none (Removed only follows a lost or unanswered Stop), so none is built. Reports about affiliate behaviour (AF 6.8) sit on the Watch list screen because AP 4.19 allows exactly four affiliate screens.
+* `TODO(spec)`: no AP 6.2 key for acknowledging alerts or for "Confirm under 18"; fixed reason lists for the affiliate and copyright actions are placeholders.
 * Passive report pages (`/reports/[slug]`) show the shared filter bar and wait for their API rows.
 * Business-language removal stays unbuilt (BL 11.8 only allows adding).
 * Idle (30 min) / 12-hour limits are enforced by the API; the client warns two minutes before.

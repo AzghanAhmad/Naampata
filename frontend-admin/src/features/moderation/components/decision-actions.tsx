@@ -28,9 +28,10 @@ const ACTION_PERMISSION: Record<ModerationAction, PermissionKey> = {
   leave_hidden: "DECIDE_REVIEW",
   csam_confirm: "VIEW_CSAM",
   csam_clear: "VIEW_CSAM",
+  complainant_court: "MARK_COMPLAINANT_COURT",
 };
 
-const DANGER: ModerationAction[] = ["remove", "record_violation", "escalate_csam", "confirm_ban", "refuse", "dead_link_remove", "csam_confirm", "uphold"];
+const DANGER: ModerationAction[] = ["complainant_court", "remove", "record_violation", "escalate_csam", "confirm_ban", "refuse", "dead_link_remove", "csam_confirm", "uphold"];
 
 export interface ActionSpec {
   action: ModerationAction;

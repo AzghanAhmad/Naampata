@@ -1,6 +1,7 @@
 import type { Feature } from "./moderation";
 
-export type AccountState = "active" | "suspended";
+/** A confirmed under-18 account is deleted, not kept suspended: Deletion pending, no recovery window (AL 6.4). */
+export type AccountState = "active" | "suspended" | "deletion_pending";
 export type PlanName = "Free" | "Paid monthly" | "Paid yearly";
 
 export interface AccountSummary {
@@ -108,6 +109,9 @@ export interface AccountDetail extends AccountSummary {
   history: HistoryRow[];
   sessions: ActiveSession[];
   totals: AccountTotals;
+  /** AP 4.6 identity block: the affiliate record of this account, and the code it was referred by (AL 11.1). */
+  affiliate?: { id: string; code: string; state: string } | null;
+  referredByCode?: string | null;
 }
 
 /** The reduced view a Support Agent gets from a ticket (AP 2.2): never admin names. */
@@ -130,7 +134,8 @@ export type AccountActionKind =
   | "restrict_requests"
   | "lift_requests_restriction"
   | "lift_purchase_block"
-  | "end_sessions";
+  | "end_sessions"
+  | "confirm_under_18";
 
 export interface AccountActionInput {
   accountId: string;

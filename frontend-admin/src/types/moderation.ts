@@ -1,3 +1,5 @@
+import type { AffiliateAppealContext } from "./affiliate";
+
 export type Feature = "offer" | "event" | "auction" | "request" | "opportunity" | "review" | "chat" | "listing";
 
 export type Threshold = "A" | "B";
@@ -19,7 +21,8 @@ export type ModerationAction =
   | "dead_link_remove"
   | "leave_hidden"
   | "csam_confirm"
-  | "csam_clear";
+  | "csam_clear"
+  | "complainant_court";
 
 export type QueueName = "review" | "appeals" | "held" | "bans" | "csam" | "dead_links" | "rule_hidden";
 
@@ -107,6 +110,21 @@ export interface ReviewQueueItem {
   targetHref: string;
 }
 
+/** Rulebook 3.10.9: what a copyright appeal adds. The system emails the appeal to the complainant the moment it is sent. */
+export interface CopyrightAppeal {
+  postalAddress: string;
+  phone: string;
+  /** The required good-faith tick-box was ticked. */
+  tickBoxAccepted: boolean;
+  /** The hold counts weekdays from the day the appeal was received, not from any admin action (R27). */
+  receivedAt: string;
+  emailedToComplainantAt: string;
+  complainantEmail: string;
+  /** From COPYRIGHT_RESTORE_HOLD_DAYS when the card is read. */
+  holdWeekdays: number;
+  wentToCourt?: { at: string; reason: string; by: string };
+}
+
 export interface AppealItem {
   id: string;
   feature: Feature;
@@ -124,6 +142,9 @@ export interface AppealItem {
   /** Rulebook 3.10.3: one moderator only, and they made the original decision. */
   soloOperatorCase: boolean;
   purchaseBlock?: { reversals: { date: string; store: "Apple" | "Google"; product: string }[] };
+  copyright?: CopyrightAppeal;
+  /** AF 11.4: an affiliate appeal, decided only by an Affiliate Manager or Super Admin (Rulebook 14.6.1). */
+  affiliate?: AffiliateAppealContext;
   targetHref: string;
 }
 

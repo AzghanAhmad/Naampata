@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { DecisionSource } from "@/components/admin/decision-source";
 import { Clock, Copyright, ExternalLink, ImageIcon, PauseCircle } from "lucide-react";
 import { Badge, Card } from "@/components/ui";
 import { KeyValues } from "@/components/admin/key-values";
@@ -80,6 +81,7 @@ export function ReviewCard({ item }: { item: ReviewQueueItem }) {
             <Badge tone="navy">{FEATURE_LABELS[item.feature]}</Badge>
             <Badge tone={item.threshold === "A" ? "warning" : "neutral"}>Threshold {item.threshold}</Badge>
             {item.visibility === "emergency_hidden" && <Badge tone="danger" dot>Emergency-hidden</Badge>}
+            {item.visibility !== "visible" && <DecisionSource automatic />}
             {item.lowPriority && <Badge tone="neutral">Low priority: poster already closed it</Badge>}
             {item.visibility === "rule_hidden" && <Badge tone="warning" dot>Rule-hidden</Badge>}
           </div>
@@ -112,6 +114,8 @@ export function ReviewCard({ item }: { item: ReviewQueueItem }) {
                   { label: "Email", value: item.copyright.email },
                   { label: "Link", value: item.copyright.link },
                   { label: "What was copied and why", value: item.copyright.whatCopiedAndWhy },
+                  { label: "Good-faith statement", value: `Ticked · ${formatDateTime(item.copyright.goodFaithTickedAt)}` },
+                  ...(item.copyright.filedFromNotice ? [{ label: "Source", value: "Filed by a Super Admin for a notice sent by email or post; no email code was sent" }] : []),
                 ]}
               />
             </div>

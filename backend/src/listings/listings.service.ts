@@ -1,0 +1,349 @@
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { ActorType, AnalyticsEventType, BusinessStatus, ListingKind, ListingStatus, NotificationCategory, Prisma } from "@prisma/client";
+import { PrismaService } from "../prisma/prisma.service";
+import { AuditService } from "../audit/audit.service";
+import { NotificationsService } from "../notifications/notifications.service";
+import { AnalyticsService } from "../analytics/analytics.service";
+import { BusinessAccessService } from "../businesses/business-access.service";
+import { PERMISSIONS } from "../common/constants/permissions";
+import { orderByOf, pageArgs, paginated } from "../common/utils/pagination";
+import { shortCode, slugify } from "../common/utils/slug";
+import type { Principal } from "../common/interfaces/principal";
+import { CreateListingDto, UpdateListingDto } from "./dto/listing-fields.dto";
+import { ListingQueryDto, ListingSort, MyListingsQueryDto } from "./dto/listing-query.dto";
+import { EDITABLE_STATUSES, validateListing } from "./listing-rules";
+
+const listingSelect = {
+  id: true,
+  businessId: true,
+  kind: true,
+  slug: true,
+  title: true,
+  description: true,
+  status: true,
+  categoryId: true,
+  reachLevel: true,
+  reachPlace: true,
+  visibleFrom: true,
+  visibleUntil: true,
+  startsAt: true,
+  endsAt: true,
+  daysBought: true,
+  daysUsed: true,
+  searchTerms: true,
+  details: true,
+  removedReason: true,
+  createdAt: true,
+  updatedAt: true,
+  category: { select: { id: true, name: true, slug: true } },
+  media: { select: { id: true, url: true, alt: true, sortOrder: true }, orderBy: { sortOrder: "asc" } },
+  business: { select: { id: true, name: true, slug: true, status: true, ownerId: true, location: { select: { countryCode: true, cityId: true, cityName: true, area: true } } } },
+} satisfies Prisma.ListingSelect;
+
+type ListingRow = Prisma.ListingGetPayload<{ select: typeof listingSelect }>;
+
+/** `ownerId` and the removal reason are private; strangers get neither. */
+function toPublic({ removedReason: _removedReason, business, ...rest }: ListingRow) {
+  const { ownerId: _ownerId, status: _status, ...publicBusiness } = business;
+  return { ...rest, business: publicBusiness };
+}
+
+const SORTABLE_MINE = ["createdAt", "updatedAt", "startsAt", "endsAt", "title"] as const;
+
+@Injectable()
+export class ListingsService {
+  private readonly logger = new Logger(ListingsService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly access: BusinessAccessService,
+    private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
+    private readonly analytics: AnalyticsService,
+  ) {}
+
+  /** Public rule: status LIVE and paid days not yet used up (days are bought in the mobile app). */
+  isPubliclyVisible(l: Pick<ListingRow, "status" | "daysBought" | "daysUsed" | "business">): boolean {
+    return l.status === ListingStatus.LIVE && l.daysBought > l.daysUsed && l.business.status === BusinessStatus.LIVE;
+  }
+
+  private async uniqueSlug(title: string): Promise<string> {
+    for (let i = 0; i < 8; i++) {
+      const slug = `${slugify(title)}-${shortCode(5)}`;
+      if (!(await this.prisma.listing.findUnique({ where: { slug }, select: { id: true } }))) return slug;
+    }
+    throw new ConflictException("Could not allocate an address for this item. Please try again.");
+  }
+
+  private async assertCategory(kind: ListingKind, categoryId?: string) {
+    if (!categoryId) return;
+    const cat = await this.prisma.listingCategory.findUnique({ where: { id: categoryId }, select: { kind: true, hidden: true } });
+    if (!cat || cat.hidden) throw new BadRequestException("That category does not exist.");
+    if (cat.kind !== kind) throw new BadRequestException("That category belongs to a different kind of post.");
+  }
+
+  async create(user: Principal, dto: CreateListingDto) {
+    const business = await this.access.requireManage(dto.businessId, user.id);
+    const submitting = !dto.draft;
+    if (business.status === BusinessStatus.SUSPENDED || business.status === BusinessStatus.REJECTED) throw new ConflictException("This business cannot post right now.");
+    if (submitting && business.status !== BusinessStatus.LIVE) throw new ConflictException("Only a live business can send posts on. Save this as a draft for now.");
+    validateListing(dto, submitting);
+    await this.assertCategory(dto.kind, dto.categoryId);
+
+    const slug = await this.uniqueSlug(dto.title);
+    const created = await this.prisma.listing.create({
+      data: {
+        businessId: dto.businessId,
+        kind: dto.kind,
+        slug,
+        title: dto.title.trim(),
+        description: dto.description.trim(),
+        status: submitting ? ListingStatus.PENDING : ListingStatus.DRAFT,
+        categoryId: dto.categoryId ?? null,
+        reachLevel: dto.reachLevel ?? null,
+        reachPlace: dto.reachPlace ?? null,
+        visibleFrom: dto.visibleFrom ?? null,
+        visibleUntil: dto.visibleUntil ?? null,
+        startsAt: dto.startsAt ?? null,
+        endsAt: dto.endsAt ?? null,
+        searchTerms: (dto.searchTerms ?? []).map((t) => t.toLowerCase()),
+        details: (dto.details ?? {}) as Prisma.InputJsonValue,
+        media: { create: (dto.images ?? []).map((url, i) => ({ url, sortOrder: i })) },
+      },
+      select: listingSelect,
+    });
+    return created;
+  }
+
+  /** Public list: LIVE items whose business is LIVE and whose bought days are not used up. */
+  async list(q: ListingQueryDto) {
+    const now = new Date();
+    const and: Prisma.ListingWhereInput[] = [
+      { OR: [{ visibleFrom: null }, { visibleFrom: { lte: now } }] },
+      { OR: [{ visibleUntil: null }, { visibleUntil: { gte: now } }] },
+    ];
+    if (q.q?.trim()) {
+      const text = q.q.trim();
+      and.push({
+        OR: [
+          { title: { contains: text, mode: "insensitive" } },
+          { description: { contains: text, mode: "insensitive" } },
+          { searchTerms: { has: text.toLowerCase() } },
+          { business: { name: { contains: text, mode: "insensitive" } } },
+        ],
+      });
+    }
+    const locationFilter: Prisma.BusinessLocationWhereInput = {};
+    if (q.countryCode) locationFilter.countryCode = q.countryCode.toUpperCase();
+    if (q.cityId) locationFilter.cityId = q.cityId;
+
+    const where: Prisma.ListingWhereInput = {
+      status: ListingStatus.LIVE,
+      // Column-to-column comparison through a Prisma field reference: daysUsed < daysBought.
+      daysUsed: { lt: this.prisma.listing.fields.daysBought },
+      kind: q.kind,
+      categoryId: q.categoryId,
+      businessId: q.businessId,
+      startsAt: q.startsFrom || q.startsTo ? { gte: q.startsFrom, lte: q.startsTo } : undefined,
+      business: { status: BusinessStatus.LIVE, ...(Object.keys(locationFilter).length ? { location: locationFilter } : {}) },
+      AND: and,
+    };
+    const nullsLast = (field: "endsAt" | "startsAt") => [{ [field]: { sort: "asc", nulls: "last" } }, { createdAt: "desc" }] as Prisma.ListingOrderByWithRelationInput[];
+    const orderBy: Prisma.ListingOrderByWithRelationInput[] =
+      q.sort === ListingSort.ENDING_SOON ? nullsLast("endsAt") : q.sort === ListingSort.STARTS_SOON ? nullsLast("startsAt") : [{ createdAt: "desc" }];
+
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.listing.findMany({ where, orderBy, select: listingSelect, ...pageArgs(q) }),
+      this.prisma.listing.count({ where }),
+    ]);
+    return paginated(rows.map(toPublic), total, q);
+  }
+
+  /** Listings of the business the caller owns or helps run. */
+  async mine(userId: string, q: MyListingsQueryDto) {
+    const where: Prisma.ListingWhereInput = {
+      kind: q.kind,
+      status: q.status ?? { not: ListingStatus.DELETED },
+      business: { status: { not: BusinessStatus.DELETED }, OR: [{ ownerId: userId }, { members: { some: { userId } } }] },
+    };
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.listing.findMany({ where, orderBy: orderByOf(q, SORTABLE_MINE, "createdAt"), select: listingSelect, ...pageArgs(q) }),
+      this.prisma.listing.count({ where }),
+    ]);
+    return paginated(rows, total, q);
+  }
+
+  private async findRow(id: string): Promise<ListingRow> {
+    const row = await this.prisma.listing.findUnique({ where: { id }, select: listingSelect });
+    if (!row || row.status === ListingStatus.DELETED) throw new NotFoundException("Listing not found.");
+    return row;
+  }
+
+  async findOne(id: string, principal?: Principal) {
+    const row = await this.findRow(id);
+    const isAdmin = principal?.type === "ADMIN" && principal.permissions.includes(PERMISSIONS.LISTING_READ);
+    let member = false;
+    if (principal?.type === "USER") {
+      const { role } = await this.access.roleOf(row.businessId, principal.id).catch(() => ({ role: null }));
+      member = role !== null;
+    }
+    if (member || isAdmin) return row;
+    if (!this.isPubliclyVisible(row)) throw new NotFoundException("Listing not found.");
+    this.analytics.track({ type: AnalyticsEventType.LISTING_VIEW, userId: principal?.type === "USER" ? principal.id : undefined, viewerKey: principal?.id, businessId: row.businessId, listingId: row.id });
+    return toPublic(row);
+  }
+
+  async update(id: string, user: Principal, dto: UpdateListingDto) {
+    const row = await this.findRow(id);
+    await this.access.requireManage(row.businessId, user.id);
+    if (!EDITABLE_STATUSES.includes(row.status)) {
+      throw new ConflictException("A live or scheduled item cannot be edited. Duplicate it, change the copy and send that instead.");
+    }
+    const submitting = row.status === ListingStatus.PENDING || !!dto.submit;
+    if (dto.submit && row.status === ListingStatus.DRAFT) {
+      const { role: _r, business } = await this.access.roleOf(row.businessId, user.id);
+      if (business.status !== BusinessStatus.LIVE) throw new ConflictException("Only a live business can send posts on.");
+    }
+    const merged = {
+      kind: row.kind,
+      visibleFrom: dto.visibleFrom ?? row.visibleFrom,
+      visibleUntil: dto.visibleUntil ?? row.visibleUntil,
+      startsAt: dto.startsAt ?? row.startsAt,
+      endsAt: dto.endsAt ?? row.endsAt,
+      details: dto.details ?? (row.details as Record<string, unknown>),
+    };
+    validateListing(merged, submitting);
+    await this.assertCategory(row.kind, dto.categoryId);
+
+    return this.prisma.$transaction(async (tx) => {
+      if (dto.images) {
+        await tx.listingMedia.deleteMany({ where: { listingId: id } });
+        await tx.listingMedia.createMany({ data: dto.images.map((url, i) => ({ listingId: id, url, sortOrder: i })) });
+      }
+      return tx.listing.update({
+        where: { id },
+        data: {
+          title: dto.title?.trim(),
+          description: dto.description?.trim(),
+          categoryId: dto.categoryId,
+          reachLevel: dto.reachLevel,
+          reachPlace: dto.reachPlace,
+          visibleFrom: dto.visibleFrom,
+          visibleUntil: dto.visibleUntil,
+          startsAt: dto.startsAt,
+          endsAt: dto.endsAt,
+          searchTerms: dto.searchTerms?.map((t) => t.toLowerCase()),
+          details: dto.details as Prisma.InputJsonValue | undefined,
+          status: dto.submit && row.status === ListingStatus.DRAFT ? ListingStatus.PENDING : undefined,
+        },
+        select: listingSelect,
+      });
+    });
+  }
+
+  /** Owner soft delete; bought days are not returned (spec Rule 2.5.6). */
+  async remove(id: string, user: Principal) {
+    const row = await this.findRow(id);
+    await this.access.requireManage(row.businessId, user.id);
+    await this.prisma.listing.update({ where: { id }, data: { status: ListingStatus.DELETED } });
+    return { id, status: ListingStatus.DELETED };
+  }
+
+  /** A fresh DRAFT with the same content: the way to "edit" something that is live. */
+  async duplicate(id: string, user: Principal) {
+    const row = await this.prisma.listing.findUnique({ where: { id }, include: { media: { orderBy: { sortOrder: "asc" } } } });
+    if (!row || row.status === ListingStatus.DELETED) throw new NotFoundException("Listing not found.");
+    await this.access.requireManage(row.businessId, user.id);
+    const slug = await this.uniqueSlug(row.title);
+    return this.prisma.listing.create({
+      data: {
+        businessId: row.businessId,
+        kind: row.kind,
+        slug,
+        title: row.title,
+        description: row.description,
+        status: ListingStatus.DRAFT,
+        categoryId: row.categoryId,
+        reachLevel: row.reachLevel,
+        reachPlace: row.reachPlace,
+        startsAt: row.startsAt,
+        endsAt: row.endsAt,
+        searchTerms: row.searchTerms,
+        details: (row.details ?? {}) as Prisma.InputJsonValue,
+        media: { create: row.media.map((m) => ({ url: m.url, alt: m.alt, sortOrder: m.sortOrder })) },
+      },
+      select: listingSelect,
+    });
+  }
+
+  /** Stops a scheduled or live item. Opportunities are ended or deleted instead (BO lifecycle). */
+  async cancel(id: string, user: Principal) {
+    const row = await this.findRow(id);
+    await this.access.requireManage(row.businessId, user.id);
+    if (row.kind === ListingKind.OPPORTUNITY) throw new BadRequestException("A business opportunity cannot be cancelled. End or delete it instead.");
+    const res = await this.prisma.listing.updateMany({ where: { id, status: { in: [ListingStatus.SCHEDULED, ListingStatus.LIVE] } }, data: { status: ListingStatus.CANCELLED } });
+    if (res.count === 0) throw new ConflictException("Only a scheduled or live item can be cancelled.");
+    return { id, status: ListingStatus.CANCELLED };
+  }
+
+  // ---- admin ---------------------------------------------------------------------------------------------------
+
+  async adminRemove(id: string, admin: Principal, reason: string, ip?: string, ua?: string) {
+    const row = await this.findRow(id);
+    const removable: ListingStatus[] = [ListingStatus.PENDING, ListingStatus.SCHEDULED, ListingStatus.LIVE];
+    await this.prisma.$transaction(async (tx) => {
+      const res = await tx.listing.updateMany({ where: { id, status: { in: removable } }, data: { status: ListingStatus.REMOVED, removedReason: reason } });
+      if (res.count === 0) throw new ConflictException("Only a pending, scheduled or live item can be removed.");
+      await this.audit.recordInTx(tx, {
+        actorId: admin.id,
+        actorType: ActorType.ADMIN,
+        roleUsed: admin.roles[0] ?? null,
+        action: "LISTING_REMOVED",
+        resourceType: "Listing",
+        resourceId: id,
+        oldValue: { status: row.status },
+        newValue: { status: ListingStatus.REMOVED },
+        reason,
+        ipAddress: ip,
+        userAgent: ua,
+      });
+    });
+    await this.tellOwner(row, "Your post was removed", `"${row.title}" was removed. Reason: ${reason}`);
+    return { id, status: ListingStatus.REMOVED };
+  }
+
+  /** A restored item goes live again if days remain and its end has not passed; otherwise it is ENDED. */
+  async adminRestore(id: string, admin: Principal, note?: string, ip?: string, ua?: string) {
+    const row = await this.findRow(id);
+    if (row.status !== ListingStatus.REMOVED) throw new ConflictException("Only a removed item can be restored.");
+    const live = row.daysBought > row.daysUsed && (!row.endsAt || row.endsAt > new Date());
+    const next = live ? ListingStatus.LIVE : ListingStatus.ENDED;
+    await this.prisma.$transaction(async (tx) => {
+      const res = await tx.listing.updateMany({ where: { id, status: ListingStatus.REMOVED }, data: { status: next, removedReason: null } });
+      if (res.count === 0) throw new ConflictException("Only a removed item can be restored.");
+      await this.audit.recordInTx(tx, {
+        actorId: admin.id,
+        actorType: ActorType.ADMIN,
+        roleUsed: admin.roles[0] ?? null,
+        action: "LISTING_RESTORED",
+        resourceType: "Listing",
+        resourceId: id,
+        oldValue: { status: ListingStatus.REMOVED },
+        newValue: { status: next },
+        note: note ?? null,
+        ipAddress: ip,
+        userAgent: ua,
+      });
+    });
+    await this.tellOwner(row, "Your post was restored", `"${row.title}" was restored.`);
+    return { id, status: next };
+  }
+
+  private async tellOwner(row: ListingRow, title: string, body: string) {
+    try {
+      await this.notifications.notify(row.business.ownerId, { category: NotificationCategory.LISTINGS, title, body, href: "/business/posts" });
+    } catch (e) {
+      this.logger.warn(`Owner notification failed for listing ${row.id}: ${(e as Error).message}`);
+    }
+  }
+}

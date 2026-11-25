@@ -53,6 +53,7 @@ export default function AccountsPage() {
               <option value="">All states</option>
               <option value="active">Active</option>
               <option value="suspended">Suspended</option>
+              <option value="deletion_pending">Deletion pending</option>
             </Select>
           </>
         }

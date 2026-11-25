@@ -1,0 +1,67 @@
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from "@nestjs/common";
+import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
+import { Audience, ClientInfo, ClientInfoValue, CurrentUser, Permissions } from "../common/decorators";
+import { PERMISSIONS } from "../common/constants/permissions";
+import { PaginationQueryDto } from "../common/dto/pagination.dto";
+import type { Principal } from "../common/interfaces/principal";
+import { AdminUsersService } from "./admin-users.service";
+import { ActivateUserDto, ListUsersQueryDto, SuspendUserDto, UpdateUserDto } from "./dto/admin-users.dto";
+
+@ApiTags("Admin users")
+@ApiBearerAuth()
+@Audience("ADMIN")
+@Controller("admin/users")
+export class AdminUsersController {
+  constructor(private readonly users: AdminUsersService) {}
+
+  @Get()
+  @Permissions(PERMISSIONS.USER_READ)
+  @ApiOperation({ summary: "List accounts; filter by status, country, date range; search email or name" })
+  @ApiOkResponse({ description: "Paginated accounts (sort: createdAt, email, displayName, lastLoginAt, status)" })
+  list(@Query() query: ListUsersQueryDto) {
+    return this.users.list(query);
+  }
+
+  @Get(":id")
+  @Permissions(PERMISSIONS.USER_READ)
+  @ApiOperation({ summary: "Full account detail with business, review and report counts, session count" })
+  @ApiResponse({ status: 404, description: "Account not found" })
+  detail(@Param("id", ParseUUIDPipe) id: string) {
+    return this.users.detail(id);
+  }
+
+  @Get(":id/activity")
+  @Permissions(PERMISSIONS.USER_READ)
+  @ApiOperation({ summary: "Audit rows about or by the account, plus its recent sessions" })
+  @ApiOkResponse({ description: "Sessions and a page of audit rows" })
+  activity(@Param("id", ParseUUIDPipe) id: string, @Query() query: PaginationQueryDto) {
+    return this.users.activity(id, query);
+  }
+
+  @Post(":id/suspend")
+  @HttpCode(200)
+  @Permissions(PERMISSIONS.USER_SUSPEND)
+  @ApiOperation({ summary: "Suspend an account (reason required); ends all its sessions and notifies the person" })
+  @ApiResponse({ status: 200, description: "Account suspended" })
+  @ApiResponse({ status: 409, description: "Already suspended" })
+  suspend(@CurrentUser() me: Principal, @Param("id", ParseUUIDPipe) id: string, @Body() dto: SuspendUserDto, @ClientInfo() client: ClientInfoValue) {
+    return this.users.suspend(me, id, dto.reason, client);
+  }
+
+  @Post(":id/activate")
+  @HttpCode(200)
+  @Permissions(PERMISSIONS.USER_ACTIVATE)
+  @ApiOperation({ summary: "Lift a suspension" })
+  @ApiResponse({ status: 200, description: "Account active again" })
+  activate(@CurrentUser() me: Principal, @Param("id", ParseUUIDPipe) id: string, @Body() dto: ActivateUserDto, @ClientInfo() client: ClientInfoValue) {
+    return this.users.activate(me, id, dto.reason, client);
+  }
+
+  @Patch(":id")
+  @Permissions(PERMISSIONS.USER_UPDATE)
+  @ApiOperation({ summary: "Correct limited account fields (display name, country); reason required" })
+  @ApiResponse({ status: 200, description: "Account updated" })
+  update(@CurrentUser() me: Principal, @Param("id", ParseUUIDPipe) id: string, @Body() dto: UpdateUserDto, @ClientInfo() client: ClientInfoValue) {
+    return this.users.update(me, id, dto, client);
+  }
+}

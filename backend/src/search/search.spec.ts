@@ -1,0 +1,223 @@
+import { BadGatewayException } from "@nestjs/common";
+import { Test } from "@nestjs/testing";
+import { PrismaService } from "../prisma/prisma.service";
+import { AnalyticsService } from "../analytics/analytics.service";
+import { CategoriesService } from "../businesses/categories.service";
+import { GoogleSearchService } from "../integrations/google/google-search.service";
+import { GoogleSearchProvider } from "../integrations/google/google-search.provider";
+import { sanitiseGoogleResponse } from "../integrations/google/google-response";
+import { OpenSearchSearchProvider } from "../integrations/opensearch/opensearch-search.provider";
+import { ConfigService } from "@nestjs/config";
+import { DatabaseSearchProvider } from "./providers/database-search.provider";
+import { selectSearchProvider } from "./search-provider.factory";
+import { SearchProvider } from "./search.provider";
+import { SearchService } from "./search.service";
+import { SearchQueryDto } from "./dto/search-query.dto";
+import { SearchQuery, SearchSort } from "./search.types";
+import { isOpenNow } from "./open-now";
+import { boundingBox, haversineKm } from "./geo";
+
+const base: SearchQuery = { radiusKm: 25, includeOtherCities: true, sort: SearchSort.RELEVANCE, page: 1, limit: 20 };
+
+const biz = (id: string, over: Record<string, any> = {}) => ({
+  id,
+  slug: `${id}-abcd`,
+  name: id,
+  tagline: null,
+  products: [],
+  priceRange: null,
+  ratingAverage: 0,
+  ratingCount: 0,
+  publishedAt: new Date("2026-01-01"),
+  createdAt: new Date("2026-01-01"),
+  category: null,
+  location: { countryCode: "PK", cityId: "c1", cityName: "Lahore", area: null, latitude: 31.5, longitude: 74.3, city: { timeZone: "Asia/Karachi" } },
+  hours: [],
+  media: [],
+  ...over,
+});
+
+describe("selectSearchProvider", () => {
+  const providers = { database: { id: "db" }, google: { id: "g" }, opensearch: { id: "os" } } as unknown as Record<"database" | "google" | "opensearch", SearchProvider>;
+  it("picks the configured provider and falls back to the database", () => {
+    expect(selectSearchProvider("google", providers)).toBe(providers.google);
+    expect(selectSearchProvider("opensearch", providers)).toBe(providers.opensearch);
+    expect(selectSearchProvider("database", providers)).toBe(providers.database);
+    expect(selectSearchProvider("typo", providers)).toBe(providers.database);
+  });
+});
+
+describe("SearchService", () => {
+  it("delegates to the provider, tracks a SEARCH event and never lets analytics break the call", async () => {
+    const provider = { search: jest.fn().mockResolvedValue({ items: [{ id: "1" }], total: 7, page: 1, limit: 20 }), suggest: jest.fn() };
+    const analytics = { track: jest.fn(() => { throw new Error("boom"); }) };
+    const mod = await Test.createTestingModule({ providers: [SearchService, { provide: SearchProvider, useValue: provider }, { provide: AnalyticsService, useValue: analytics }] }).compile();
+    const dto = Object.assign(new SearchQueryDto(), { q: "  bakery ", countryCode: "pk" });
+    const res = await mod.get(SearchService).search(dto, { id: "u1", type: "USER", email: "", roles: [], permissions: [] });
+    expect(provider.search).toHaveBeenCalledWith(expect.objectContaining({ text: "bakery", countryCode: "PK" }));
+    expect(analytics.track).toHaveBeenCalledWith(expect.objectContaining({ type: "SEARCH", userId: "u1", resultCount: 7 }));
+    expect(res.meta.total).toBe(7);
+  });
+});
+
+describe("DatabaseSearchProvider", () => {
+  let prisma: Record<string, any>;
+  let provider: DatabaseSearchProvider;
+  const categories = { descendantIds: jest.fn() };
+
+  beforeEach(async () => {
+    prisma = { business: { findMany: jest.fn().mockResolvedValue([]) }, businessCategory: { findMany: jest.fn().mockResolvedValue([]) } };
+    categories.descendantIds.mockResolvedValue(["cat", "child"]);
+    const mod = await Test.createTestingModule({ providers: [DatabaseSearchProvider, { provide: PrismaService, useValue: prisma }, { provide: CategoriesService, useValue: categories }] }).compile();
+    provider = mod.get(DatabaseSearchProvider);
+  });
+
+  it("only searches LIVE businesses and filters by category tree, country, price and each word", async () => {
+    await provider.search({ ...base, text: "fresh bread", categoryId: "cat", countryCode: "PK", priceRange: ["$$"] });
+    const where = prisma.business.findMany.mock.calls[0][0].where;
+    expect(where.status).toBe("LIVE");
+    expect(where.categoryId).toEqual({ in: ["cat", "child"] });
+    expect(where.priceRange).toEqual({ in: ["$$"] });
+    expect(where.location).toEqual({ countryCode: "PK" });
+    expect(where.AND).toHaveLength(2);
+  });
+
+  it("adds a bounding box only when other cities are switched off", async () => {
+    await provider.search({ ...base, lat: 31.5, lng: 74.3, includeOtherCities: false });
+    const loc = prisma.business.findMany.mock.calls[0][0].where.location;
+    expect(loc.latitude.gte).toBeLessThan(31.5);
+    expect(loc.longitude.lte).toBeGreaterThan(74.3);
+  });
+
+  it("splits Nearby from Also available, hides distance in group 2 and keeps Nearby first", async () => {
+    prisma.business.findMany.mockResolvedValue([
+      biz("far", { location: { ...biz("x").location, latitude: 24.8, longitude: 67.0, cityId: "c2" } }),
+      biz("near", { location: { ...biz("x").location, latitude: 31.51, longitude: 74.31 } }),
+      biz("nopin", { location: { ...biz("x").location, latitude: null, longitude: null } }),
+    ]);
+    const page = await provider.search({ ...base, lat: 31.5, lng: 74.3, sort: SearchSort.NEAREST });
+    expect(page.items.map((i) => [i.id, i.group])).toEqual([["near", "NEARBY"], ["far", "ALSO_AVAILABLE"], ["nopin", "ALSO_AVAILABLE"]]);
+    expect(page.items[0].distanceKm).toBeGreaterThan(0);
+    expect(page.items[1].distanceKm).toBeNull();
+  });
+
+  it("drops Also available when includeOtherCities is false", async () => {
+    prisma.business.findMany.mockResolvedValue([biz("in"), biz("out", { location: { ...biz("x").location, cityId: "c9" } })]);
+    const page = await provider.search({ ...base, cityId: "c1", includeOtherCities: false });
+    expect(page.items.map((i) => i.id)).toEqual(["in"]);
+  });
+
+  it("sorts by the whitelisted sorts and ends every sort with the id", async () => {
+    prisma.business.findMany.mockResolvedValue([
+      biz("b", { ratingAverage: 4, ratingCount: 10, publishedAt: new Date("2026-03-01") }),
+      biz("a", { ratingAverage: 4, ratingCount: 10, publishedAt: new Date("2026-02-01") }),
+      biz("c", { ratingAverage: 5, ratingCount: 1, publishedAt: new Date("2026-01-01") }),
+    ]);
+    const ids = async (sort: SearchSort) => (await provider.search({ ...base, sort })).items.map((i) => i.id);
+    expect(await ids(SearchSort.RATING)).toEqual(["c", "a", "b"]);
+    expect(await ids(SearchSort.REVIEWS)).toEqual(["a", "b", "c"]);
+    expect(await ids(SearchSort.NEWEST)).toEqual(["b", "a", "c"]);
+  });
+
+  it("ranks name matches above tagline matches for relevance", async () => {
+    prisma.business.findMany.mockResolvedValue([biz("t", { name: "Zed", tagline: "great bread" }), biz("n", { name: "Bread House" })]);
+    const page = await provider.search({ ...base, text: "bread" });
+    expect(page.items.map((i) => i.id)).toEqual(["n", "t"]);
+  });
+
+  it("filters open now and paginates in memory", async () => {
+    const allDay = [{ dayOfWeek: 0, open24h: true, closed: false, opensAt: null, closesAt: null, timeZone: null }];
+    const hours = [0, 1, 2, 3, 4, 5, 6].map((d) => ({ ...allDay[0], dayOfWeek: d }));
+    prisma.business.findMany.mockResolvedValue([biz("open1", { hours }), biz("shut", { hours: hours.map((h) => ({ ...h, open24h: false, closed: true })) }), biz("open2", { hours })]);
+    const page = await provider.search({ ...base, openNow: true, limit: 1, page: 2 });
+    expect(page.total).toBe(2);
+    expect(page.items.map((i) => i.id)).toEqual(["open2"]);
+  });
+
+  it("suggests nothing under 2 characters", async () => {
+    expect(await provider.suggest("a")).toEqual([]);
+    expect(prisma.business.findMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("open now and geo helpers", () => {
+  it("evaluates hours in the business time zone and reports unknown without hours", () => {
+    // 2026-06-01 is a Monday; 08:00 UTC is 13:00 in Karachi.
+    const now = new Date("2026-06-01T08:00:00Z");
+    const row = { dayOfWeek: 1, open24h: false, closed: false, opensAt: "09:00", closesAt: "18:00", timeZone: "Asia/Karachi" };
+    expect(isOpenNow([row], now)).toBe(true);
+    expect(isOpenNow([{ ...row, timeZone: "UTC" }], now)).toBe(false);
+    expect(isOpenNow([], now)).toBeNull();
+    expect(isOpenNow([{ ...row, timeZone: "Not/AZone" }], now)).toBe(false);
+  });
+
+  it("computes distances and boxes", () => {
+    expect(haversineKm(31.5, 74.3, 31.5, 74.3)).toBe(0);
+    expect(haversineKm(31.5497, 74.3436, 24.8607, 67.0011)).toBeGreaterThan(1000);
+    const box = boundingBox(31.5, 74.3, 10);
+    expect(box.maxLat - box.minLat).toBeCloseTo(0.18, 1);
+  });
+});
+
+describe("Google provider", () => {
+  it("sanitises markup, control characters, bad links and oversize text", () => {
+    const page = sanitiseGoogleResponse({
+      searchInformation: { totalResults: "1234" },
+      items: [
+        { title: "<b>Good</b> \u0007 shop", snippet: "x".repeat(900), link: "https://example.com/a", displayLink: "example.com" },
+        { title: "Bad link", link: "javascript:alert(1)" },
+        { title: "", link: "https://example.com/b" },
+        "garbage",
+        null,
+      ],
+    });
+    expect(page.total).toBe(1234);
+    expect(page.results).toHaveLength(1);
+    expect(page.results[0].title).toBe("Good shop");
+    expect(page.results[0].snippet).toHaveLength(500);
+  });
+
+  it("rejects a non-object response", () => {
+    expect(() => sanitiseGoogleResponse("nope")).toThrow();
+    expect(sanitiseGoogleResponse({}).results).toEqual([]);
+  });
+
+  const config = (search: Record<string, string>) => ({ get: () => ({ provider: "google", opensearchUrl: "", ...search }) }) as unknown as ConfigService<never, true>;
+
+  it("turns upstream failures into a safe 502 that never contains the API key", async () => {
+    const original = global.fetch;
+    global.fetch = jest.fn().mockRejectedValue(new Error("https://www.googleapis.com/customsearch/v1?key=SECRETKEY failed")) as never;
+    const service = new GoogleSearchService(config({ googleApiKey: "SECRETKEY", googleEngineId: "cx" }));
+    try {
+      await service.search("tea", 1, 10);
+      throw new Error("should have thrown");
+    } catch (e) {
+      expect(e).toBeInstanceOf(BadGatewayException);
+      expect(JSON.stringify((e as BadGatewayException).getResponse())).not.toContain("SECRETKEY");
+    } finally {
+      global.fetch = original;
+    }
+  });
+
+  it("fails with 502 when not configured and maps results to items", async () => {
+    await expect(new GoogleSearchService(config({ googleApiKey: "", googleEngineId: "" })).search("tea", 1, 10)).rejects.toBeInstanceOf(BadGatewayException);
+    const stub = { search: jest.fn().mockResolvedValue({ total: 1, results: [{ title: "T", snippet: "S", link: "https://e.com", displayLink: "e.com" }] }) };
+    const out = await new GoogleSearchProvider(stub as unknown as GoogleSearchService).search({ ...base, text: "tea" });
+    expect(out.items[0]).toMatchObject({ name: "T", externalUrl: "https://e.com", group: null });
+  });
+});
+
+describe("OpenSearch provider", () => {
+  it("builds a LIVE-only filtered query with a stable id tie-break", () => {
+    const p = new OpenSearchSearchProvider({ get: () => ({ opensearchUrl: "http://os:9200/" }) } as unknown as ConfigService<never, true>);
+    const body = p.buildBody({ ...base, text: "tea", categoryId: "c", sort: SearchSort.RATING, page: 3, limit: 10 }) as { from: number; sort: unknown[]; query: { bool: { filter: unknown[] } } };
+    expect(body.from).toBe(20);
+    expect(body.query.bool.filter).toContainEqual({ term: { status: "LIVE" } });
+    expect(body.sort[body.sort.length - 1]).toEqual({ id: "asc" });
+  });
+
+  it("answers 502 when no URL is configured", async () => {
+    const p = new OpenSearchSearchProvider({ get: () => ({ opensearchUrl: "" }) } as unknown as ConfigService<never, true>);
+    await expect(p.search(base)).rejects.toBeInstanceOf(BadGatewayException);
+  });
+});

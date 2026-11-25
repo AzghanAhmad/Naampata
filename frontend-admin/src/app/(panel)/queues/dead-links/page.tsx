@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { RequirePermission } from "@/components/auth/require-permission";
 import { QueryBoundary } from "@/components/admin/query-boundary";
 import { Badge, Card } from "@/components/ui";
+import { DecisionSource } from "@/components/admin/decision-source";
 import { useDeadLinks } from "@/features/moderation/hooks/use-queues";
 import { DecisionActions } from "@/features/moderation/components/decision-actions";
 import { FEATURE_LABELS } from "@/constants/geo";
@@ -25,6 +26,7 @@ export default function DeadLinksPage() {
                   <div className="min-w-0">
                     <div className="mb-1.5 flex gap-1.5">
                       <Badge tone="navy">{FEATURE_LABELS[d.feature]}</Badge>
+                      <DecisionSource automatic />
                       {d.unsafe ? <Badge tone="danger">Unsafe link</Badge> : <Badge>Dead only</Badge>}
                     </div>
                     <h2 className="text-card-title">{d.itemTitle}</h2>

@@ -1,0 +1,69 @@
+import { Prisma } from "@prisma/client";
+import { slugify } from "../common/utils/slug";
+
+export const FREE_GALLERY_LIMIT = 3;
+export const PAID_GALLERY_LIMIT = 200;
+
+export const businessInclude = {
+  category: { select: { id: true, name: true, slug: true, parentId: true } },
+  location: true,
+  hours: { orderBy: [{ dayOfWeek: "asc" }, { opensAt: "asc" }] },
+  media: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] },
+} satisfies Prisma.BusinessInclude;
+
+export type BusinessFull = Prisma.BusinessGetPayload<{ include: typeof businessInclude }>;
+
+/** The public address (BL 3.15): /{country}/{city}/{name-slug}-{code}. The slug column already ends with the code. */
+export function publicPath(b: Pick<BusinessFull, "slug" | "location">): string {
+  const country = (b.location?.countryCode ?? "xx").toLowerCase();
+  const city = slugify(b.location?.cityName ?? "city");
+  return `/${country}/${city}/${b.slug}`;
+}
+
+/**
+ * What a stranger may see. Rejection and suspension reasons, deletion data and the owner id stay private, and
+ * the street and landmark are shown only when the owner switched that on (BL 4.4.6).
+ */
+export function toPublicView(b: BusinessFull) {
+  const loc = b.location;
+  return {
+    id: b.id,
+    slug: b.slug,
+    publicPath: publicPath(b),
+    name: b.name,
+    tagline: b.tagline,
+    description: b.description,
+    plan: b.plan,
+    category: b.category,
+    contactEmail: b.contactEmail,
+    contactPhone: b.contactPhone,
+    whatsapp: b.whatsapp,
+    website: b.website,
+    languages: b.languages,
+    products: b.products,
+    priceRange: b.priceRange,
+    yearEstablished: b.yearEstablished,
+    operatingModes: b.operatingModes,
+    serviceArea: b.serviceArea,
+    ratingAverage: b.ratingAverage,
+    ratingCount: b.ratingCount,
+    publishedAt: b.publishedAt,
+    location: loc && {
+      countryCode: loc.countryCode,
+      cityId: loc.cityId,
+      cityName: loc.cityName,
+      area: loc.area,
+      street: loc.showStreetPublicly ? loc.street : null,
+      landmark: loc.showStreetPublicly ? loc.landmark : null,
+      latitude: loc.latitude,
+      longitude: loc.longitude,
+    },
+    hours: b.hours.map(({ dayOfWeek, open24h, closed, opensAt, closesAt, timeZone }) => ({ dayOfWeek, open24h, closed, opensAt, closesAt, timeZone })),
+    media: b.media.map(({ id, kind, url, alt, sortOrder }) => ({ id, kind, url, alt, sortOrder })),
+  };
+}
+
+/** The full record for members and admins. */
+export function toOwnerView(b: BusinessFull, myRole: string | null) {
+  return { ...b, publicPath: publicPath(b), myRole };
+}

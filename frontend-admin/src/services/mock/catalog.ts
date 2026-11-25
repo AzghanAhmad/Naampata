@@ -216,3 +216,7 @@ export function findListing(id: string) {
 export function findItem(id: string) {
   return items.find((i) => i.id === id);
 }
+
+// AL 6.4: a hand suspension for "Under 18" waits for a Super Admin to press "Confirm under 18".
+const underEighteen = accounts.find((a, i) => a.state === "suspended" && i !== 5);
+if (underEighteen) underEighteen.suspensionReason = "Under 18";

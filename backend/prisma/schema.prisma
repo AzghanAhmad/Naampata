@@ -1,0 +1,1145 @@
+// NAAMPATA database schema (PostgreSQL).
+// Terminology follows the NAAMPATA specifications: an account owns at most one Business (the "listing" a
+// consumer sees); a Listing here is an item a business posts (offer, event, auction, business opportunity).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────── enums ─────────────────────────────
+
+enum UserStatus {
+  UNVERIFIED
+  ACTIVE
+  RESTRICTED
+  SUSPENDED
+  DELETION_PENDING
+  DELETED
+}
+
+enum AdminStatus {
+  INVITED
+  ACTIVE
+  LOCKED
+  SUSPENDED
+  REMOVED
+}
+
+enum ActorType {
+  USER
+  ADMIN
+  SYSTEM
+}
+
+enum RoleScope {
+  APP
+  ADMIN
+}
+
+enum TokenPurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+  ADMIN_INVITE
+}
+
+enum BusinessStatus {
+  DRAFT
+  PENDING
+  LIVE
+  DEACTIVATED
+  SUSPENDED
+  DORMANT
+  REJECTED
+  DELETED
+}
+
+enum PlanTier {
+  FREE
+  PAID
+}
+
+enum BusinessMemberRole {
+  OWNER
+  MANAGER
+  STAFF
+}
+
+enum MediaKind {
+  LOGO
+  COVER
+  GALLERY
+}
+
+enum ListingKind {
+  OFFER
+  EVENT
+  AUCTION
+  OPPORTUNITY
+}
+
+enum ListingStatus {
+  DRAFT
+  PENDING
+  SCHEDULED
+  LIVE
+  CANCELLED
+  ENDED
+  ARCHIVED
+  REMOVED
+  DELETED
+}
+
+enum ReviewStatus {
+  CHECKING
+  PUBLISHED
+  REMOVED
+  DELETED
+}
+
+enum ReportTargetType {
+  BUSINESS
+  LISTING
+  REVIEW
+  USER
+}
+
+enum ReportReason {
+  FAKE_OR_MISLEADING
+  SPAM
+  SCAM
+  INAPPROPRIATE
+  COPYRIGHT
+  BANNED_OR_REGULATED
+  DEAD_OR_UNSAFE_LINK
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED
+  DISMISSED
+  ESCALATED
+}
+
+enum ReportActionType {
+  CLEAR
+  REMOVE
+  RESTORE
+  RECORD_VIOLATION
+  ESCALATE
+  ASSIGN
+}
+
+enum AppealStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  UPHELD
+  OVERTURNED
+}
+
+enum AppealActionType {
+  ASSIGN
+  NOTE
+  UPHOLD
+  OVERTURN
+}
+
+enum TicketState {
+  OPEN
+  ANSWERED
+  CLOSED
+}
+
+enum MessageAuthorType {
+  GUEST
+  USER
+  ADMIN
+}
+
+enum AlertSeverity {
+  INFO
+  WARNING
+  DANGER
+  SUCCESS
+}
+
+enum AlertStatus {
+  OPEN
+  ACKNOWLEDGED
+}
+
+enum CampaignStatus {
+  DRAFT
+  TESTED
+  SENDING
+  SENT
+  STOPPED
+}
+
+enum CampaignAudience {
+  ALL_OPTED_IN
+  COUNTRIES
+  BUSINESS_OWNERS
+  NON_BUSINESS_OWNERS
+}
+
+enum EmailLogStatus {
+  QUEUED
+  SENT
+  FAILED
+  SKIPPED
+}
+
+enum NotificationCategory {
+  ACCOUNT
+  SECURITY
+  REVIEWS
+  REPORTS
+  APPEALS
+  SUPPORT
+  BUSINESS
+  LISTINGS
+  MARKETING
+  SYSTEM
+}
+
+enum AnalyticsEventType {
+  SEARCH
+  BUSINESS_VIEW
+  LISTING_VIEW
+  PROFILE_VIEW
+  REVIEW
+}
+
+// ───────────────────────────── identity ─────────────────────────────
+
+model User {
+  id               String     @id @default(uuid()) @db.Uuid
+  email            String     @unique
+  passwordHash     String?
+  firstName        String
+  lastName         String
+  displayName      String
+  countryCode      String?    @db.VarChar(2)
+  phone            String?
+  status           UserStatus @default(UNVERIFIED)
+  emailVerifiedAt  DateTime?
+  marketingOptIn   Boolean    @default(false)
+  lastLoginAt      DateTime?
+  failedLoginCount Int        @default(0)
+  lockedUntil      DateTime?
+  deletionRequestedAt DateTime?
+  deletedAt        DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  profile          UserProfile?
+  roles            UserRole[]
+  sessions         Session[]
+  verifications    VerificationToken[]
+  business         Business?        @relation("BusinessOwner")
+  memberships      BusinessMember[]
+  reviews          Review[]
+  reviewHelpful    ReviewHelpful[]
+  reportsFiled     Report[]         @relation("ReportReporter")
+  appeals          Appeal[]
+  notifications    Notification[]
+  notificationPrefs NotificationPreference[]
+  tickets          SupportTicket[]
+  searchEvents     SearchEvent[]
+  recipients       MarketingRecipient[]
+
+  @@index([status])
+  @@index([createdAt])
+  @@index([countryCode])
+}
+
+model UserProfile {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @unique @db.Uuid
+  avatarUrl   String?
+  bio         String?
+  timeZone    String?
+  preferences Json     @default("{}")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AdminUser {
+  id               String      @id @default(uuid()) @db.Uuid
+  email            String      @unique
+  name             String
+  passwordHash     String?
+  status           AdminStatus @default(INVITED)
+  twoFactorSecret  String?
+  twoFactorEnabled Boolean     @default(false)
+  recoveryCodeHash String?
+  mustResetPassword Boolean    @default(false)
+  lastLoginAt      DateTime?
+  failedLoginCount Int         @default(0)
+  lockedUntil      DateTime?
+  createdById      String?     @db.Uuid
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  roles         AdminUserRole[]
+  sessions      Session[]
+  verifications VerificationToken[]
+  assignedTickets SupportTicket[]
+  reportActions   ReportAction[]
+  appealActions   AppealAction[]
+  decidedReports  Report[]        @relation("ReportDecidedBy")
+  assignedReports Report[]        @relation("ReportAssignedTo")
+  decidedAppeals  Appeal[]        @relation("AppealDecidedBy")
+  originalDeciderOf Appeal[]      @relation("AppealOriginalDecider")
+  acknowledgedAlerts Alert[]
+  campaigns       MarketingCampaign[]
+  settingChanges  SettingVersion[]
+
+  @@index([status])
+}
+
+/// Server-side refresh session. Exactly one of userId / adminId is set. Only a hash of the token is stored.
+model Session {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String?   @db.Uuid
+  adminId      String?   @db.Uuid
+  tokenHash    String    @unique
+  familyId     String    @db.Uuid
+  userAgent    String?
+  ipAddress    String?
+  expiresAt    DateTime
+  lastUsedAt   DateTime?
+  revokedAt    DateTime?
+  replacedById String?   @db.Uuid
+  createdAt    DateTime  @default(now())
+
+  user  User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  admin AdminUser? @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([adminId])
+  @@index([familyId])
+  @@index([expiresAt])
+}
+
+/// Email verification, password reset and admin invite tokens. Only a hash of the token is stored.
+model VerificationToken {
+  id        String       @id @default(uuid()) @db.Uuid
+  purpose   TokenPurpose
+  tokenHash String       @unique
+  userId    String?      @db.Uuid
+  adminId   String?      @db.Uuid
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime     @default(now())
+
+  user  User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  admin AdminUser? @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@index([adminId, purpose])
+  @@index([expiresAt])
+}
+
+model LoginAttempt {
+  id          String    @id @default(uuid()) @db.Uuid
+  email       String
+  subjectType ActorType
+  success     Boolean
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime  @default(now())
+
+  @@index([email, createdAt])
+  @@index([ipAddress, createdAt])
+}
+
+// ───────────────────────────── RBAC ─────────────────────────────
+
+model Role {
+  id          String    @id @default(uuid()) @db.Uuid
+  key         String    @unique
+  name        String
+  description String?
+  scope       RoleScope
+  isSystem    Boolean   @default(false)
+  retiredAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  permissions RolePermission[]
+  adminUsers  AdminUserRole[]
+  users       UserRole[]
+
+  @@index([scope])
+}
+
+model Permission {
+  id          String   @id @default(uuid()) @db.Uuid
+  key         String   @unique
+  group       String
+  description String?
+  createdAt   DateTime @default(now())
+
+  roles RolePermission[]
+
+  @@index([group])
+}
+
+model RolePermission {
+  roleId       String @db.Uuid
+  permissionId String @db.Uuid
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+}
+
+model AdminUserRole {
+  adminId    String   @db.Uuid
+  roleId     String   @db.Uuid
+  assignedAt DateTime @default(now())
+
+  admin AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  role  Role      @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@id([adminId, roleId])
+  @@index([roleId])
+}
+
+model UserRole {
+  userId     String   @db.Uuid
+  roleId     String   @db.Uuid
+  assignedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+}
+
+// ───────────────────────────── places ─────────────────────────────
+
+model Country {
+  code      String   @id @db.VarChar(2)
+  name      String
+  slug      String   @unique
+  createdAt DateTime @default(now())
+
+  regions Region[]
+  cities  City[]
+}
+
+model Region {
+  id          String   @id @default(uuid()) @db.Uuid
+  countryCode String   @db.VarChar(2)
+  name        String
+  createdAt   DateTime @default(now())
+
+  country Country @relation(fields: [countryCode], references: [code], onDelete: Restrict)
+  cities  City[]
+
+  @@unique([countryCode, name])
+}
+
+model City {
+  id          String   @id @default(uuid()) @db.Uuid
+  countryCode String   @db.VarChar(2)
+  regionId    String?  @db.Uuid
+  name        String
+  slug        String
+  latitude    Float?
+  longitude   Float?
+  radiusKm    Float?
+  timeZone    String?
+  radiusIsManual Boolean @default(false)
+  hidden      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  country   Country    @relation(fields: [countryCode], references: [code], onDelete: Restrict)
+  region    Region?    @relation(fields: [regionId], references: [id], onDelete: SetNull)
+  areas     Area[]
+  locations BusinessLocation[]
+
+  @@unique([countryCode, slug])
+  @@index([name])
+  @@index([regionId])
+}
+
+model Area {
+  id        String   @id @default(uuid()) @db.Uuid
+  cityId    String   @db.Uuid
+  name      String
+  hidden    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  city City @relation(fields: [cityId], references: [id], onDelete: Cascade)
+
+  @@unique([cityId, name])
+}
+
+// ───────────────────────────── businesses ─────────────────────────────
+
+model BusinessCategory {
+  id        String   @id @default(uuid()) @db.Uuid
+  parentId  String?  @db.Uuid
+  name      String
+  slug      String   @unique
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  parent     BusinessCategory?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children   BusinessCategory[] @relation("CategoryTree")
+  businesses Business[]
+
+  @@index([parentId])
+}
+
+model Business {
+  id               String         @id @default(uuid()) @db.Uuid
+  ownerId          String         @unique @db.Uuid
+  slug             String         @unique
+  code             String         @unique @db.VarChar(8)
+  name             String
+  tagline          String?
+  description      String?
+  status           BusinessStatus @default(DRAFT)
+  plan             PlanTier       @default(FREE)
+  categoryId       String?        @db.Uuid
+  contactEmail     String?
+  contactPhone     String?
+  whatsapp         String?
+  website          String?
+  languages        String[]       @default([])
+  products         String[]       @default([])
+  priceRange       String?
+  yearEstablished  Int?
+  operatingModes   String[]       @default([])
+  serviceArea      Json?
+  ratingAverage    Float          @default(0)
+  ratingCount      Int            @default(0)
+  rejectedReason   String?
+  suspendedReason  String?
+  approvedAt       DateTime?
+  publishedAt      DateTime?
+  deletedAt        DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  owner      User              @relation("BusinessOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  category   BusinessCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  location   BusinessLocation?
+  hours      BusinessHours[]
+  media      BusinessMedia[]
+  members    BusinessMember[]
+  listings   Listing[]
+  reviews    Review[]
+  views      BusinessView[]
+
+  @@index([status])
+  @@index([categoryId])
+  @@index([createdAt])
+  @@index([name])
+  @@index([status, categoryId])
+}
+
+model BusinessMember {
+  id         String             @id @default(uuid()) @db.Uuid
+  businessId String             @db.Uuid
+  userId     String             @db.Uuid
+  role       BusinessMemberRole @default(STAFF)
+  createdAt  DateTime           @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, userId])
+  @@index([userId])
+}
+
+model BusinessLocation {
+  id                 String  @id @default(uuid()) @db.Uuid
+  businessId         String  @unique @db.Uuid
+  countryCode        String  @db.VarChar(2)
+  cityId             String? @db.Uuid
+  cityName           String
+  area               String?
+  street             String?
+  landmark           String?
+  showStreetPublicly Boolean @default(false)
+  latitude           Float?
+  longitude          Float?
+  plusCode           String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  city     City?    @relation(fields: [cityId], references: [id], onDelete: SetNull)
+
+  @@index([countryCode, cityId])
+  @@index([cityName])
+  @@index([latitude, longitude])
+}
+
+model BusinessHours {
+  id         String  @id @default(uuid()) @db.Uuid
+  businessId String  @db.Uuid
+  dayOfWeek  Int
+  open24h    Boolean @default(false)
+  closed     Boolean @default(false)
+  opensAt    String?
+  closesAt   String?
+  timeZone   String?
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, dayOfWeek])
+}
+
+model BusinessMedia {
+  id         String    @id @default(uuid()) @db.Uuid
+  businessId String    @db.Uuid
+  kind       MediaKind
+  url        String
+  alt        String?
+  sortOrder  Int       @default(0)
+  createdAt  DateTime  @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, kind])
+}
+
+// ───────────────────────────── listings (posts) ─────────────────────────────
+
+model ListingCategory {
+  id        String      @id @default(uuid()) @db.Uuid
+  kind      ListingKind
+  name      String
+  slug      String
+  hidden    Boolean     @default(false)
+  sortOrder Int         @default(0)
+
+  listings Listing[]
+
+  @@unique([kind, slug])
+}
+
+model Listing {
+  id           String        @id @default(uuid()) @db.Uuid
+  businessId   String        @db.Uuid
+  kind         ListingKind
+  slug         String        @unique
+  title        String
+  description  String
+  status       ListingStatus @default(DRAFT)
+  categoryId   String?       @db.Uuid
+  reachLevel   String?
+  reachPlace   String?
+  visibleFrom  DateTime?
+  visibleUntil DateTime?
+  startsAt     DateTime?
+  endsAt       DateTime?
+  daysBought   Int           @default(0)
+  daysUsed     Int           @default(0)
+  searchTerms  String[]      @default([])
+  details      Json          @default("{}")
+  removedReason String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  business Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  category ListingCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  media    ListingMedia[]
+  reviews  Review[]
+  views    ListingView[]
+
+  @@index([businessId])
+  @@index([kind, status])
+  @@index([status, visibleFrom])
+  @@index([startsAt])
+  @@index([createdAt])
+}
+
+model ListingMedia {
+  id        String   @id @default(uuid()) @db.Uuid
+  listingId String   @db.Uuid
+  url       String
+  alt       String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId])
+}
+
+// ───────────────────────────── reviews ─────────────────────────────
+
+model Review {
+  id         String       @id @default(uuid()) @db.Uuid
+  authorId   String       @db.Uuid
+  businessId String?      @db.Uuid
+  listingId  String?      @db.Uuid
+  rating     Int
+  body       String?
+  status     ReviewStatus @default(CHECKING)
+  editedAt   DateTime?
+  removedReason String?
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  author   User            @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  business Business?       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  listing  Listing?        @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  photos   ReviewPhoto[]
+  reply    ReviewReply?
+  helpful  ReviewHelpful[]
+
+  // One review per account per business or item; nulls are distinct in PostgreSQL so each pair is independent.
+  @@unique([authorId, businessId])
+  @@unique([authorId, listingId])
+  @@index([businessId, status, createdAt])
+  @@index([listingId, status])
+  @@index([status])
+}
+
+model ReviewPhoto {
+  id        String   @id @default(uuid()) @db.Uuid
+  reviewId  String   @db.Uuid
+  url       String
+  createdAt DateTime @default(now())
+
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+
+  @@index([reviewId])
+}
+
+model ReviewReply {
+  id        String   @id @default(uuid()) @db.Uuid
+  reviewId  String   @unique @db.Uuid
+  authorId  String   @db.Uuid
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+}
+
+model ReviewHelpful {
+  reviewId  String   @db.Uuid
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([reviewId, userId])
+}
+
+// ───────────────────────────── reports & appeals ─────────────────────────────
+
+model Report {
+  id             String           @id @default(uuid()) @db.Uuid
+  reporterId     String?          @db.Uuid
+  targetType     ReportTargetType
+  targetId       String           @db.Uuid
+  reason         ReportReason
+  note           String?
+  status         ReportStatus     @default(OPEN)
+  weight         Float            @default(1)
+  assignedToId   String?          @db.Uuid
+  decidedById    String?          @db.Uuid
+  decisionReason String?
+  decidedAt      DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  reporter   User?      @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: SetNull)
+  assignedTo AdminUser? @relation("ReportAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+  decidedBy  AdminUser? @relation("ReportDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+  actions    ReportAction[]
+  appeals    Appeal[]
+
+  @@index([status, createdAt])
+  @@index([targetType, targetId])
+  @@index([reporterId])
+}
+
+model ReportAction {
+  id        String           @id @default(uuid()) @db.Uuid
+  reportId  String           @db.Uuid
+  adminId   String           @db.Uuid
+  action    ReportActionType
+  reason    String
+  note      String?
+  createdAt DateTime         @default(now())
+
+  report Report    @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  admin  AdminUser @relation(fields: [adminId], references: [id], onDelete: Restrict)
+
+  @@index([reportId, createdAt])
+}
+
+model Appeal {
+  id                 String       @id @default(uuid()) @db.Uuid
+  appellantId        String       @db.Uuid
+  reportId           String?      @db.Uuid
+  targetType         ReportTargetType
+  targetId           String       @db.Uuid
+  text               String
+  status             AppealStatus @default(SUBMITTED)
+  originalDeciderId  String?      @db.Uuid
+  decidedById        String?      @db.Uuid
+  decisionReason     String?
+  decisionNote       String?
+  decidedAt          DateTime?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  appellant       User       @relation(fields: [appellantId], references: [id], onDelete: Cascade)
+  report          Report?    @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  originalDecider AdminUser? @relation("AppealOriginalDecider", fields: [originalDeciderId], references: [id], onDelete: SetNull)
+  decidedBy       AdminUser? @relation("AppealDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+  evidence        AppealEvidence[]
+  actions         AppealAction[]
+
+  @@index([status, createdAt])
+  @@index([appellantId])
+  @@index([targetType, targetId])
+}
+
+model AppealEvidence {
+  id        String   @id @default(uuid()) @db.Uuid
+  appealId  String   @db.Uuid
+  url       String
+  note      String?
+  createdAt DateTime @default(now())
+
+  appeal Appeal @relation(fields: [appealId], references: [id], onDelete: Cascade)
+
+  @@index([appealId])
+}
+
+model AppealAction {
+  id        String           @id @default(uuid()) @db.Uuid
+  appealId  String           @db.Uuid
+  adminId   String           @db.Uuid
+  action    AppealActionType
+  reason    String?
+  note      String?
+  createdAt DateTime         @default(now())
+
+  appeal Appeal    @relation(fields: [appealId], references: [id], onDelete: Cascade)
+  admin  AdminUser @relation(fields: [adminId], references: [id], onDelete: Restrict)
+
+  @@index([appealId, createdAt])
+}
+
+// ───────────────────────────── audit ─────────────────────────────
+
+model AuditLog {
+  id           String    @id @default(uuid()) @db.Uuid
+  actorId      String?   @db.Uuid
+  actorType    ActorType
+  roleUsed     String?
+  action       String
+  resourceType String
+  resourceId   String?
+  oldValue     Json?
+  newValue     Json?
+  reason       String?
+  note         String?
+  metadata     Json?
+  ipAddress    String?
+  userAgent    String?
+  createdAt    DateTime  @default(now())
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
+  @@index([resourceType, resourceId])
+}
+
+// ───────────────────────────── notifications ─────────────────────────────
+
+model Notification {
+  id        String               @id @default(uuid()) @db.Uuid
+  userId    String               @db.Uuid
+  category  NotificationCategory
+  title     String
+  body      String
+  href      String?
+  readAt    DateTime?
+  createdAt DateTime             @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+}
+
+model NotificationPreference {
+  id        String               @id @default(uuid()) @db.Uuid
+  userId    String               @db.Uuid
+  category  NotificationCategory
+  inApp     Boolean              @default(true)
+  email     Boolean              @default(true)
+  updatedAt DateTime             @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, category])
+}
+
+// ───────────────────────────── support ─────────────────────────────
+
+model SupportTicket {
+  id             String      @id @default(uuid()) @db.Uuid
+  number         Int         @unique @default(autoincrement())
+  userId         String?     @db.Uuid
+  name           String
+  email          String
+  topic          String
+  subject        String
+  state          TicketState @default(OPEN)
+  assignedAdminId String?    @db.Uuid
+  lastActivityAt DateTime    @default(now())
+  closedAt       DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  user          User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  assignedAdmin AdminUser?      @relation(fields: [assignedAdminId], references: [id], onDelete: SetNull)
+  messages      SupportMessage[]
+
+  @@index([state, lastActivityAt])
+  @@index([email])
+  @@index([userId])
+  @@index([topic])
+}
+
+model SupportMessage {
+  id         String            @id @default(uuid()) @db.Uuid
+  ticketId   String            @db.Uuid
+  authorType MessageAuthorType
+  authorId   String?           @db.Uuid
+  body       String
+  createdAt  DateTime          @default(now())
+
+  ticket      SupportTicket       @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  attachments SupportAttachment[]
+
+  @@index([ticketId, createdAt])
+}
+
+model SupportAttachment {
+  id        String   @id @default(uuid()) @db.Uuid
+  messageId String   @db.Uuid
+  url       String
+  mimeType  String
+  sizeBytes Int
+  createdAt DateTime @default(now())
+
+  message SupportMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId])
+}
+
+// ───────────────────────────── alerts ─────────────────────────────
+
+model AlertRule {
+  id        String        @id @default(uuid()) @db.Uuid
+  key       String        @unique
+  name      String
+  severity  AlertSeverity @default(WARNING)
+  threshold Json          @default("{}")
+  enabled   Boolean       @default(true)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  alerts Alert[]
+}
+
+model Alert {
+  id             String        @id @default(uuid()) @db.Uuid
+  ruleId         String?       @db.Uuid
+  type           String
+  severity       AlertSeverity
+  title          String
+  description    String
+  href           String?
+  status         AlertStatus   @default(OPEN)
+  acknowledgedById String?     @db.Uuid
+  acknowledgedAt DateTime?
+  createdAt      DateTime      @default(now())
+
+  rule           AlertRule? @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+  acknowledgedBy AdminUser? @relation(fields: [acknowledgedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([type])
+}
+
+// ───────────────────────────── analytics ─────────────────────────────
+
+model SearchEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String?  @db.Uuid
+  viewerKey   String?
+  query       String?
+  categoryId  String?  @db.Uuid
+  countryCode String?  @db.VarChar(2)
+  cityName    String?
+  resultCount Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([query])
+  @@index([countryCode, cityName])
+}
+
+model BusinessView {
+  id         String   @id @default(uuid()) @db.Uuid
+  businessId String   @db.Uuid
+  userId     String?  @db.Uuid
+  viewerKey  String?
+  source     String?
+  createdAt  DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, createdAt])
+  @@index([createdAt])
+}
+
+model ListingView {
+  id        String   @id @default(uuid()) @db.Uuid
+  listingId String   @db.Uuid
+  userId    String?  @db.Uuid
+  viewerKey String?
+  createdAt DateTime @default(now())
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId, createdAt])
+  @@index([createdAt])
+}
+
+model ReviewEvent {
+  id        String   @id @default(uuid()) @db.Uuid
+  reviewId  String?  @db.Uuid
+  type      String
+  createdAt DateTime @default(now())
+
+  @@index([type, createdAt])
+}
+
+model AdminAnalyticsEvent {
+  id        String   @id @default(uuid()) @db.Uuid
+  adminId   String?  @db.Uuid
+  event     String
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  @@index([adminId, createdAt])
+  @@index([event, createdAt])
+}
+
+// ───────────────────────────── marketing ─────────────────────────────
+
+model MarketingCampaign {
+  id                  String           @id @default(uuid()) @db.Uuid
+  subject             String
+  body                String
+  audience            CampaignAudience @default(ALL_OPTED_IN)
+  audienceCountries   String[]         @default([])
+  status              CampaignStatus   @default(DRAFT)
+  estimatedRecipients Int              @default(0)
+  reachedCount        Int              @default(0)
+  lastEditedAt        DateTime         @default(now())
+  testSentAt          DateTime?
+  sentAt              DateTime?
+  stoppedAt           DateTime?
+  createdById         String           @db.Uuid
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  createdBy  AdminUser            @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  recipients MarketingRecipient[]
+  logs       MarketingEmailLog[]
+
+  @@index([status, createdAt])
+}
+
+model MarketingRecipient {
+  id         String         @id @default(uuid()) @db.Uuid
+  campaignId String         @db.Uuid
+  userId     String         @db.Uuid
+  status     EmailLogStatus @default(QUEUED)
+  sentAt     DateTime?
+
+  campaign MarketingCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  user     User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, userId])
+  @@index([campaignId, status])
+}
+
+model MarketingEmailLog {
+  id         String         @id @default(uuid()) @db.Uuid
+  campaignId String?        @db.Uuid
+  userId     String?        @db.Uuid
+  email      String
+  kind       String
+  status     EmailLogStatus
+  error      String?
+  createdAt  DateTime       @default(now())
+
+  campaign MarketingCampaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+
+  @@index([campaignId, createdAt])
+  @@index([email])
+}
+
+// ───────────────────────────── platform settings ─────────────────────────────
+
+model PlatformSetting {
+  key         String   @id
+  value       Json
+  unit        String?
+  description String?
+  version     Int      @default(1)
+  updatedAt   DateTime @updatedAt
+
+  versions SettingVersion[]
+}
+
+model SettingVersion {
+  id        String   @id @default(uuid()) @db.Uuid
+  key       String
+  version   Int
+  value     Json
+  changedById String? @db.Uuid
+  reason    String?
+  createdAt DateTime @default(now())
+
+  setting   PlatformSetting @relation(fields: [key], references: [key], onDelete: Cascade)
+  changedBy AdminUser?      @relation(fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@unique([key, version])
+}

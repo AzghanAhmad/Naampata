@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { Can } from "@/components/auth/can";
 import { Apple, Globe, Mail, Monitor } from "lucide-react";
 import { Badge, Card, CardBody, CardHeader } from "@/components/ui";
 import { KeyValues } from "@/components/admin/key-values";
@@ -28,6 +30,15 @@ export function AccountOverview({ account }: { account: AccountDetail }) {
               { label: "State", value: <StateBadge state={account.state} /> },
               { label: "Listing", value: account.listingName ? `${account.listingName} (${account.listingState})` : "None" },
               { label: "Suspension reason", value: account.suspensionReason ?? "—" },
+              {
+                label: "Affiliate",
+                value: account.affiliate ? (
+                  <Can permission="VIEW_AFFILIATES" fallback="Yes">
+                    <Link href={`/affiliates/${account.affiliate.id}`} className="font-medium text-navy-700 hover:text-brand-700">{account.affiliate.code} ({account.affiliate.state})</Link>
+                  </Can>
+                ) : "No",
+              },
+              { label: "Referred by affiliate code", value: account.referredByCode ?? "None" },
             ]}
           />
         </CardBody>
