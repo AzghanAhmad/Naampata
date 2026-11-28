@@ -1,5 +1,4 @@
 import { env } from "@/config/env";
-import { SESSION_COOKIE } from "@/constants/auth";
 
 /* ------------------------------------------------------------------------------------------------
  * Types
@@ -30,11 +29,6 @@ export interface Page<T> {
   meta: PageMeta;
 }
 
-export interface TokenPair {
-  accessToken: string;
-  refreshToken: string;
-}
-
 type Query = Record<string, string | number | boolean | undefined | null | string[]>;
 
 interface RequestOptions {
@@ -48,31 +42,28 @@ interface RequestOptions {
 }
 
 /* ------------------------------------------------------------------------------------------------
- * Token store
+ * Session
  *
- * The access token (15 min) lives in memory only. The rotating refresh token lives in localStorage
- * so a reload keeps the person signed in. A readable "session present" cookie exists only so the
- * Next.js middleware can redirect guests; it carries no secret and the API validates every call.
- * XSS can read localStorage: keep third-party scripts off this origin, and consider moving the
- * refresh token to an HttpOnly cookie behind a Next.js route handler before launch.
+ * The short-lived access token lives in memory only. The rotating refresh token is an HttpOnly cookie
+ * owned by the Next.js session proxy (`/api/auth/*`): page scripts can never read it. A readable flag
+ * cookie ("naampata_session", no secret) only tells this app and the Next.js middleware that a session probably
+ * exists; the API validates every call.
  * ---------------------------------------------------------------------------------------------- */
 
-const REFRESH_KEY = "naampata_refresh_token";
-const REFRESH_PATH = "/auth/refresh";
-const COOKIE_MAX_AGE_SECONDS = 90 * 24 * 60 * 60; // user sessions expire after 90 idle days
+const FLAG_COOKIE = "naampata_session";
+/** Same-origin Next.js route handlers that own the refresh-token cookie (see app/api/auth). */
+const SESSION_PROXY = "/api";
 const REFRESH_EARLY_MS = 20_000;
+const REFRESH_PATH = "/auth/refresh";
 
 let accessToken: string | null = null;
 let accessExpiresAt = 0;
 let refreshInFlight: Promise<boolean> | null = null;
 let authLostHandler: (() => void) | null = null;
 
-function readRefresh(): string | null {
-  try {
-    return window.localStorage.getItem(REFRESH_KEY);
-  } catch {
-    return null;
-  }
+function flagPresent(): boolean {
+  if (typeof document === "undefined") return false;
+  return document.cookie.split("; ").some((c) => c === `${FLAG_COOKIE}=1`);
 }
 
 function jwtExpiryMs(token: string): number {
@@ -84,36 +75,19 @@ function jwtExpiryMs(token: string): number {
   }
 }
 
-function setPresenceCookie(on: boolean) {
-  if (typeof document === "undefined") return;
-  document.cookie = on
-    ? `${SESSION_COOKIE}=1; path=/; max-age=${COOKIE_MAX_AGE_SECONDS}; SameSite=Lax`
-    : `${SESSION_COOKIE}=; path=/; max-age=0; SameSite=Lax`;
-}
-
 export const authTokens = {
-  set(pair: TokenPair) {
+  /** Called with the sign-in response: the refresh token is already an HttpOnly cookie by then. */
+  set(pair: { accessToken: string }) {
     accessToken = pair.accessToken;
     accessExpiresAt = jwtExpiryMs(pair.accessToken);
-    try {
-      window.localStorage.setItem(REFRESH_KEY, pair.refreshToken);
-    } catch {
-      /* private mode: the session lasts until the tab closes */
-    }
-    setPresenceCookie(true);
   },
+  /** Forget the in-memory token. The proxy clears the cookies on sign-out and on a refused refresh. */
   clear() {
     accessToken = null;
     accessExpiresAt = 0;
-    try {
-      window.localStorage.removeItem(REFRESH_KEY);
-    } catch {
-      /* nothing to clear */
-    }
-    setPresenceCookie(false);
   },
   /** True when this browser holds a session that can be refreshed. */
-  hasSession: () => typeof window !== "undefined" && (accessToken !== null || readRefresh() !== null),
+  hasSession: () => typeof window !== "undefined" && (accessToken !== null || flagPresent()),
   /** Called once when a refresh is refused, so the app can send the person to the sign-in screen. */
   onLost(handler: (() => void) | null) {
     authLostHandler = handler;
@@ -124,7 +98,9 @@ export const authTokens = {
  * HTTP
  * ---------------------------------------------------------------------------------------------- */
 
-function buildUrl(path: string, query?: Query) {
+function buildUrl(path: string, query?: Query, method = "GET") {
+  // Sign-in, refresh and sign-out (POSTs) go through the session proxy so the refresh token stays in an HttpOnly cookie.
+  if (method !== "GET" && typeof window !== "undefined" && path.replace(/^\//, "").startsWith("auth/")) return `${SESSION_PROXY}/${path.replace(/^\//, "")}`;
   const base = env.apiUrl.endsWith("/") ? env.apiUrl : `${env.apiUrl}/`;
   const url = new URL(path.replace(/^\//, ""), base);
   if (query) {
@@ -156,25 +132,22 @@ async function toError(res: Response): Promise<ApiError> {
 function refreshSession(): Promise<boolean> {
   if (!refreshInFlight) {
     const run = async (): Promise<boolean> => {
-      const token = readRefresh(); // read inside the lock: another tab may have rotated it already
-      if (!token) return false;
+      if (!flagPresent() && accessToken === null) return false;
       try {
-        const res = await fetch(buildUrl(REFRESH_PATH), {
-          method: "POST",
-          headers: { Accept: "application/json", "Content-Type": "application/json" },
-          body: JSON.stringify({ refreshToken: token }),
-        });
+        // No body: the proxy reads the HttpOnly cookie, rotates it and returns only the new access token.
+        const res = await fetch(`${SESSION_PROXY}${REFRESH_PATH}`, { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: "{}" });
         if (!res.ok) {
           if (res.status === 401 || res.status === 403) authTokens.clear();
           return false;
         }
-        const body = (await res.json()) as { data: TokenPair };
+        const body = (await res.json()) as { data: { accessToken: string } };
         authTokens.set(body.data);
         return true;
       } catch {
         return false; // network trouble: keep the session, the caller's request will fail on its own
       }
     };
+    // One refresh at a time per browser, also across tabs (the API rotates the token: a second use would revoke the session).
     const locked = typeof navigator !== "undefined" && navigator.locks ? navigator.locks.request("naampata-refresh", run) : run();
     refreshInFlight = Promise.resolve(locked).finally(() => {
       refreshInFlight = null;
@@ -186,7 +159,7 @@ function refreshSession(): Promise<boolean> {
 async function ensureAccessToken() {
   if (typeof window === "undefined") return;
   const stale = accessToken !== null && accessExpiresAt > 0 && accessExpiresAt - Date.now() < REFRESH_EARLY_MS;
-  if ((accessToken === null || stale) && readRefresh()) await refreshSession();
+  if ((accessToken === null || stale) && flagPresent()) await refreshSession();
 }
 
 async function send(method: string, path: string, opts: RequestOptions, isRetry = false): Promise<Response> {
@@ -196,7 +169,7 @@ async function send(method: string, path: string, opts: RequestOptions, isRetry 
     await ensureAccessToken();
     if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   }
-  const res = await fetch(buildUrl(path, opts.query), {
+  const res = await fetch(buildUrl(path, opts.query, method), {
     method,
     headers,
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
@@ -205,8 +178,8 @@ async function send(method: string, path: string, opts: RequestOptions, isRetry 
   });
   if (res.status === 401 && !opts.anonymous && !isRetry && typeof window !== "undefined") {
     // Expired or revoked access token: refresh once, retry once. A second 401 is final.
-    if (readRefresh() && (await refreshSession())) return send(method, path, opts, true);
-    const hadSession = accessToken !== null || readRefresh() !== null;
+    if (flagPresent() && (await refreshSession())) return send(method, path, opts, true);
+    const hadSession = accessToken !== null || flagPresent();
     authTokens.clear();
     if (hadSession) authLostHandler?.();
   }

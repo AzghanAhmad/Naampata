@@ -1,5 +1,6 @@
 import { BadGatewayException } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
+import { ShownPointService } from "../common/geo/shown-point.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { AnalyticsService } from "../analytics/analytics.service";
 import { CategoriesService } from "../businesses/categories.service";
@@ -64,11 +65,13 @@ describe("DatabaseSearchProvider", () => {
   let prisma: Record<string, any>;
   let provider: DatabaseSearchProvider;
   const categories = { descendantIds: jest.fn() };
+  // Same behaviour as the real service: exact pin for a physical business, a shifted point for a home-based one.
+  const shownPoints = new ShownPointService({ get: () => ({ refreshSecret: "x".repeat(40) }) } as never);
 
   beforeEach(async () => {
     prisma = { business: { findMany: jest.fn().mockResolvedValue([]) }, businessCategory: { findMany: jest.fn().mockResolvedValue([]) } };
     categories.descendantIds.mockResolvedValue(["cat", "child"]);
-    const mod = await Test.createTestingModule({ providers: [DatabaseSearchProvider, { provide: PrismaService, useValue: prisma }, { provide: CategoriesService, useValue: categories }] }).compile();
+    const mod = await Test.createTestingModule({ providers: [DatabaseSearchProvider, { provide: PrismaService, useValue: prisma }, { provide: CategoriesService, useValue: categories }, { provide: ShownPointService, useValue: shownPoints }] }).compile();
     provider = mod.get(DatabaseSearchProvider);
   });
 
@@ -137,6 +140,22 @@ describe("DatabaseSearchProvider", () => {
   it("suggests nothing under 2 characters", async () => {
     expect(await provider.suggest("a")).toEqual([]);
     expect(prisma.business.findMany).not.toHaveBeenCalled();
+  });
+
+  it("measures a home-based business from its shown point, never its exact pin", async () => {
+    const exact = { latitude: 31.51, longitude: 74.31 };
+    prisma.business.findMany.mockResolvedValue([
+      biz("home", { operatingModes: ["HOME_BASED"], location: { ...biz("x").location, ...exact } }),
+      biz("shop", { operatingModes: ["PHYSICAL"], location: { ...biz("x").location, ...exact } }),
+    ]);
+    const page = await provider.search({ ...base, lat: 31.5, lng: 74.3, includeOtherCities: false, cityId: "c1" });
+    const home = page.items.find((i) => i.id === "home")!;
+    const shop = page.items.find((i) => i.id === "shop")!;
+    // The shop is measured to its real pin; the home business to the point the public may see.
+    expect(shop.distanceKm).toBe(Math.round(haversineKm(31.5, 74.3, exact.latitude, exact.longitude) * 10) / 10);
+    const shown = shownPoints.publicPoint({ id: "home", operatingModes: ["HOME_BASED"] }, exact.latitude, exact.longitude)!;
+    expect(shown).not.toEqual({ lat: exact.latitude, lng: exact.longitude });
+    expect(home.distanceKm).toBe(Math.round(haversineKm(31.5, 74.3, shown.lat, shown.lng) * 10) / 10);
   });
 });
 

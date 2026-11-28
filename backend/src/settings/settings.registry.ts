@@ -27,6 +27,7 @@ export const SETTING_DEFINITIONS: SettingDef[] = [
   int("QUEUE_ALERT_ITEMS", "queues", 30, "items", "Open queue size that alerts the operator"),
   int("QUEUE_VALVE_ITEMS", "queues", 50, "items", "Open queue size at which Threshold A rises automatically"),
   int("BULK_CHANGE_CONFIRM_ITEMS", "queues", 100, "items", "Live items affected before a settings change needs a second confirmation"),
+  int("PIN_MAP_LOADS_PER_DAY", "maps", 20, "opens per account per day", "Web pin-screen opens per account per day; halved for an account younger than 7 days (ML 6.10)", 1, 1000),
   int("APPEAL_TEXT_MAX", "appeals", 1000, "characters", "Longest appeal text", 100, 10000),
   int("APPEAL_TARGET_DAYS", "appeals", 7, "days", "Decision target for an appeal", 1, 90),
   int("SELF_APPEAL_COOLING_HOURS", "appeals", 24, "hours", "Wait before the operator re-decides their own decision", 1, 720),

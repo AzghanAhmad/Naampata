@@ -288,3 +288,9 @@ export const appNotifications: AppNotification[] = [
   { id: "n-5", category: "REVIEWS", title: "Your review was removed", body: "Your review of Riverside Plumbing Co. was removed because it broke the review rules.", href: "/account/reviews", read: false, createdAt: hoursFromNow(-80), decidedBy: "AUTO" },
   { id: "n-6", category: "CHAT", title: "New message", body: "Main Street Bakery sent you a message about your review.", href: "/account/messages?thread=t-4", read: false, createdAt: hoursFromNow(-90) },
 ];
+
+/* NAAMPATA_DEMO_TRIM: features with no backend yet (chat, saved, following, consumer requests, own-review mocks) start EMPTY
+ * unless demo mode is chosen explicitly, so a tester never sees invented messages or requests next to real data. */
+if (process.env.NEXT_PUBLIC_DATA_SOURCE !== "mock") {
+  for (const rows of [saved, following, threads, messages, requests, leadRows, myReviews, appNotifications] as unknown[][]) rows.length = 0;
+}

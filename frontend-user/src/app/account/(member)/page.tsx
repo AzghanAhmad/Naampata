@@ -29,7 +29,7 @@ export default function AccountOverviewPage() {
     <>
       <PageHeader title={`Hello, ${user.firstName}`} description="Your messages, requests and saved businesses in one place." />
       {/* AL 5.1: Unverified is read-only until the code is entered. */}
-      {!user.emailVerified && <Notice tone="warning" title={AL_TEXT.verifyToPost} className="mb-6" action={<ButtonLink href="/account/profile" size="sm" variant="outline">Enter code</ButtonLink>}>You can browse, but posting, reviews and chat start once your email is verified.</Notice>}
+      {!user.emailVerified && <Notice tone="warning" title={AL_TEXT.verifyToPost} className="mb-6" action={<ButtonLink href="/account/profile" size="sm" variant="outline">Verify email</ButtonLink>}>You can browse, but posting, reviews and chat start once your email is verified.</Notice>}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {tiles.map((t) => (
           <Link key={t.href} href={t.href} className="group hover-pop rounded-2xl border border-line bg-surface p-5 shadow-card">

@@ -9,6 +9,7 @@ import { AllExceptionsFilter } from "./common/filters/all-exceptions.filter";
 import { ResponseInterceptor } from "./common/interceptors/response.interceptor";
 import { AudienceGuard, JwtAuthGuard, PermissionsGuard, RolesGuard } from "./common/guards";
 import { PrismaModule } from "./prisma/prisma.module";
+import { GeoModule } from "./common/geo/shown-point.service";
 import { AuditModule } from "./audit/audit.module";
 import { EmailModule } from "./email/email.module";
 import { NotificationsModule } from "./notifications/notifications.module";
@@ -54,6 +55,7 @@ import { SettingsModule } from "./settings/settings.module";
       },
     }),
     PrismaModule,
+    GeoModule,
     AuditModule,
     EmailModule,
     NotificationsModule,

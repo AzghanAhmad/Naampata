@@ -60,3 +60,8 @@ export const demoPayouts: Payout[] = [
   { id: "p2", date: ago(30), gross: 2500, tax: 250, net: 2250, ibanLast4: "7890", state: "PAID" },
   { id: "p3", date: ago(1), gross: 2500, tax: 0, net: 0, ibanLast4: "7890", state: "HELD", heldReason: "BANK_CHANGE" },
 ];
+
+/* NAAMPATA_DEMO_TRIM: the affiliate programme has no backend yet; no invented referrals or payouts outside demo mode. */
+if (process.env.NEXT_PUBLIC_DATA_SOURCE !== "mock") {
+  for (const rows of [demoReferrals, demoPayouts] as unknown[][]) rows.length = 0;
+}

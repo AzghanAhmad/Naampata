@@ -20,9 +20,9 @@ interface AdminProfile {
   permissions: string[];
 }
 
+/** The session proxy removes the refresh token (it becomes an HttpOnly cookie), so it never appears here. */
 interface AdminSessionResponse {
   accessToken: string;
-  refreshToken: string;
   expiresIn: number;
   admin: AdminProfile;
   recoveryCode?: string;
@@ -84,7 +84,7 @@ export function toSession(admin: AdminProfile, signedInAt = new Date().toISOStri
 }
 
 function startSession(res: AdminSessionResponse): SignInResult {
-  authTokens.set({ accessToken: res.accessToken, refreshToken: res.refreshToken });
+  authTokens.set({ accessToken: res.accessToken });
   const signedInAt = new Date().toISOString();
   rememberSignIn(signedInAt);
   return { session: toSession(res.admin, signedInAt), recoveryCode: res.recoveryCode };

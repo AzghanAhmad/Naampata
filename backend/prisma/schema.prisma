@@ -242,6 +242,7 @@ model User {
   profile          UserProfile?
   roles            UserRole[]
   sessions         Session[]
+  pinMapLoads      PinMapLoad[]
   verifications    VerificationToken[]
   business         Business?        @relation("BusinessOwner")
   memberships      BusinessMember[]
@@ -592,6 +593,17 @@ model BusinessLocation {
   @@index([countryCode, cityId])
   @@index([cityName])
   @@index([latitude, longitude])
+}
+
+/// Web pin-screen opens per account per day (Maps spec ML 6.10). Maps JavaScript is billed per load, so the server counts.
+model PinMapLoad {
+  userId String   @db.Uuid
+  day    DateTime @db.Date
+  count  Int      @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
 }
 
 model BusinessHours {

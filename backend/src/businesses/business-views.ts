@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { slugify } from "../common/utils/slug";
+import { GeoPoint, isHomeBased } from "../common/geo/shown-point";
 
 export const FREE_GALLERY_LIMIT = 3;
 export const PAID_GALLERY_LIMIT = 200;
@@ -24,8 +25,11 @@ export function publicPath(b: Pick<BusinessFull, "slug" | "location">): string {
  * What a stranger may see. Rejection and suspension reasons, deletion data and the owner id stay private, and
  * the street and landmark are shown only when the owner switched that on (BL 4.4.6).
  */
-export function toPublicView(b: BusinessFull) {
+export function toPublicView(b: BusinessFull, publicPoint: (lat: number | null, lng: number | null) => GeoPoint | null = () => null) {
   const loc = b.location;
+  // A home-based listing never shows its street or its exact pin (BL 4.5.10): only a shown point 100 to 400 m away.
+  const home = isHomeBased(b.operatingModes);
+  const point = loc ? publicPoint(loc.latitude, loc.longitude) : null;
   return {
     id: b.id,
     slug: b.slug,
@@ -53,10 +57,11 @@ export function toPublicView(b: BusinessFull) {
       cityId: loc.cityId,
       cityName: loc.cityName,
       area: loc.area,
-      street: loc.showStreetPublicly ? loc.street : null,
-      landmark: loc.showStreetPublicly ? loc.landmark : null,
-      latitude: loc.latitude,
-      longitude: loc.longitude,
+      street: loc.showStreetPublicly && !home ? loc.street : null,
+      landmark: loc.showStreetPublicly && !home ? loc.landmark : null,
+      latitude: point?.lat ?? null,
+      longitude: point?.lng ?? null,
+      plusCode: home ? null : loc.plusCode,
     },
     hours: b.hours.map(({ dayOfWeek, open24h, closed, opensAt, closesAt, timeZone }) => ({ dayOfWeek, open24h, closed, opensAt, closesAt, timeZone })),
     media: b.media.map(({ id, kind, url, alt, sortOrder }) => ({ id, kind, url, alt, sortOrder })),

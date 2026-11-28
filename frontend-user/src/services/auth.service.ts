@@ -281,9 +281,9 @@ export interface ApiMe {
   business: { id: string; name: string; slug: string; status: string } | null;
 }
 
+/** The session proxy removes the refresh token (it becomes an HttpOnly cookie), so it never appears here. */
 interface LoginResponse {
   accessToken: string;
-  refreshToken: string;
   expiresIn: number;
   accountRestored?: boolean;
 }
@@ -361,7 +361,7 @@ export const authService = {
       if (err instanceof ApiError && err.status === 401) throw new ApiError(401, "INVALID_CREDENTIALS", err.message);
       throw err;
     }
-    authTokens.set({ accessToken: tokens.accessToken, refreshToken: tokens.refreshToken });
+    authTokens.set({ accessToken: tokens.accessToken });
     sessionEnding = false;
     try {
       return { kind: "SIGNED_IN", user: mapUser(await api.get<ApiMe>("/users/me")) };

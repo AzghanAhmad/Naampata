@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Crosshair, MapPin, RotateCw } from "lucide-react";
 import { Button, Notice } from "@/components/ui";
-import { mapProvider } from "@/components/maps/map-provider";
+import { mapProvider, isValidPoint } from "@/components/maps/map-provider";
+import { api, ApiError } from "@/lib/api-client";
 import { createSlippyEngine, type MapEngine } from "./slippy-engine";
 
 /**
@@ -38,51 +39,62 @@ declare global {
   interface Window {
     google?: GoogleMapsNS;
     __naampataMapsReady?: () => void;
+    /** Google calls this when the key is refused (invalid, wrong website, API not enabled, billing off). */
+    gm_authFailure?: () => void;
   }
 }
 
 /**
- * PIN_MAP_LOADS_PER_DAY is 20, or 10 for an account younger than 7 days (ML 6.10). The server is the authority; this
- * counter only stops the page loading Maps JavaScript once the limit is known to be reached.
+ * Maps JavaScript is billed per load, so the API decides whether this account may open the pin screen again today
+ * (PIN_MAP_LOADS_PER_DAY: 20, or 10 for an account younger than 7 days, ML 6.10). Asked before the script is loaded.
+ * Returns "limit" at the daily cap, "error" when the check itself could not be made.
  */
-const PIN_SCREEN_LIMIT = 20;
-function pinScreenAllowed(young: boolean) {
+async function pinScreenAllowed(): Promise<"ok" | "limit" | "error"> {
   try {
-    const key = `naampata.pinScreen.${new Date().toISOString().slice(0, 10)}`;
-    const n = Number(localStorage.getItem(key) ?? 0);
-    if (n >= (young ? PIN_SCREEN_LIMIT / 2 : PIN_SCREEN_LIMIT)) return false;
-    localStorage.setItem(key, String(n + 1));
-  } catch {
-    /* storage unavailable: let the server decide */
+    await api.post("/places/pin-map-loads");
+    return "ok";
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 429) return "limit";
+    return "error";
   }
-  return true;
 }
 
 const MIN_ZOOM = 16; // PIN_MIN_ZOOM, FIXED (BL 4.5.5)
 let loader: Promise<GoogleMapsNS> | null = null;
+let keyRefused = false;
+const keyRefusedListeners = new Set<() => void>();
+const SCRIPT_TIMEOUT_MS = 15000;
 
 function loadMaps(): Promise<GoogleMapsNS> {
   if (window.google?.maps) return Promise.resolve(window.google);
   if (loader) return loader;
   const url = mapProvider.javascriptApiUrl();
   if (!url) return Promise.reject(new Error("NO_KEY"));
+  if (keyRefused) return Promise.reject(new Error("KEY_REFUSED"));
   loader = new Promise<GoogleMapsNS>((resolve, reject) => {
-    window.__naampataMapsReady = () => (window.google ? resolve(window.google) : reject(new Error("LOAD_FAILED")));
-    const s = document.createElement("script");
-    s.src = `${url}&callback=__naampataMapsReady`;
-    s.async = true;
-    s.onerror = () => {
+    const fail = (code: string, el?: HTMLScriptElement) => {
       loader = null;
-      s.remove();
-      reject(new Error("LOAD_FAILED"));
+      el?.remove();
+      reject(new Error(code));
     };
-    document.head.appendChild(s);
+    window.__naampataMapsReady = () => (window.google ? resolve(window.google) : fail("LOAD_FAILED"));
+    // An invalid key, a website the key does not allow, a disabled API or missing billing all end up here.
+    window.gm_authFailure = () => {
+      keyRefused = true;
+      keyRefusedListeners.forEach((fn) => fn());
+    };
+    const el = document.createElement("script");
+    el.src = `${url}&callback=__naampataMapsReady`;
+    el.async = true;
+    el.onerror = () => fail("LOAD_FAILED", el);
+    window.setTimeout(() => { if (!window.google?.maps) fail("LOAD_FAILED", el); }, SCRIPT_TIMEOUT_MS);
+    document.head.appendChild(el);
   });
   return loader;
 }
 
 /** Google engine, used when a Maps key is configured (ML 6.5.2). Without a key the OpenStreetMap engine takes over. */
-async function createGoogleEngine(el: HTMLElement, start: LatLng, zoom: number, h: { onDrag(p: LatLng): void; onZoom(z: number): void }): Promise<MapEngine> {
+async function createGoogleEngine(el: HTMLElement, start: LatLng, zoom: number, h: { onDrag(p: LatLng): void; onZoom(z: number): void; onKeyRefused(): void }): Promise<MapEngine> {
   const g = await loadMaps();
   const map = new g.maps.Map(el, { center: start, zoom, streetViewControl: false, mapTypeControl: false, fullscreenControl: false });
   const marker = new g.maps.Marker({ position: start, map, draggable: true });
@@ -91,6 +103,7 @@ async function createGoogleEngine(el: HTMLElement, start: LatLng, zoom: number, 
     if (p) h.onDrag({ lat: p.lat(), lng: p.lng() });
   });
   map.addListener("zoom_changed", () => h.onZoom(map.getZoom() ?? 0));
+  keyRefusedListeners.add(h.onKeyRefused);
   return {
     getPos: () => {
       const p = marker.getPosition();
@@ -100,7 +113,7 @@ async function createGoogleEngine(el: HTMLElement, start: LatLng, zoom: number, 
     panTo: (p) => map.panTo(p),
     setZoom: (z) => map.setZoom(z),
     getZoom: () => map.getZoom() ?? 0,
-    destroy: () => {},
+    destroy: () => { keyRefusedListeners.delete(h.onKeyRefused); },
   };
 }
 
@@ -128,32 +141,47 @@ export default function PinPicker({ center, initial, addressText, onSave, saving
   const [geoMsg, setGeoMsg] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [limited, setLimited] = useState(false);
+  // Google refused the browser key: the basic map takes over so the owner can still place the pin.
+  const [basicMap, setBasicMap] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     setStatus("loading");
     // TODO(spec): the account's age comes from the signed-in user; the 7-day halving is also applied by the server (Rulebook 7.6.1).
-    const useGoogle = !!mapProvider.javascriptApiUrl();
-    if (useGoogle && attempt === 0 && !pinScreenAllowed(false)) { setLimited(true); return; }
+    const useGoogle = mapProvider.hasKey() && !basicMap && !keyRefused;
     if (!navigator.onLine) { setStatus("failed"); return; }
-    const start = initial ?? center;
+    // Invalid coordinates never reach the map: open on the city instead.
+    const start = isValidPoint(initial) ? initial : isValidPoint(center) ? center : { lat: 20, lng: 0 };
     const handlers = {
       onDrag: (p: LatLng) => { setPin(p); setMoved(true); },
       onZoom: (z: number) => setZoom(z),
+      onKeyRefused: () => { if (!cancelled) setBasicMap(true); },
     };
-    const ready = useGoogle
-      ? createGoogleEngine(el.current!, start, startZoom, handlers)
-      : Promise.resolve(createSlippyEngine(el.current!, start, startZoom, handlers));
-    ready
+    const open = async (): Promise<MapEngine> => {
+      if (useGoogle) {
+        const allowed = attempt === 0 ? await pinScreenAllowed() : "ok";
+        if (allowed === "limit") { setLimited(true); throw new Error("LIMIT"); }
+        if (allowed === "error") throw new Error("LIMIT_CHECK_FAILED");
+        try {
+          return await createGoogleEngine(el.current!, start, startZoom, handlers);
+        } catch (err) {
+          // A refused key is not a retry case: switch to the basic map right away.
+          if (err instanceof Error && err.message === "KEY_REFUSED") setBasicMap(true);
+          throw err;
+        }
+      }
+      return createSlippyEngine(el.current!, start, startZoom, handlers);
+    };
+    open()
       .then((e) => {
         if (cancelled) { e.destroy(); return; }
         engine.current = e;
         setStatus("ready");
       })
-      .catch(() => !cancelled && setStatus("failed"));
+      .catch((err: Error) => { if (!cancelled && err.message !== "LIMIT" && err.message !== "KEY_REFUSED") setStatus("failed"); });
     return () => { cancelled = true; engine.current?.destroy(); engine.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attempt]);
+  }, [attempt, basicMap]);
 
   const useMyLocation = useCallback(() => {
     if (!("geolocation" in navigator)) return setGeoMsg("We could not get your location. Drag the pin instead.");
@@ -184,9 +212,11 @@ export default function PinPicker({ center, initial, addressText, onSave, saving
   }
 
   const zoomOk = zoom >= MIN_ZOOM;
+  const showBasicNotice = basicMap && mapProvider.hasKey();
   const canSave = !!pin && (moved || !!initial) && zoomOk;
   return (
     <div className="space-y-3">
+      {showBasicNotice && <Notice tone="warning" title="Google Maps isn't available right now.">You can still place your pin on this basic map.</Notice>}
       <div className="relative overflow-hidden rounded-2xl border border-line">
         <div ref={el} className="h-80 w-full bg-canvas sm:h-96" aria-label="Map. Drag the pin to your exact location." />
         {status === "loading" && <div className="absolute inset-0 flex items-center justify-center bg-canvas text-meta">Loading map…</div>}

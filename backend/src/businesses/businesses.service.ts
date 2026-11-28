@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, InternalServerErrorException, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, InternalServerErrorException, NotFoundException, Optional } from "@nestjs/common";
 import { ActorType, AnalyticsEventType, BusinessMemberRole, BusinessStatus, MediaKind, Prisma, PlanTier } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
@@ -6,6 +6,7 @@ import { AnalyticsService } from "../analytics/analytics.service";
 import { slugify, shortCode } from "../common/utils/slug";
 import type { Principal } from "../common/interfaces/principal";
 import { BusinessAccessService } from "./business-access.service";
+import { ShownPointService } from "../common/geo/shown-point.service";
 import { BusinessFull, FREE_GALLERY_LIMIT, PAID_GALLERY_LIMIT, businessInclude, toOwnerView, toPublicView } from "./business-views";
 import { CreateBusinessDto, BusinessFieldsDto } from "./dto/create-business.dto";
 import { UpdateBusinessDto } from "./dto/update-business.dto";
@@ -54,6 +55,7 @@ export class BusinessesService {
     private readonly access: BusinessAccessService,
     private readonly audit: AuditService,
     private readonly analytics: AnalyticsService,
+    @Optional() private readonly shownPoint?: ShownPointService,
   ) {}
 
   /** A 4-character code that no other business uses; the slug repeats it so the public URL never changes (BL 3.15). */
@@ -74,6 +76,7 @@ export class BusinessesService {
   }
 
   private locationData(loc: BusinessLocationDto) {
+    if ((loc.latitude == null) !== (loc.longitude == null)) throw new BadRequestException("Send both latitude and longitude, or neither.");
     return {
       countryCode: loc.countryCode,
       cityId: loc.cityId ?? null,
@@ -154,7 +157,7 @@ export class BusinessesService {
     if (role) return toOwnerView(business, role);
     if (principal?.type === "ADMIN") return toOwnerView(business, null);
     if (business.status !== BusinessStatus.LIVE) throw new NotFoundException("Business not found.");
-    return toPublicView(business);
+    return toPublicView(business, (lat, lng) => this.shownPoint?.publicPoint(business, lat, lng) ?? null);
   }
 
   private async roleFor(business: BusinessFull & { ownerId: string }, principal?: Principal): Promise<BusinessMemberRole | null> {
@@ -176,7 +179,7 @@ export class BusinessesService {
       businessId: business.id,
       source: "profile",
     });
-    return toPublicView(business);
+    return toPublicView(business, (lat, lng) => this.shownPoint?.publicPoint(business, lat, lng) ?? null);
   }
 
   async update(id: string, user: Principal, dto: UpdateBusinessDto) {

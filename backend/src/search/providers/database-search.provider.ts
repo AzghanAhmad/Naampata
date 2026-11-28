@@ -1,4 +1,5 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Optional } from "@nestjs/common";
+import { ShownPointService } from "../../common/geo/shown-point.service";
 import { BusinessStatus, MediaKind, Prisma } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { CategoriesService } from "../../businesses/categories.service";
@@ -24,6 +25,7 @@ const select = {
   publishedAt: true,
   createdAt: true,
   category: { select: { name: true } },
+  operatingModes: true,
   location: { select: { countryCode: true, cityId: true, cityName: true, area: true, latitude: true, longitude: true, city: { select: { timeZone: true } } } },
   hours: { select: { dayOfWeek: true, open24h: true, closed: true, opensAt: true, closesAt: true, timeZone: true } },
   media: { where: { kind: { in: [MediaKind.GALLERY, MediaKind.LOGO] } }, orderBy: { sortOrder: "asc" }, take: 2, select: { kind: true, url: true } },
@@ -42,6 +44,7 @@ export class DatabaseSearchProvider extends SearchProvider {
   constructor(
     private readonly prisma: PrismaService,
     private readonly categories: CategoriesService,
+    @Optional() private readonly shownPoint?: ShownPointService,
   ) {
     super();
   }
@@ -104,7 +107,8 @@ export class DatabaseSearchProvider extends SearchProvider {
     if (q.countryCode) location.countryCode = q.countryCode.toUpperCase();
     if (q.cityId && !q.includeOtherCities) location.cityId = q.cityId;
     if (q.lat != null && q.lng != null && !q.includeOtherCities) {
-      const box = boundingBox(q.lat, q.lng, q.radiusKm);
+      // +0.5 km so a home-based listing whose shown point is inside the radius is still a candidate.
+      const box = boundingBox(q.lat, q.lng, q.radiusKm + 0.5);
       location.latitude = { gte: box.minLat, lte: box.maxLat };
       location.longitude = { gte: box.minLng, lte: box.maxLng };
     }
@@ -122,7 +126,9 @@ export class DatabaseSearchProvider extends SearchProvider {
   private toItem(r: Row, q: SearchQuery, tokens: string[], now: Date): Scored {
     const loc = r.location;
     const hasPoint = q.lat != null && q.lng != null;
-    const distance = hasPoint && loc?.latitude != null && loc.longitude != null ? haversineKm(q.lat as number, q.lng as number, loc.latitude, loc.longitude) : null;
+    // Distance uses the point the public may see: a home-based listing's shown point, never its exact pin (Rulebook 4.8.2).
+    const pin = this.shownPoint?.publicPoint(r, loc?.latitude ?? null, loc?.longitude ?? null) ?? null;
+    const distance = hasPoint && pin ? haversineKm(q.lat as number, q.lng as number, pin.lat, pin.lng) : null;
 
     // Nearby needs a real pin in the viewer's city and/or inside the radius; everything else is Also available.
     let group: SearchResultItem["group"] = null;

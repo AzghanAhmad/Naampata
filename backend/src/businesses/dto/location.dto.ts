@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsBoolean, IsLatitude, IsLongitude, IsOptional, IsString, IsUUID, Length, MaxLength } from "class-validator";
+import { IsBoolean, IsLatitude, IsLongitude, IsOptional, IsString, IsUUID, Length, Matches, MaxLength } from "class-validator";
 
 /** Where the business is (BL step 4). Coordinates come from the owner's map pin; no geocoding is done here. */
 export class BusinessLocationDto {
@@ -55,5 +55,6 @@ export class BusinessLocationDto {
   @IsOptional()
   @IsString()
   @MaxLength(20)
+  @Matches(/^[23456789CFGHJMPQRVWX]{2,8}\+[23456789CFGHJMPQRVWX]{0,4}$/, { message: "plusCode must be a valid Open Location Code, for example 86247722+22" })
   plusCode?: string;
 }
