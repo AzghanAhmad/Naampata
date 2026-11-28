@@ -3,7 +3,7 @@ import * as Joi from "joi";
 /** Fails fast at start-up when a required variable is missing or malformed. */
 export const validationSchema = Joi.object({
   NODE_ENV: Joi.string().valid("development", "test", "production").default("development"),
-  PORT: Joi.number().port().default(3000),
+  PORT: Joi.number().port().default(4000),
   LOG_LEVEL: Joi.string().valid("fatal", "error", "warn", "info", "debug", "trace", "silent").default("info"),
 
   DATABASE_URL: Joi.string().uri({ scheme: ["postgres", "postgresql"] }).required(),

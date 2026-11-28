@@ -12,14 +12,14 @@ import { useDecide } from "../hooks/use-queues";
 
 /** Which key each action needs (AP 6.2). */
 const ACTION_PERMISSION: Record<ModerationAction, PermissionKey> = {
-  clear: "DECIDE_REVIEW",
-  remove: "DECIDE_REVIEW",
-  restore: "DECIDE_REVIEW",
-  record_violation: "RECORD_VIOLATION",
+  clear: "report.resolve",
+  remove: "report.resolve",
+  restore: "report.resolve",
+  record_violation: "report.resolve",
   remove_reply: "DECIDE_REVIEW",
-  escalate_csam: "ESCALATE_CSAM",
-  uphold: "DECIDE_APPEAL",
-  overturn: "DECIDE_APPEAL",
+  escalate_csam: "report.resolve",
+  uphold: "appeal.review",
+  overturn: "appeal.review",
   confirm_ban: "DECIDE_TIER1_BAN",
   reject_ban: "DECIDE_TIER1_BAN",
   release: "DECIDE_HELD",

@@ -5,7 +5,7 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Send, TestTube2 } from "lucide-react";
 import { Badge, Button, Card, CardBody, CardHeader, Checkbox, ConfirmDialog, Field, Input, Notice, Radio, Textarea, toast } from "@/components/ui";
-import { COUNTRIES } from "@/constants/geo";
+import { useCountries } from "@/features/places/hooks/use-places";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import type { MarketingStatus, NewsEmail } from "@/types/marketing";
 import { BODY_MAX, SUBJECT_MAX, newsEmailSchema, type NewsEmailForm } from "../schemas/news-email.schema";
@@ -26,6 +26,7 @@ export function NewsComposer({ status, onDone }: { status: MarketingStatus; onDo
   const [reach, setReach] = useState<number | null>(null);
   const { save, test, send } = useNewsMutations();
   const estimate = useEstimate();
+  const countries = useCountries();
   const { register, control, handleSubmit, watch, formState, reset } = useForm<NewsEmailForm>({
     resolver: zodResolver(newsEmailSchema),
     defaultValues: { subject: "", body: "", audienceKind: "all", countries: [] },
@@ -51,7 +52,7 @@ export function NewsComposer({ status, onDone }: { status: MarketingStatus; onDo
   const onSendClick = async () => {
     if (!email) return;
     if (paused) return toast.error("Send refused", "Marketing email is paused. Restart it first.");
-    const n = await estimate.mutateAsync(email.audience);
+    const n = await estimate.mutateAsync(email.id);
     if (n === 0) return toast.error("Send refused", "Nobody in this group has said yes to marketing email.");
     setReach(n);
     setStep("first");
@@ -90,7 +91,9 @@ export function NewsComposer({ status, onDone }: { status: MarketingStatus; onDo
                 name="countries"
                 render={({ field }) => (
                   <div className="grid gap-2 rounded-xl bg-canvas p-3 sm:grid-cols-2">
-                    {COUNTRIES.map((c) => (
+                    {countries.isPending && <p className="text-caption">Loading countries…</p>}
+                    {countries.isError && <p className="text-caption text-danger">Could not load countries. Close and reopen this email to try again.</p>}
+                    {countries.data?.map((c) => (
                       <Checkbox key={c.code} id={`ne-c-${c.code}`} label={c.name} checked={field.value.includes(c.code)} onChange={(e) => field.onChange(e.target.checked ? [...field.value, c.code] : field.value.filter((x) => x !== c.code))} />
                     ))}
                   </div>
@@ -127,7 +130,8 @@ export function NewsComposer({ status, onDone }: { status: MarketingStatus; onDo
         onClose={() => setStep("none")}
         onConfirm={() =>
           email &&
-          send.mutate(email.id, {
+          reach !== null &&
+          send.mutate({ id: email.id, expectedRecipients: reach }, {
             onSuccess: () => {
               setStep("none");
               onDone();

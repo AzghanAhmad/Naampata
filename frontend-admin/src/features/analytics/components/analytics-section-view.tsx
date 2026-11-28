@@ -8,7 +8,7 @@ import { StatTiles } from "@/components/analytics/stat-tiles";
 import { ReportTable, displayCell } from "@/components/analytics/report-table";
 import { BarChart, LineChart } from "@/components/analytics/charts";
 import { usePermission } from "@/hooks/use-permission";
-import { downloadCsv, formatDateTime, formatPrivate, toCsv } from "@/lib/format";
+import { downloadCsv, formatDateTime, formatFloored, toCsv } from "@/lib/format";
 import { errorMessage } from "@/lib/api-client";
 import type { SectionDefinition } from "@/constants/analytics";
 import type { AnalyticsFilters, AnalyticsSection } from "@/types/analytics";
@@ -26,7 +26,7 @@ function sectionCsv(s: AnalyticsSection): string {
 }
 
 export function AnalyticsSectionView({ def, filters }: { def: SectionDefinition; filters: AnalyticsFilters }) {
-  const canMoney = usePermission("VIEW_MONEY_REPORTS");
+  const canMoney = usePermission("settings.manage");
   const locked = Boolean(def.money) && !canMoney;
   const isHeat = def.id === "demand-supply";
   const section = useAnalyticsSection(def.id, filters, !locked && !isHeat);
@@ -35,7 +35,7 @@ export function AnalyticsSectionView({ def, filters }: { def: SectionDefinition;
     const name = `naampata-${def.id}-${filters.window}.csv`;
     if (isHeat && heat.data) {
       const d = heat.data;
-      downloadCsv(name, toCsv(["City", ...d.categories], d.cities.map((c, i) => [c, ...d.cells[i].map((cell) => `${formatPrivate(cell.searches)} searches / ${cell.listings} listings`)])));
+      downloadCsv(name, toCsv(["City", ...d.categories], d.cities.map((c, i) => [c, ...d.cells[i].map((cell) => `${formatFloored(cell.searches)} searches / ${cell.listings} listings`)])));
     } else if (section.data) downloadCsv(name, sectionCsv(section.data));
   });
 
@@ -47,7 +47,7 @@ export function AnalyticsSectionView({ def, filters }: { def: SectionDefinition;
         <h2 className="text-section-title">{def.label}</h2>
         <p className="text-meta">{def.description}</p>
       </div>
-      <Can permission="DOWNLOAD_REPORTS">
+      <Can permission="analytics.read">
         <Button variant="outline" size="sm" onClick={() => download.mutate({ report: def.label, filters })} loading={download.isPending}>
           <Download className="h-4 w-4" aria-hidden /> Download CSV
         </Button>
@@ -80,6 +80,11 @@ export function AnalyticsSectionView({ def, filters }: { def: SectionDefinition;
           ) : (
             <p className="text-caption">Numbers as of {formatDateTime(section.data.generatedAt)}. Refreshes every 5 minutes.</p>
           )}
+          {section.data.demo && (
+            <Notice tone="warning" title="Sample data">
+              This report is not connected to the backend yet. The figures below are examples, not real numbers.
+            </Notice>
+          )}
           <StatTiles tiles={section.data.tiles} />
           {section.data.series && (
             <Card><CardHeader title={section.data.series.title} /><CardBody><LineChart points={section.data.series.points} label={section.data.series.title} /></CardBody></Card>
@@ -88,6 +93,7 @@ export function AnalyticsSectionView({ def, filters }: { def: SectionDefinition;
             <Card><CardHeader title={section.data.bars.title} /><CardBody><BarChart points={section.data.bars.points} label={section.data.bars.title} /></CardBody></Card>
           )}
           {section.data.tables?.map((t) => <ReportTable key={t.title} table={t} />)}
+          {section.data.note && <p className="text-caption">{section.data.note}</p>}
         </>
       )}
     </div>

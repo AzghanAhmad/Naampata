@@ -1,9 +1,10 @@
 import { Card, CardHeader } from "@/components/ui";
-import { formatPrivate } from "@/lib/format";
-import type { TableBlock } from "@/types/analytics";
+import { formatFloored, formatPrivate } from "@/lib/format";
+import { FLOOR_TEXT, type TableBlock } from "@/types/analytics";
 
 /** Split counts below 5 show "Fewer than 5" (AP 12.3). */
 export function displayCell(table: TableBlock, col: number, v: string | number): string {
+  if (v === FLOOR_TEXT) return formatFloored(v);
   if (typeof v === "number") return table.privateColumns?.includes(col) ? formatPrivate(v) : v.toLocaleString("en-US");
   return v;
 }

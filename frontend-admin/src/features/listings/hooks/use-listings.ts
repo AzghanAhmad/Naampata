@@ -2,7 +2,6 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { listingsService } from "@/services/listings.service";
-import { itemsService } from "@/services/items.service";
 import { toast } from "@/components/ui";
 import { errorMessage } from "@/lib/api-client";
 import type { ListingActionInput, ListingFilters } from "@/types/listing";
@@ -29,7 +28,8 @@ export type PeopleSource = { type: "listing" | "item"; id: string };
 export const usePeopleList = (source: PeopleSource, kind: "followers" | "saved", cursor: string | undefined, enabled: boolean) =>
   useQuery({
     queryKey: listingKeys.people(`${source.type}:${source.id}`, kind, cursor),
-    queryFn: () => (source.type === "item" ? itemsService.savedBy(source.id, cursor) : listingsService.people(source.id, kind, cursor)),
+    // NO BACKEND YET: follower and saved-by lists; the screens that call this are hidden outside mock mode.
+    queryFn: () => listingsService.people(source.id, kind, cursor),
     enabled,
     refetchInterval: false,
   });

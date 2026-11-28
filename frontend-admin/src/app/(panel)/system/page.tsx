@@ -5,8 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DatabaseBackup, Eraser, Gauge, KeyRound } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { RequirePermission } from "@/components/auth/require-permission";
-import { Can } from "@/components/auth/can";
-import { Badge, Button, Card, CardBody, CardHeader, ConfirmDialog, Field, Input, Modal, Radio, Select, Textarea, toast } from "@/components/ui";
+import { Badge, Button, Card, CardBody, CardHeader, ConfirmDialog, Field, Input, Modal, Notice, Radio, Select, Textarea, toast } from "@/components/ui";
 import { systemService } from "@/services/system.service";
 import { BUSINESS_CATEGORIES, CITIES } from "@/constants/geo";
 import { OVERRIDABLE_LIMITS } from "@/constants/system";
@@ -193,13 +192,14 @@ function SearchHealthCard() {
 /** AP 11.2 / AP 6.2: the Super Admin search and map controls. Each card shows only to its key holders. */
 export default function SystemPage() {
   return (
-    <RequirePermission anyOf={["REBUILD_SEARCH_INDEX", "CLEAR_SEARCH_CACHE", "OVERRIDE_RATE_LIMIT", "HIDE_CITY_AND_MAP_KEYS"]}>
+    <RequirePermission permission="settings.manage">
       <PageHeader title="Search & maps" description="Super Admin controls. Nothing here moves anything up in search. Every action is logged." />
+      <Notice tone="warning" title="Sample data" className="mb-5">The search index, cache, rate-limit and map-key controls are not connected to the backend yet. Nothing here changes the real system.</Notice>
       <div className="grid gap-6 lg:grid-cols-2">
-        <Can permission="REBUILD_SEARCH_INDEX"><IndexCard /></Can>
-        <Can permission="CLEAR_SEARCH_CACHE"><CacheCard /></Can>
-        <Can permission="OVERRIDE_RATE_LIMIT"><RateOverrideCard /></Can>
-        <Can permission="HIDE_CITY_AND_MAP_KEYS"><MapKeysCard /></Can>
+        <IndexCard />
+        <CacheCard />
+        <RateOverrideCard />
+        <MapKeysCard />
         <SearchHealthCard />
       </div>
     </RequirePermission>

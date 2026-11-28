@@ -5,7 +5,7 @@ import { ChevronRight, ListChecks } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { RequirePermission } from "@/components/auth/require-permission";
 import { QueryBoundary } from "@/components/admin/query-boundary";
-import { Card } from "@/components/ui";
+import { Card, Notice } from "@/components/ui";
 import { useLists } from "@/features/settings/hooks/use-settings";
 import { usePermissions } from "@/hooks/use-permission";
 import { LIST_META } from "@/constants/lists";
@@ -16,8 +16,9 @@ export default function ListsHubPage() {
   const query = useLists();
   const held = usePermissions();
   return (
-    <RequirePermission anyOf={["MANAGE_LISTS", "MANAGE_PRODUCT_SUGGESTIONS", "MANAGE_LANGUAGES", "MANAGE_PHOTO_EXCEPTIONS", "MANAGE_CATEGORIES"]}>
+    <RequirePermission permission="settings.manage">
       <PageHeader title="Lists" description="Word lists, blocklists, catalogue lists and category lists. Every add, rename and remove is logged." />
+      <Notice tone="warning" title="Sample data" className="mb-5">The list editors are not connected to the backend yet. What you add or remove here is not saved on the server.</Notice>
       <QueryBoundary query={query}>
         {(lists) => (
           <div className="space-y-6">

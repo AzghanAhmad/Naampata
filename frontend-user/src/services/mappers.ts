@@ -1,82 +1,360 @@
-import { LIMITS } from "@/constants/limits";
-import type { Listing, ListingOwnerFields, ListingSummary, PublicListing } from "@/types/listing";
+import type { ApiBusiness, ApiBusinessStatus, ApiCategoryNode, ApiCity, ApiCountry, ApiHoursRow, ApiListing, ApiReview, ApiSearchItem } from "./api-types";
+import type { City, Country } from "@/types/geo";
+import type { Review } from "@/types/engagement";
+import type { CategoryRef, Listing, ListingOwnerFields, ListingPhoto, ListingState, ListingSummary, OpeningHours, OperatingMode, PriceRange, PublicListing, ReachBadge, ServiceArea } from "@/types/listing";
+import type { ItemBase, ItemDetails, ItemKind, ItemState, ReachLevel } from "@/types/item";
 
-export function toSummary(l: Listing): ListingSummary {
+/* ------------------------------------------------------------------------------------------------
+ * Backend -> frontend mappers. Components keep receiving the types they already use; every difference
+ * between the two models is handled here and nowhere else.
+ * ---------------------------------------------------------------------------------------------- */
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isUuid = (v: string | undefined | null): boolean => !!v && UUID.test(v);
+
+/** Same rules as the API's slug helper, so a city name maps to the same URL segment on both sides. */
+export function slugify(text: string): string {
+  return (
+    text
+      .normalize("NFKD")
+      .replace(/[̀-ͯ]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^-|-$)/g, "")
+      .slice(0, 80) || "item"
+  );
+}
+
+/* ---- categories ---- */
+
+/** Flattens the API's tree into the flat list the screens use. `path` holds names from the root down. */
+export function flattenCategories(nodes: ApiCategoryNode[], parents: string[] = []): CategoryRef[] {
+  return nodes.flatMap((n) => {
+    const path = [...parents, n.name];
+    return [{ id: n.id, name: n.name, path, slug: n.slug }, ...flattenCategories(n.children, path)];
+  });
+}
+
+/* ---- places ---- */
+
+export const toCountry = (c: ApiCountry): Country => ({ code: c.code, name: c.name, slug: c.code.toLowerCase() });
+
+export const toCity = (c: ApiCity): City => ({ id: c.id, name: c.name, slug: c.slug, region: c.region?.name ?? "", countryCode: c.countryCode });
+
+/* ---- hours ---- */
+
+export function toOpeningHours(rows: ApiHoursRow[]): OpeningHours | undefined {
+  if (!rows.length) return undefined;
+  const days = new Map<number, OpeningHours["days"][number]>();
+  for (const r of rows) {
+    const d = days.get(r.dayOfWeek) ?? { day: r.dayOfWeek, ranges: [] };
+    if (r.open24h) d.open24h = true;
+    else if (r.closed) d.closed = true;
+    else if (r.opensAt && r.closesAt) d.ranges.push({ open: r.opensAt, close: r.closesAt });
+    days.set(r.dayOfWeek, d);
+  }
+  return { timezone: rows.find((r) => r.timeZone)?.timeZone ?? "UTC", days: [...days.values()].sort((a, b) => a.day - b.day) };
+}
+
+export interface HoursRowInput {
+  dayOfWeek: number;
+  open24h?: boolean;
+  closed?: boolean;
+  opensAt?: string;
+  closesAt?: string;
+  timeZone: string;
+}
+
+export function fromOpeningHours(h: OpeningHours): HoursRowInput[] {
+  return h.days.flatMap((d): HoursRowInput[] => {
+    if (d.open24h) return [{ dayOfWeek: d.day, open24h: true, timeZone: h.timezone }];
+    if (d.closed || d.ranges.length === 0) return [{ dayOfWeek: d.day, closed: true, timeZone: h.timezone }];
+    return d.ranges.map((r): HoursRowInput => ({ dayOfWeek: d.day, opensAt: r.open, closesAt: r.close, timeZone: h.timezone }));
+  });
+}
+
+/* ---- business -> Listing ---- */
+
+/**
+ * NO BACKEND YET: dedicated columns for these profile answers. They are kept inside `serviceArea`, which the API
+ * declares as extensible JSON, under `extras`, so they survive a reload without a schema change.
+ */
+export interface ProfileExtras {
+  extraCategories?: CategoryRef[];
+  extraOtherTypes?: Record<string, string>;
+  otherBusinessType?: string;
+  contactPerson?: ListingOwnerFields["contactPerson"];
+  serviceDeclaration?: ListingOwnerFields["serviceDeclaration"];
+  offeringTypes?: string[];
+  workModes?: string[];
+  sellsTo?: string[];
+  legalStructure?: string;
+  albums?: string[];
+  amenities?: string[];
+  links?: Listing["links"];
+  faqs?: Listing["faqs"];
+  employees?: string;
+  extraPhones?: { label: string; e164: string }[];
+}
+
+export const EXTRA_KEYS: (keyof ProfileExtras)[] = [
+  "extraCategories", "extraOtherTypes", "otherBusinessType", "contactPerson", "serviceDeclaration", "offeringTypes", "workModes",
+  "sellsTo", "legalStructure", "albums", "amenities", "links", "faqs", "employees", "extraPhones",
+];
+
+const AREA_KINDS = ["CITY", "REGIONAL", "NATIONAL", "INTERNATIONAL"];
+
+/** Splits the stored JSON back into the service area the UI edits and the extras. */
+export function unpackServiceArea(raw: Record<string, unknown> | null | undefined): { serviceArea: ServiceArea; extras: ProfileExtras } {
+  const { extras, ...rest } = (raw ?? {}) as Record<string, unknown> & { extras?: ProfileExtras };
+  const serviceArea = (typeof rest.kind === "string" && AREA_KINDS.includes(rest.kind) ? rest : { kind: "CITY" }) as unknown as ServiceArea;
+  return { serviceArea, extras: extras ?? {} };
+}
+
+export const packServiceArea = (serviceArea: ServiceArea, extras: ProfileExtras): Record<string, unknown> => ({ ...serviceArea, extras });
+
+export const reachFor = (kind: ServiceArea["kind"]): ReachBadge => (kind === "CITY" ? "Local" : kind === "REGIONAL" ? "Regional" : kind === "NATIONAL" ? "National" : "International");
+
+function deliveryLabelFor(modes: OperatingMode[]): Listing["deliveryLabel"] {
+  if (modes.includes("ONLINE") && modes.length > 1) return "In person and online";
+  if (modes.includes("PHYSICAL")) return "In person";
+  if (modes.includes("AT_CUSTOMER") || modes.includes("MOBILE_UNIT")) return "We come to you";
+  if (modes.includes("ONLINE")) return "Online";
+  return "In person";
+}
+
+const MODES: OperatingMode[] = ["PHYSICAL", "HOME_BASED", "ONLINE", "AT_CUSTOMER", "MOBILE_UNIT"];
+
+const STATE: Record<ApiBusinessStatus, ListingState> = {
+  DRAFT: "DRAFT", PENDING: "PENDING", LIVE: "LIVE", DEACTIVATED: "DEACTIVATED", SUSPENDED: "SUSPENDED", DORMANT: "DORMANT",
+  // The UI has no Rejected state: the owner sees it as "waiting", with the reviewer's reason (pendingReason below).
+  REJECTED: "PENDING", DELETED: "DELETED",
+};
+
+const PRICE: PriceRange[] = ["BUDGET", "MID_RANGE", "PREMIUM", "LUXURY"];
+
+export interface MapContext {
+  categories: CategoryRef[];
+  countries: Country[];
+}
+
+const emptyRating = (average: number, count: number): Listing["rating"] => ({ average, count, breakdown: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } });
+
+/** One API business -> the (owner-visible) Listing the screens use. A public view simply lacks the owner fields. */
+export function toOwnerListing(b: ApiBusiness, ctx: MapContext): Listing & ListingOwnerFields {
+  const { serviceArea, extras } = unpackServiceArea(b.serviceArea);
+  const operatingModes = b.operatingModes.filter((m): m is OperatingMode => (MODES as string[]).includes(m));
+  const loc = b.location;
+  const cat = b.category ? (ctx.categories.find((c) => c.id === b.category!.id) ?? { id: b.category.id, name: b.category.name, path: [b.category.name], slug: b.category.slug }) : undefined;
+  const logo = b.media.find((m) => m.kind === "LOGO");
+  const cover = b.media.find((m) => m.kind === "COVER");
+  const photos: ListingPhoto[] = b.media.filter((m) => m.kind === "GALLERY").map((m) => ({ id: m.id, url: m.url, alt: m.alt ?? "" }));
+  const state = STATE[b.status ?? "LIVE"];
+  const code = b.code ?? b.slug.split("-").pop() ?? "";
+  const phone = b.contactPhone ?? undefined;
   return {
-    id: l.id,
-    code: l.code,
-    slug: l.slug,
-    name: l.name,
-    tagline: l.tagline,
-    reach: l.reach,
-    primaryCategory: l.primaryCategory,
-    address: l.address,
-    deliveryLabel: l.deliveryLabel,
-    rating: l.rating,
-    counts: l.counts,
-    fastResponse: l.fastResponse,
-    logoUrl: l.logoUrl,
-    contact: l.contact,
-    hours: l.hours,
-    description: l.description,
-    serviceArea: l.serviceArea,
-    operatingModes: l.operatingModes,
-    areaChecked: l.areaChecked,
-    urlPath: l.urlPath,
+    id: b.id,
+    code,
+    slug: b.slug.endsWith(`-${code}`) ? b.slug.slice(0, -(code.length + 1)) : b.slug,
+    name: b.name,
+    tagline: b.tagline ?? undefined,
+    state,
+    plan: b.plan,
+    operatingModes,
+    deliveryLabel: deliveryLabelFor(operatingModes),
+    reach: reachFor(serviceArea.kind),
+    primaryCategory: cat ?? { id: "", name: "Uncategorised", path: ["Uncategorised"], slug: "uncategorised" },
+    extraCategories: extras.extraCategories ?? [],
+    address: {
+      countryCode: loc?.countryCode ?? "",
+      countryName: ctx.countries.find((c) => c.code === loc?.countryCode)?.name ?? loc?.countryCode ?? "",
+      cityId: loc?.cityId ?? "",
+      cityName: loc?.cityName ?? "",
+      area: loc?.area ?? undefined,
+      street: loc?.street ?? undefined,
+      landmark: loc?.landmark ?? undefined,
+      showStreetPublicly: loc?.showStreetPublicly,
+      plusCode: loc?.plusCode ?? undefined,
+      pin: loc?.latitude != null && loc.longitude != null ? { lat: loc.latitude, lng: loc.longitude } : undefined,
+    },
+    serviceArea,
+    // NO BACKEND YET: contact verification (code by SMS/email). A stored value is treated as verified.
+    contact: {
+      primaryPhone: phone ? { e164: phone, verified: true } : undefined,
+      email: b.contactEmail ? { address: b.contactEmail, verified: true } : undefined,
+      whatsapp: b.whatsapp ?? undefined,
+      whatsappVerified: b.whatsapp ? true : undefined,
+      extraPhones: (extras.extraPhones ?? []).map((p) => ({ ...p, verified: true })),
+    },
+    description: b.description ?? undefined,
+    products: b.products,
+    languages: b.languages,
+    hours: toOpeningHours(b.hours),
+    priceRange: PRICE.includes(b.priceRange as PriceRange) ? (b.priceRange as PriceRange) : undefined,
+    amenities: extras.amenities ?? [],
+    links: extras.links ?? (b.website ? [{ url: b.website }] : []),
+    faqs: extras.faqs ?? [],
+    yearEstablished: b.yearEstablished ?? undefined,
+    employees: extras.employees,
+    logoUrl: logo?.url,
+    coverUrl: cover?.url,
+    photos,
+    urlPath: b.publicPath,
+    areaChecked: undefined,
+    rating: emptyRating(b.ratingAverage, b.ratingCount),
+    // NO BACKEND YET: contact/save/share/follower counters.
+    counts: { contacts: 0, saves: 0, shares: 0, followers: 0 },
+    fastResponse: false,
+    profileStrength: 0,
+    createdAt: b.createdAt ?? b.publishedAt ?? new Date(0).toISOString(),
+    updatedAt: b.updatedAt ?? b.publishedAt ?? new Date(0).toISOString(),
+    offeringTypes: extras.offeringTypes,
+    workModes: extras.workModes,
+    sellsTo: extras.sellsTo,
+    legalStructure: extras.legalStructure,
+    albums: extras.albums,
+    serviceDeclaration: extras.serviceDeclaration,
+    otherBusinessType: extras.otherBusinessType,
+    extraOtherTypes: extras.extraOtherTypes,
+    contactPerson: extras.contactPerson,
+    myRole: b.myRole === "OWNER" || b.myRole === "MANAGER" || b.myRole === "STAFF" ? b.myRole : undefined,
+    pendingReason: b.status === "REJECTED" ? { field: "Whole listing", message: b.rejectedReason ?? "The review team sent this back. Fix it and send it again." } : b.status === "PENDING" ? { field: "Whole listing", message: "We're checking your listing. It goes live as soon as the check finishes." } : undefined,
+    suspension: b.status === "SUSPENDED" ? { reason: b.suspendedReason ?? "This listing was suspended.", appealed: false } : undefined,
   };
 }
 
-/**
- * What the public may see of a listing. The API does this server-side; the mock applies the same rules:
- * unverified contacts are never shown (BL 4.7.8–4.7.9); on Free, Paid extras are hidden, not deleted
- * (BL 4.11.11, 4.13.5, 6.6); a home address is never published (BL 4.4.6–4.4.7); owner-only fields stay private.
- */
-export function toPublicListing(l: Listing & ListingOwnerFields): PublicListing {
-  const free = l.plan === "FREE";
-  const c = l.contact;
-  const streetPublic = l.operatingModes.includes("PHYSICAL") || (!!l.address.showStreetPublicly && (l.operatingModes.includes("AT_CUSTOMER") || l.operatingModes.includes("MOBILE_UNIT")));
+/** The public page data: the same mapping, but only what a stranger may see. */
+export function toPublicBusiness(b: ApiBusiness, ctx: MapContext): PublicListing {
+  const l = toOwnerListing(b, ctx);
+  const { contactPerson: _c, myRole: _r, pendingReason: _p, suspension: _s, heldChanges: _h, areaQuestion: _a, switchCards: _w, droppedToFree: _d, notices: _n, ...rest } = l;
+  return { ...rest, profileStrength: 0 };
+}
+
+/** Search result -> the card type. Only what the search index holds is filled in. */
+export function toSummary(i: ApiSearchItem, ctx: MapContext): ListingSummary {
+  const code = i.slug?.split("-").pop() ?? "";
+  const cat = ctx.categories.find((c) => c.name === i.categoryName);
+  const countryCode = i.countryCode ?? "";
   return {
-    id: l.id, code: l.code, slug: l.slug, name: l.name, tagline: l.tagline, state: l.state, plan: l.plan,
-    operatingModes: l.operatingModes, deliveryLabel: l.deliveryLabel, reach: l.reach,
-    primaryCategory: l.primaryCategory,
-    extraCategories: free ? [] : l.extraCategories,
-    address: { ...l.address, street: streetPublic ? l.address.street : undefined },
-    serviceArea: l.serviceArea,
-    contact: {
-      primaryPhone: c.primaryPhone?.verified ? c.primaryPhone : undefined,
-      email: c.email?.verified ? c.email : undefined,
-      whatsapp: c.whatsapp,
-      whatsappVerified: c.whatsappVerified,
-      extraPhones: free ? [] : (c.extraPhones ?? []).filter((p) => p.verified),
+    id: i.id,
+    code,
+    slug: i.slug && code ? i.slug.slice(0, -(code.length + 1)) : (i.slug ?? ""),
+    name: i.name,
+    tagline: i.tagline ?? undefined,
+    reach: "Local",
+    primaryCategory: cat ?? { id: "", name: i.categoryName ?? "", path: i.categoryName ? [i.categoryName] : [], slug: i.categoryName ? slugify(i.categoryName) : "" },
+    address: {
+      countryCode,
+      countryName: ctx.countries.find((c) => c.code === countryCode)?.name ?? countryCode,
+      cityId: "",
+      cityName: i.cityName ?? "",
+      area: i.area ?? undefined,
     },
-    description: l.description,
-    products: free ? l.products.slice(0, LIMITS.listing.products.FREE) : l.products,
-    languages: l.languages,
-    hours: l.hours,
-    priceRange: l.priceRange,
-    amenities: l.amenities,
-    links: free ? l.links.slice(0, LIMITS.listing.links.FREE) : l.links,
-    faqs: free ? [] : l.faqs,
-    yearEstablished: l.yearEstablished,
-    employees: l.employees,
-    logoUrl: l.logoUrl,
-    coverUrl: l.coverUrl,
-    photos: free ? l.photos.slice(0, LIMITS.listing.photos.FREE).map((p) => ({ ...p, album: undefined })) : l.photos,
-    urlPath: l.urlPath,
-    areaChecked: l.areaChecked,
-    rating: l.rating,
-    counts: l.counts,
-    fastResponse: l.fastResponse,
-    profileStrength: 0,
-    createdAt: l.createdAt,
-    updatedAt: l.updatedAt,
-    offeringTypes: l.offeringTypes,
-    workModes: l.workModes,
-    sellsTo: l.sellsTo,
-    legalStructure: l.legalStructure,
-    albums: free ? [] : l.albums,
-    serviceDeclaration: l.serviceDeclaration,
-    otherBusinessType: l.otherBusinessType,
-    extraOtherTypes: free ? undefined : l.extraOtherTypes,
+    deliveryLabel: "In person",
+    rating: emptyRating(i.ratingAverage, i.ratingCount),
+    counts: { contacts: 0, saves: 0, shares: 0, followers: 0 },
+    fastResponse: false,
+    logoUrl: i.thumbnailUrl ?? undefined,
+    contact: {},
+    hours: undefined,
+    description: undefined,
+    serviceArea: { kind: "CITY" },
+    operatingModes: [],
+    areaChecked: undefined,
+    urlPath: i.publicPath ?? undefined,
+    distanceKm: i.group === "NEARBY" && i.distanceKm != null ? Math.round(i.distanceKm * 10) / 10 : undefined,
   };
+}
+
+/* ---- backend Listing (post) -> ItemBase ---- */
+
+type StoredDetails = {
+  category?: string;
+  delivery?: ItemBase["delivery"];
+  venue?: ItemBase["venue"];
+  farCityDeclaration?: ItemBase["farCityDeclaration"];
+  timezone?: string;
+  auction?: ItemBase["auction"];
+  reachPlaceId?: string | null;
+  endsComputed?: boolean;
+  values?: ItemDetails;
+  type?: string;
+};
+
+export const storedDetails = (l: Pick<ApiListing, "details">): StoredDetails => (l.details ?? {}) as StoredDetails;
+
+export function toItem(l: ApiListing): ItemBase & { details?: ItemDetails } {
+  const d = storedDetails(l);
+  const daysLeft = Math.max(0, l.daysBought - l.daysUsed);
+  const level = (["CITY", "REGIONAL", "NATIONAL", "WORLDWIDE"] as ReachLevel[]).includes(l.reachLevel as ReachLevel) ? (l.reachLevel as ReachLevel) : "CITY";
+  return {
+    id: l.id,
+    kind: l.kind as ItemKind,
+    listingId: l.businessId,
+    listingName: l.business.name,
+    title: l.title,
+    description: l.description,
+    images: l.media.map((m) => m.url),
+    category: d.category ?? d.type,
+    searchTerms: l.searchTerms,
+    state: l.status as ItemState,
+    daysExhausted: daysLeft === 0,
+    daysLeft,
+    daysBought: l.daysBought,
+    daysUsed: l.daysUsed,
+    reach: { level, placeId: d.reachPlaceId ?? null, place: l.reachPlace ?? "" },
+    delivery: d.delivery,
+    venue: d.venue,
+    farCityDeclaration: d.farCityDeclaration,
+    timezone: d.timezone,
+    visibleFrom: l.visibleFrom ?? l.createdAt,
+    visibleUntil: l.visibleUntil ?? undefined,
+    startsAt: l.startsAt ?? undefined,
+    endsAt: l.endsAt ?? undefined,
+    endsComputed: d.endsComputed,
+    auction: d.auction,
+    removal: l.removedReason ? { reason: l.removedReason } : undefined,
+    submittedAt: l.status === "DRAFT" ? undefined : l.updatedAt,
+    updatedAt: l.updatedAt,
+    createdAt: l.createdAt,
+    details: d.values,
+  };
+}
+
+/* ---- reviews ---- */
+
+export function toReview(r: ApiReview, viewerId?: string | null): Review {
+  return {
+    id: r.id,
+    authorName: r.author.displayName ?? "Anonymous",
+    stars: Math.min(5, Math.max(1, r.rating)) as Review["stars"],
+    text: r.body ?? undefined,
+    photos: r.photos.map((p) => p.url),
+    helpfulCount: r.helpfulCount,
+    markedHelpful: r.markedHelpful,
+    state: r.status,
+    reply: r.reply ? { businessName: r.business?.name ?? "", text: r.reply.body, at: r.reply.createdAt, edited: r.reply.updatedAt !== r.reply.createdAt ? true : undefined } : undefined,
+    mine: viewerId ? r.authorId === viewerId : undefined,
+    createdAt: r.createdAt,
+    editableUntil: new Date(new Date(r.createdAt).getTime() + 24 * 3_600_000).toISOString(),
+    edited: r.editedAt ? true : undefined,
+    authorId: r.authorId,
+  };
+}
+
+/* ---- reports ---- */
+
+export type ApiReportReason = "FAKE_OR_MISLEADING" | "SPAM" | "SCAM" | "INAPPROPRIATE" | "COPYRIGHT" | "BANNED_OR_REGULATED" | "DEAD_OR_UNSAFE_LINK" | "OTHER";
+
+/** The report forms offer plain-language reasons; the API takes a fixed list. The original wording is also sent as the note. */
+export function toReportReason(text: string): ApiReportReason {
+  const t = text.toLowerCase();
+  if (t.includes("copyright") || t.includes("stolen")) return "COPYRIGHT";
+  if (t.includes("scam")) return "SCAM";
+  if (t.includes("spam")) return "SPAM";
+  if (t.includes("inappropriate") || t.includes("offensive")) return "INAPPROPRIATE";
+  if (t.includes("banned") || t.includes("regulated") || t.includes("illegal")) return "BANNED_OR_REGULATED";
+  if (t.includes("link")) return "DEAD_OR_UNSAFE_LINK";
+  if (t.includes("fake") || t.includes("not a real") || t.includes("pretending") || t.includes("does not exist") || t.includes("false") || t.includes("not about")) return "FAKE_OR_MISLEADING";
+  return "OTHER";
 }

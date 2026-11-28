@@ -12,7 +12,7 @@ export default function NewRolePage() {
   const roles = useRoles();
   const create = useCreateRole(() => router.push("/roles"));
   return (
-    <RequirePermission permission="MANAGE_ROLES">
+    <RequirePermission permission="roles.manage">
       <PageHeader back={{ href: "/roles", label: "Roles" }} title="New custom role" description="Tick permissions from the master list. Saving is logged." />
       <QueryBoundary query={roles}>
         {(list) => <RoleForm takenNames={list.map((r) => r.name)} pending={create.isPending} onSubmit={(v) => create.mutate(v)} />}

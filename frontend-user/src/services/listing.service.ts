@@ -1,150 +1,141 @@
-import { api } from "@/lib/api-client";
-import { useMocks } from "@/config/env";
-import { delay, fail, paginate } from "./mock/delay";
-import { listings } from "./mock/listings.data";
-import { items, reviewsByListing } from "./mock/content.data";
-import { categories } from "./mock/categories.data";
-import { cities, countries } from "./mock/geo.data";
+import { ApiError, api } from "@/lib/api-client";
+import { categoryService } from "./category.service";
+import { geoService } from "./geo.service";
+import { reviewService } from "./review.service";
+import { isUuid, toItem, toPublicBusiness, toOwnerListing, toReportReason, toSummary } from "./mappers";
+import type { ApiBusiness, ApiListing, ApiSearchItem } from "./api-types";
 import type { CursorPage } from "@/types/common";
 import type { CategoryRef, Listing, ListingSummary, PublicListing } from "@/types/listing";
 import type { Review, ReviewSort } from "@/types/engagement";
 import type { ItemBase } from "@/types/item";
-import { toPublicListing, toSummary } from "./mappers";
+
+async function mapContext() {
+  const [categories, countries] = await Promise.all([categoryService.all(), geoService.countries()]);
+  return { categories, countries };
+}
+
+/** Not-yet-built features answer plainly instead of calling an endpoint that does not exist. */
+const notYet = (what: string) => Promise.reject(new ApiError(422, "NOT_AVAILABLE_YET", `${what} isn't available yet.`));
 
 /** Public listing reads. Used from server components so listing content is rendered on the server (BL 3.16.1). */
 export const listingService = {
-  async getByPath(country: string, city: string, slugWithCode: string): Promise<PublicListing | null> {
-    if (useMocks) {
-      // The stored path wins over the current name and city, so old links keep working (BL 3.15.3).
-      const path = `/${country}/${city}/${slugWithCode}`;
-      const code = slugWithCode.split("-").pop();
-      const found = listings.find(
-        (l) => l.urlPath === path || (!l.urlPath && l.code === code && l.address.cityName.toLowerCase().replace(/\s+/g, "-") === city && countries.find((c) => c.code === l.address.countryCode)?.slug === country),
-      );
-      return delay(found ? toPublicListing(found) : null, 50);
+  /**
+   * The public URL is /{country}/{city}/{name-slug}-{code}; the API's slug is `{name-slug}-{code}`, so the last
+   * segment is the lookup key. A business that is not LIVE answers 404 and reads as "not found".
+   */
+  async getByPath(_country: string, _city: string, slugWithCode: string): Promise<PublicListing | null> {
+    try {
+      const [b, ctx] = await Promise.all([
+        api.get<ApiBusiness>(`/businesses/by-slug/${encodeURIComponent(slugWithCode)}`, { anonymous: true, next: { revalidate: 60 } }),
+        mapContext(),
+      ]);
+      const listing = toPublicBusiness(b, ctx);
+      // The API reports the average only; the bars need counts per star.
+      const breakdown = await reviewService.breakdown(b.id, b.ratingCount).catch(() => listing.rating.breakdown);
+      return { ...listing, rating: { ...listing.rating, breakdown } };
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
     }
-    return api.get<PublicListing | null>(`/listings/by-path/${country}/${city}/${slugWithCode}`, { next: { revalidate: 300 } });
   },
 
   async getById(id: string): Promise<Listing | null> {
-    if (useMocks) return delay(listings.find((l) => l.id === id) ?? null);
-    return api.get<Listing>(`/listings/${id}`);
+    try {
+      const [b, ctx] = await Promise.all([api.get<ApiBusiness>(`/businesses/${id}`), mapContext()]);
+      return toOwnerListing(b, ctx);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
+    }
   },
 
-  /** Home page: live listings people contact most. No paid placement, no "verified" wording (Ranking, S 3.x). */
+  /** Home page: the best-rated live businesses. No paid placement, no "verified" wording (Ranking, S 3.x). */
   async featured(limit = 4): Promise<ListingSummary[]> {
-    if (useMocks) {
-      return delay(
-        listings
-          .filter((l) => l.state === "LIVE")
-          .sort((x, y) => y.counts.contacts - x.counts.contacts)
-          .slice(0, limit)
-          .map(toSummary),
-        0,
-      );
-    }
-    return api.get<ListingSummary[]>("/listings/featured", { query: { limit }, next: { revalidate: 600 } });
+    const [res, ctx] = await Promise.all([
+      api.page<ApiSearchItem>("/search", { query: { sort: "rating", limit }, anonymous: true, next: { revalidate: 120 } }),
+      mapContext(),
+    ]);
+    return res.items.map((i) => toSummary(i, ctx));
   },
 
   async getRelated(listing: Listing): Promise<ListingSummary[]> {
-    if (useMocks) {
-      return delay(
-        listings
-          .filter((l) => l.state === "LIVE" && l.id !== listing.id && (l.address.cityId === listing.address.cityId || l.primaryCategory.path[0] === listing.primaryCategory.path[0]))
-          .slice(0, 3)
-          .map(toSummary),
-        50,
-      );
-    }
-    return api.get<ListingSummary[]>(`/listings/${listing.id}/related`);
+    const cityId = isUuid(listing.address.cityId) ? listing.address.cityId : undefined;
+    const [res, ctx] = await Promise.all([
+      api.page<ApiSearchItem>("/search", {
+        query: { categoryId: isUuid(listing.primaryCategory.id) ? listing.primaryCategory.id : undefined, countryCode: listing.address.countryCode || undefined, cityId, includeOtherCities: !cityId, limit: 4 },
+        anonymous: true,
+      }),
+      mapContext(),
+    ]);
+    return res.items.filter((i) => i.id !== listing.id).slice(0, 3).map((i) => toSummary(i, ctx));
   },
 
-  async getReviews(listingId: string, sort: ReviewSort, cursor?: string): Promise<CursorPage<Review>> {
-    if (useMocks) {
-      const all = [...(reviewsByListing[listingId] ?? [])];
-      const sorted = all.sort((a, b) => {
-        if (sort === "highest") return b.stars - a.stars;
-        if (sort === "lowest") return a.stars - b.stars;
-        if (sort === "photos") return b.photos.length - a.photos.length;
-        return b.createdAt.localeCompare(a.createdAt);
-      });
-      return delay(paginate(sorted, cursor, 10));
-    }
-    return api.get<CursorPage<Review>>(`/listings/${listingId}/reviews`, { query: { sort, cursor } });
+  /** `listingId` is the business id here (the screens call a business a "listing"). */
+  getReviews(listingId: string, sort: ReviewSort, cursor?: string, businessName?: string): Promise<CursorPage<Review>> {
+    return reviewService.list({ businessId: listingId }, sort, cursor, businessName);
   },
 
+  /** Live posts (offers, events, auctions, opportunities) of one business. */
   async getLiveItems(listingId: string): Promise<ItemBase[]> {
-    if (useMocks) return delay(items.filter((i) => i.listingId === listingId && (i.state === "LIVE" || i.state === "SCHEDULED") && !i.daysExhausted), 50);
-    return api.get<ItemBase[]>(`/listings/${listingId}/items`, { query: { public: true } });
+    const res = await api.page<ApiListing>("/listings", { query: { businessId: listingId, limit: 50 }, anonymous: true });
+    return res.items.map(toItem);
   },
 
   /** Category browse page: /{country}/{city}/{category} (BL 3.17). */
   async browse(country: string, city: string, categorySlug: string): Promise<{ category: CategoryRef; cityName: string; results: ListingSummary[] } | null> {
-    if (useMocks) {
-      const category = categories.find((c) => c.slug === categorySlug);
-      const cityRow = cities.find((c) => c.slug === city && countries.find((x) => x.code === c.countryCode)?.slug === country);
-      if (!category || !cityRow) return delay(null, 50);
-      const results = listings
-        // BL 3.15.4 / 9.27: every Live listing in the category or below it (BL 4.3.4), Live only (BL 9.28).
-        .filter((l) => l.state === "LIVE" && l.address.cityId === cityRow.id && (l.primaryCategory.id === category.id || l.primaryCategory.path.includes(category.name) || l.extraCategories.some((c) => c.id === category.id || c.path.includes(category.name))))
-        .map((l) => toSummary(toPublicListing(l)));
-      return delay({ category, cityName: cityRow.name, results }, 50);
-    }
-    return api.get(`/browse/${country}/${city}/${categorySlug}`, { next: { revalidate: 600 } });
+    const [categories, cityRow, ctx] = await Promise.all([categoryService.all(), geoService.cityBySlug(country, city), mapContext()]);
+    const category = categories.find((c) => c.slug === categorySlug);
+    if (!category || !cityRow) return null;
+    const res = await api.page<ApiSearchItem>("/search", {
+      query: { categoryId: category.id, countryCode: cityRow.countryCode, cityId: cityRow.id, includeOtherCities: false, limit: 100 },
+      anonymous: true,
+      next: { revalidate: 120 },
+    });
+    return { category, cityName: cityRow.name, results: res.items.map((i) => toSummary(i, ctx)) };
   },
 
   /* ---- Consumer actions on a listing (BL 4A). The API enforces sign-in; guests are sent to sign in first. ---- */
 
-  setSaved(listingId: string, saved: boolean): Promise<void> {
-    if (useMocks) return delay(undefined, 150);
-    return saved ? api.post(`/listings/${listingId}/save`) : api.delete(`/listings/${listingId}/save`);
+  /** NO BACKEND YET: saved businesses. */
+  setSaved(_listingId: string, _saved: boolean): Promise<void> {
+    return notYet("Saving");
   },
-  /** BL 4A.3.3: one tap either way, no confirmation. */
-  setFollowing(listingId: string, following: boolean): Promise<void> {
-    if (useMocks) return delay(undefined, 150);
-    return following ? api.post(`/listings/${listingId}/follow`) : api.delete(`/listings/${listingId}/follow`);
+  /** NO BACKEND YET: following a business. */
+  setFollowing(_listingId: string, _following: boolean): Promise<void> {
+    return notYet("Following");
   },
-  /** BL 4A.5.3: anonymous; only the count goes up, once per tap (BL 4A.5.8). */
-  countShare(listingId: string): Promise<void> {
-    if (useMocks) return delay(undefined, 0);
-    return api.post(`/listings/${listingId}/share`);
-  },
-  /** BL 4A.6.3: one report per account per listing. Mock: a second report on the same listing is refused. */
-  report(listingId: string, reason: string, note?: string): Promise<void> {
-    if (useMocks) {
-      if (reported.has(listingId)) return fail(409, "ALREADY_REPORTED", "You have already reported this.");
-      reported.add(listingId);
-      return delay(undefined, 300);
-    }
-    return api.post(`/listings/${listingId}/report`, { reason, note });
+  /** NO BACKEND YET: share counter. Sharing itself still works; only the count is skipped. */
+  async countShare(_listingId: string): Promise<void> {},
+  /** BL 4A.6.3: one report per account per business (the API refuses a repeat). */
+  async report(listingId: string, reason: string, note?: string): Promise<void> {
+    await api.post("/reports", { targetType: "BUSINESS", targetId: listingId, reason: toReportReason(reason), note: [reason, note].filter(Boolean).join(": ").slice(0, 500) });
   },
   /** BL 4C.13: reviews are removed only by admin under the review rules; reporting is the route for everyone. */
   reportReview(reviewId: string, reason: string): Promise<void> {
-    if (useMocks) {
-      if (reported.has(reviewId)) return fail(409, "ALREADY_REPORTED", "You have already reported this.");
-      reported.add(reviewId);
-      return delay(undefined, 250);
-    }
-    return api.post(`/reviews/${reviewId}/report`, { reason });
+    return reviewService.report(reviewId, reason);
   },
-  /** BL 4A.7: private, reversible, one tap. */
-  setBlocked(listingId: string, blocked: boolean): Promise<void> {
-    if (useMocks) {
-      if (blocked) blockedListings.add(listingId);
-      else blockedListings.delete(listingId);
-      return delay(undefined, 150);
-    }
-    return blocked ? api.post(`/listings/${listingId}/block`) : api.delete(`/listings/${listingId}/block`);
+  /** NO BACKEND YET: blocking a business. */
+  setBlocked(_listingId: string, _blocked: boolean): Promise<void> {
+    return notYet("Blocking");
   },
-  /** The signed-in viewer's own relation to a listing. */
-  viewerState(listingId: string): Promise<{ saved: boolean; following: boolean; blocked: boolean; hasChat: boolean; ownsListing: boolean }> {
-    if (useMocks) return delay({ saved: false, following: false, blocked: blockedListings.has(listingId), hasChat: false, ownsListing: false }, 100);
-    return api.get(`/listings/${listingId}/viewer`);
+  /** The signed-in viewer's own relation to a listing. NO BACKEND YET: saved, following, blocked and chat state. */
+  async viewerState(_listingId: string): Promise<{ saved: boolean; following: boolean; blocked: boolean; hasChat: boolean; ownsListing: boolean }> {
+    return { saved: false, following: false, blocked: false, hasChat: false, ownsListing: false };
   },
 
   async allPublicPaths(): Promise<{ path: string; updatedAt: string }[]> {
-    if (useMocks) return delay(listings.filter((l) => l.state === "LIVE").map((l) => ({ path: listingPath(l), updatedAt: l.updatedAt })), 0);
-    return api.get(`/sitemap/listings`);
+    const out: { path: string; updatedAt: string }[] = [];
+    const now = new Date().toISOString();
+    try {
+      for (let page = 1; page <= 10; page++) {
+        const res = await api.page<ApiSearchItem>("/search", { query: { page, limit: 100 }, anonymous: true });
+        for (const i of res.items) if (i.publicPath) out.push({ path: i.publicPath, updatedAt: now });
+        if (page >= res.meta.totalPages) break;
+      }
+    } catch {
+      /* the sitemap must never fail the build; an empty list is a valid answer */
+    }
+    return out;
   },
 };
 
@@ -155,6 +146,3 @@ export function listingPath(l: Pick<Listing, "slug" | "code" | "address" | "urlP
   const city = l.address.cityName.toLowerCase().replace(/\s+/g, "-");
   return `/${country}/${city}/${l.slug}-${l.code}`;
 }
-
-const reported = new Set<string>();
-const blockedListings = new Set<string>();

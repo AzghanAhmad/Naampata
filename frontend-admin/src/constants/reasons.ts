@@ -50,7 +50,7 @@ export const ACTION_LABELS: Record<ModerationAction, string> = {
   restore: "Restore",
   record_violation: "Record violation",
   remove_reply: "Remove reply",
-  escalate_csam: "Escalate to CSAM",
+  escalate_csam: "Escalate",
   uphold: "Uphold",
   overturn: "Overturn",
   confirm_ban: "Confirm ban",
@@ -70,7 +70,7 @@ export const ACTION_EFFECTS: Record<ModerationAction, string> = {
   restore: "Emergency-hidden item returns; paid days resume.",
   record_violation: "Records that a violation happened without removing content. The system applies the rung.",
   remove_reply: "Removes the reply only; the review stays. The system applies the rung to the listing (RV 11.2).",
-  escalate_csam: "Moves the item to the CSAM queue. It is hidden from all other roles.",
+  escalate_csam: "Marks the report Escalated for a senior decision. The item itself is not changed.",
   uphold: "The original decision stands. This second decision is final.",
   overturn: "Restores content if still in life and clears the block from the record. Days consumed while hidden are added back.",
   confirm_ban: "Makes the permanent ban final.",
@@ -114,6 +114,9 @@ export const LISTING_ACTION_REASONS: Record<ListingActionKind, readonly string[]
   // TODO(spec): ML 11.2 / S 11.3.4 reasons for pin move and category correction are not listed in AP.
   move_pin: ["Pin in the wrong place", "Owner asked"],
   correct_category: ["Wrong category", "Owner asked"],
+  // The API takes free text for these; the pickers keep the answers consistent.
+  approve: ["Business details checked"],
+  reject: ["Not a real business", "Missing or unclear details", "Duplicate business", "Inappropriate content", "Other rule broken"],
 };
 
 export const LISTING_ACTION_LABELS: Record<ListingActionKind, string> = {
@@ -122,6 +125,8 @@ export const LISTING_ACTION_LABELS: Record<ListingActionKind, string> = {
   suspend_duplicate: "Suspend as duplicate",
   move_pin: "Move map pin",
   correct_category: "Correct category",
+  approve: "Approve business",
+  reject: "Reject business",
 };
 
 // TODO(spec): AP 4.8 / Rulebook 2.5.10 require a reason for a days correction but give no list; placeholders.

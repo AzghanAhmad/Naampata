@@ -16,9 +16,9 @@ import { formatDateTime, hoursSince } from "@/lib/format";
 export default function RuleHiddenPage() {
   const query = useRuleHidden();
   return (
-    <RequirePermission permission="VIEW_REVIEW_QUEUE">
-      {/* TODO(spec): AP 4.2 point 8 names no actions for Rule-Hidden; Clear (return visible) and Remove are offered. */}
-      <PageHeader title="Rule-Hidden" description={`Items hidden by a word-list change. Target: a decision within ${RULE_HIDDEN_TARGET_HOURS} hours (Rulebook 3.7.3). Paid days are paused while hidden.`} />
+    <RequirePermission permission="review.read">
+      {/* The API holds reviews its word filter flagged in CHECKING; an admin restores (publishes) or removes them. */}
+      <PageHeader title="Rule-Hidden" description={`Reviews held back by the word filter. Target: a decision within ${RULE_HIDDEN_TARGET_HOURS} hours (Rulebook 3.7.3). They stay hidden until you restore or remove them.`} />
       <QueryBoundary query={query} isEmpty={(d) => d.length === 0} empty={{ title: "Nothing rule-hidden", icon: <EyeOff className="h-6 w-6" /> }}>
         {(rows) => (
           <div className="space-y-4">
@@ -37,7 +37,7 @@ export default function RuleHiddenPage() {
                       </div>
                       <h2 className="text-card-title">{r.itemTitle}</h2>
                       <p className="mt-1 text-sm">
-                        Matched “<strong>{r.matchedEntry}</strong>” on the {r.listName} list
+                        {r.matchedEntry ? <>Matched “<strong>{r.matchedEntry}</strong>” on the {r.listName} list</> : <>Held by the {r.listName}</>}
                       </p>
                       <p className="mt-1 text-caption">Hidden {formatDateTime(r.hiddenAt)}</p>
                     </div>
@@ -46,7 +46,7 @@ export default function RuleHiddenPage() {
                     </Link>
                   </div>
                   <div className="mt-4 border-t border-line pt-3.5">
-                    <DecisionActions queue="rule_hidden" itemId={r.id} itemLabel={r.itemTitle} actions={[{ action: "clear" }, { action: "remove" }]} />
+                    <DecisionActions queue="rule_hidden" itemId={r.id} itemLabel={r.itemTitle} actions={[{ action: "restore", permission: "review.moderate" }, { action: "remove", permission: "review.moderate" }]} />
                   </div>
                 </Card>
               );

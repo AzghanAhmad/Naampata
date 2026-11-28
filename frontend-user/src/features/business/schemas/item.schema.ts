@@ -1,3 +1,4 @@
+import { PHOTO_UPLOAD_AVAILABLE } from "@/constants/features";
 import { z } from "zod";
 import { BUSINESS_LIMITS, LIMITS } from "@/constants/limits";
 import { browserZone, endOfStartDay, startsAtEndOfDay, utcToZonedInput, zonedToUtc } from "@/features/items/lib/time";
@@ -72,7 +73,7 @@ export const itemSchema = z
 
     if (!v.title.trim()) add("title", isBO ? "Give your opportunity a title." : v.kind === "OFFER" ? "Give your offer a headline." : `Give your ${noun} a title.`);
     if (isBO && !v.description.trim()) add("description", "Describe the opportunity.");
-    if (!isBO && v.images.length === 0) add("images", "Add at least one photo.");
+    if (!isBO && PHOTO_UPLOAD_AVAILABLE && v.images.length === 0) add("images", "Add at least one photo.");
     if (!v.category) add("category", isBO ? "Pick what you are offering." : v.kind === "OFFER" ? "Pick the one kind of deal this is." : v.kind === "EVENT" ? "Pick the kind of event." : "Pick what is being auctioned.");
     if (!isBO && !v.delivery) add("delivery", v.kind === "OFFER" ? "Choose how the customer gets this." : v.kind === "EVENT" ? "Choose how people attend." : "Choose how people can take part.");
     // TODO(spec): Rule 4.5.1 says the place is never empty but gives no error text.

@@ -1,15 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Badge, Button, DataTable, Field, Input, Modal, type Column } from "@/components/ui";
+import { Button, DataTable, Field, Input, Modal, type Column } from "@/components/ui";
 import { SearchBox } from "@/components/admin/search-box";
 import { useDebounced } from "@/hooks/use-debounced";
-import { formatNumber } from "@/lib/format";
 import type { Area, PlaceEdit } from "@/types/place";
 import { useAreas } from "../hooks/use-places";
 import { ConfirmPlaceEdit } from "./confirm-place-edit";
 
-/** AP 4.18 Areas: name, city, centre, source, usage, checked count, hidden, centre Auto / Set by hand. */
+/** AP 4.18 Areas: name and city. (The API holds no centre point, source or usage counts for areas yet.) */
 export function AreasTab({ country }: { country: string }) {
   const [q, setQ] = useState("");
   const query = useAreas(country, useDebounced(q));
@@ -20,11 +19,6 @@ export function AreasTab({ country }: { country: string }) {
   const columns: Column<Area>[] = [
     { key: "name", header: "Area", primary: true, cell: (a) => <span className="font-medium">{a.name}</span>, sortValue: (a) => a.name },
     { key: "city", header: "City", cell: (a) => a.cityName },
-    { key: "centre", header: "Centre point", cell: (a) => (<span className="text-xs tabular-nums">{a.centre.lat.toFixed(4)}, {a.centre.lng.toFixed(4)} <Badge tone={a.centreMode === "auto" ? "neutral" : "info"}>{a.centreMode === "auto" ? "Auto" : "Set by hand"}</Badge></span>), hideable: true },
-    { key: "source", header: "Source", cell: (a) => a.source, hideable: true },
-    { key: "usage", header: "Listings & venues", cell: (a) => formatNumber(a.listingsAndVenues), sortValue: (a) => a.listingsAndVenues },
-    { key: "checked", header: "Checked", cell: (a) => a.checkedCount, hideable: true },
-    { key: "hidden", header: "Hidden", cell: (a) => (a.hidden ? <Badge tone="warning">Hidden</Badge> : "No") },
   ];
 
   return (
@@ -45,9 +39,6 @@ export function AreasTab({ country }: { country: string }) {
             <Button size="sm" variant="ghost" onClick={() => setPending({ edit: { kind: "area", id: a.id, changes: { hidden: !a.hidden } }, summary: `${a.hidden ? "Show" : "Hide"} the area “${a.name}”.`, danger: !a.hidden })}>
               {a.hidden ? "Show" : "Hide"}
             </Button>
-            {a.centreMode === "manual" && (
-              <Button size="sm" variant="ghost" onClick={() => setPending({ edit: { kind: "area_auto_centre", id: a.id }, summary: `Return the centre point of “${a.name}” to automatic.` })}>Return to automatic</Button>
-            )}
           </div>
         )}
       />

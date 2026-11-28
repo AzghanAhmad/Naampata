@@ -1,13 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { AlertTriangle, MailWarning, ShieldAlert } from "lucide-react";
 import { Button, toast } from "@/components/ui";
 import { authService } from "@/services/auth.service";
 import { useAuthStore } from "@/stores/auth.store";
-import { useAuthFlowStore } from "@/features/auth/auth-flow.store";
 import { authErrorText } from "@/features/auth/errors";
 import { AL_TEXT } from "@/constants/auth";
 import { formatDate } from "@/lib/format";
@@ -19,24 +17,20 @@ import { DECIDED_BY_LABEL, POLICY } from "@/constants/policy";
  */
 export function AccountStateBanner() {
   const user = useAuthStore((s) => s.user);
-  const router = useRouter();
   const start = useMutation({
-    mutationFn: authService.startEmailVerification,
-    onSuccess: (challenge) => {
-      useAuthFlowStore.getState().setFlow({ kind: "CODE", purpose: "VERIFY_EMAIL", challenge, returnTo: "/account" });
-      router.push("/verify");
-    },
+    mutationFn: () => authService.resendVerification(),
+    onSuccess: () => toast.success("Verification email sent", "Open the link in it to verify your account."),
     onError: (e) => toast.error(authErrorText(e)),
   });
   if (!user) return null;
 
   if (user.state === "UNVERIFIED" || !user.emailVerified) {
-    // AL 5.1 / AL 3.1 step 6: read-only until the 6-digit code is entered.
+    // AL 5.1 / AL 3.1 step 6: read-only until the emailed verification link is opened.
     return (
       <Bar tone="warning" icon={<MailWarning className="h-4 w-4" aria-hidden />}>
         <span className="font-semibold">{AL_TEXT.verifyToPost}</span>
         <Button size="sm" variant="outline" className="h-7" loading={start.isPending} onClick={() => start.mutate()}>
-          Enter code
+          Resend link
         </Button>
       </Bar>
     );

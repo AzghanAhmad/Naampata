@@ -3,9 +3,12 @@ export interface SettingVersion {
   value: string;
   changedBy: string;
   changedAt: string;
+  /** Why it was changed, when the person said. */
+  reason?: string;
 }
 
-export type SettingGroup = "shared" | "admin" | "fixed";
+/** The API groups settings by area (admin, queues, appeals ...); "fixed" is the original mock-only group. */
+export type SettingGroup = string;
 
 export interface PlatformSetting {
   key: string;
@@ -26,7 +29,19 @@ export interface PlatformSetting {
   version: number;
   /** Live items a change would touch; drives the >100 second confirmation (Rulebook 1.4.6). */
   affectedLiveItems: number;
-  versions: SettingVersion[];
+  /** Loaded on demand (GET /settings/:key) for the version drawer; the list does not carry it. */
+  versions?: SettingVersion[];
+  /** The value as the API holds it: a number, or a list of text values. Decides how a new value is parsed. */
+  raw?: number | string[];
+  /** True while the setting still runs on its launch value (never changed). */
+  isDefault?: boolean;
+}
+
+/** What a preview of a change says (PATCH /settings/:key?preview=true): nothing is saved. */
+export interface SettingPreview {
+  oldValue: string;
+  newValue: string;
+  affectedItems: number;
 }
 
 export type ListId =

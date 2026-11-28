@@ -59,7 +59,7 @@ function Results() {
 /** AP 4.5: not available to Support Agent or List Manager — gated on INVESTIGATE. */
 export default function SearchPage() {
   return (
-    <RequirePermission permission="INVESTIGATE">
+    <RequirePermission anyOf={["user.read", "business.read", "listing.read"]}>
       <Suspense>
         <Results />
       </Suspense>

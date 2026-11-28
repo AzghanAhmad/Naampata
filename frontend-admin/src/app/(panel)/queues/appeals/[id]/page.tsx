@@ -12,7 +12,7 @@ export default function AppealDetailPage() {
   const router = useRouter();
   const query = useAppeal(id);
   return (
-    <RequirePermission anyOf={["VIEW_REVIEW_QUEUE", "DECIDE_AFFILIATE_APPEAL"]}>
+    <RequirePermission anyOf={["appeal.read", "DECIDE_AFFILIATE_APPEAL"]}>
       <PageHeader title="Appeal" back={{ href: "/queues/appeals", label: "Appeals" }} />
       <QueryBoundary query={query}>{(appeal) => <AppealCard appeal={appeal} detailed onDecided={() => router.push("/queues/appeals")} />}</QueryBoundary>
     </RequirePermission>

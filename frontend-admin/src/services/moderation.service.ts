@@ -1,5 +1,4 @@
 import { api } from "@/lib/api-client";
-import { useMocks } from "@/config/env";
 import type {
   AppealItem,
   BanConfirmation,
@@ -12,37 +11,229 @@ import type {
   QueueName,
   ReviewFilters,
   ReviewQueueItem,
+  ReviewQueuePage,
   RuleHiddenItem,
   WatchEntry,
 } from "@/types/moderation";
-import { ACTION_LABELS } from "@/constants/reasons";
 import { delay, fail } from "./mock/delay";
 import * as db from "./mock/moderation";
-import { findAccount } from "./mock/catalog";
-import { recordAudit } from "./mock/audit";
-import { currentActor } from "./mock/helpers";
-import { affiliatesService } from "./affiliates.service";
-import { settings } from "./mock/settings";
-import { effectivePermissions, useSessionStore } from "@/stores/session.store";
+import {
+  featureOfTarget,
+  reasonLabel,
+  reviewItemId,
+  row,
+  targetHref,
+  type AppealStatus,
+  type BackendActor,
+  type BackendUserRef,
+  type ListingKind,
+  type ReportReason,
+  type ReportStatus,
+  type ReportTargetType,
+  type ReviewStatus,
+} from "./admin-mappers";
 
-/** COPYRIGHT_RESTORE_HOLD_DAYS is read when the card is served, so a Super Admin's change reaches open appeals (R27). */
-function withHold(a: AppealItem): AppealItem {
-  if (!a.copyright) return a;
-  return { ...a, copyright: { ...a.copyright, holdWeekdays: Number(settings.find((s) => s.key === "COPYRIGHT_RESTORE_HOLD_DAYS")?.value ?? 12) } };
+/* ------------------------------------------------------------------------------------------------
+ * What the API returns (backend/src/reports, appeals, reviews, admin)
+ * ---------------------------------------------------------------------------------------------- */
+
+interface ReportRow {
+  id: string;
+  targetType: ReportTargetType;
+  targetId: string;
+  reason: ReportReason;
+  status: ReportStatus;
+  weight: number;
+  note: string | null;
+  createdAt: string;
+  reporter?: BackendUserRef | null;
+  assignedTo?: BackendActor | null;
 }
 
-/** Actions each queue may ever offer (AP 4.2, AP 4.4). The card narrows further by state. */
-const QUEUE_ACTIONS: Record<QueueName, ModerationAction[]> = {
-  review: ["clear", "remove", "restore", "record_violation", "remove_reply", "escalate_csam"],
-  appeals: ["uphold", "overturn", "complainant_court"],
-  held: ["release", "refuse"],
-  bans: ["confirm_ban", "reject_ban"],
-  csam: ["csam_confirm", "csam_clear"],
-  dead_links: ["dead_link_remove", "leave_hidden"],
-  rule_hidden: ["clear", "remove"],
+interface ReportDetail extends ReportRow {
+  target: { type: ReportTargetType; id: string; status: string | null; label: string; removed: boolean } | null;
+}
+
+interface BusinessRecord {
+  id: string;
+  ownerId: string;
+  name: string;
+  location: { countryCode: string; cityName: string } | null;
+}
+
+interface ListingRecord {
+  id: string;
+  kind: ListingKind;
+  title: string;
+  business: { id: string; name: string; ownerId?: string; location: { countryCode: string; cityName: string } | null };
+}
+
+interface AppealRow {
+  id: string;
+  targetType: Exclude<ReportTargetType, "USER">;
+  targetId: string;
+  status: AppealStatus;
+  text: string;
+  createdAt: string;
+  appellant: BackendUserRef;
+  originalReasonVisible: boolean;
+  originalReason: string | null;
+  daysWaiting: number;
+  evidence?: { id: string; url: string; note?: string | null }[];
+  target?: { type: ReportTargetType; id: string; status: string | null; label: string } | null;
+}
+
+interface ReviewRow {
+  id: string;
+  rating: number;
+  body: string | null;
+  status: ReviewStatus;
+  createdAt: string;
+  author: { id: string; displayName: string };
+  business: { id: string; name: string } | null;
+  listing: { id: string; title: string } | null;
+}
+
+interface Dashboard {
+  openReports: number;
+  openAppeals: number;
+  openSupportTickets: number;
+  businessesPendingApproval: number;
+  reviewsChecking: number;
+}
+
+/* ------------------------------------------------------------------------------------------------
+ * Review queue = open reports
+ * ---------------------------------------------------------------------------------------------- */
+
+const REPORT_QUEUE_LIMIT = 20;
+
+/** The panel's "feature" filter means a kind of target in the API. */
+function targetTypeOfFeature(feature?: string): ReportTargetType | "NONE" | undefined {
+  if (!feature) return undefined;
+  if (feature === "listing") return "BUSINESS";
+  if (feature === "review") return "REVIEW";
+  if (["offer", "event", "auction", "opportunity"].includes(feature)) return "LISTING";
+  return "NONE"; // requests and chats do not exist in the API
+}
+
+interface TargetFacts {
+  kind?: ListingKind;
+  ownerId: string;
+  ownerLabel: string;
+  city: string;
+  countryCode: string;
+}
+
+/** One light lookup per card so the queue can show where the item is and who owns it. A failed lookup only leaves those facts blank. */
+async function targetFacts(type: ReportTargetType, id: string): Promise<TargetFacts> {
+  const blank: TargetFacts = { ownerId: "", ownerLabel: "", city: "—", countryCode: "" };
+  try {
+    if (type === "BUSINESS") {
+      const b = await api.get<BusinessRecord>(`/businesses/${id}`);
+      return { ownerId: b.ownerId, ownerLabel: "Business owner", city: b.location?.cityName ?? "—", countryCode: b.location?.countryCode ?? "" };
+    }
+    if (type === "LISTING") {
+      const l = await api.get<ListingRecord>(`/listings/${id}`);
+      return {
+        kind: l.kind,
+        ownerId: l.business.ownerId ?? "",
+        ownerLabel: l.business.name,
+        city: l.business.location?.cityName ?? "—",
+        countryCode: l.business.location?.countryCode ?? "",
+      };
+    }
+  } catch {
+    return blank;
+  }
+  return blank;
+}
+
+async function reportToCard(r: ReportRow): Promise<ReviewQueueItem> {
+  const detail = await api.get<ReportDetail>(`/reports/${r.id}`);
+  const t = detail.target;
+  const facts = await targetFacts(r.targetType, r.targetId);
+  const label = t?.label ?? "Item no longer available";
+  const feature = featureOfTarget(r.targetType, facts.kind);
+  return {
+    id: r.id,
+    feature,
+    title: label,
+    threshold: "A",
+    countryCode: facts.countryCode,
+    city: facts.city,
+    accountId: facts.ownerId,
+    accountName: facts.ownerLabel || "Owner",
+    accountAgeDays: 0,
+    trustScore: 0,
+    priorViolations: 0,
+    reports: [],
+    enteredAt: r.createdAt,
+    visibility: t?.removed ? "removed" : "visible",
+    fields: [
+      row("Reason reported", reasonLabel(r.reason)),
+      row("Reporter's note", r.note),
+      row("Item status", t?.status ? t.status.toLowerCase() : "—"),
+      row("Report weight", r.weight),
+    ],
+    report: {
+      status: r.status,
+      assignedTo: r.assignedTo?.name ?? null,
+      reporter: r.reporter?.displayName ?? (r.reporter === null ? "Guest" : null),
+      note: r.note,
+      targetStatus: t?.status ?? null,
+    },
+    targetHref: targetHref(r.targetType, r.targetId),
+  };
+}
+
+const ACTION_TO_API: Partial<Record<ModerationAction, "CLEAR" | "REMOVE" | "RESTORE" | "RECORD_VIOLATION" | "ESCALATE">> = {
+  clear: "CLEAR",
+  remove: "REMOVE",
+  restore: "RESTORE",
+  record_violation: "RECORD_VIOLATION",
+  escalate_csam: "ESCALATE",
 };
 
-const SELF_APPEAL_COOLING_MS = 24 * 3_600_000;
+/** The actions the API queues can take (the rest belong to queues that have no backend yet). */
+const REPORT_QUEUE_ACTIONS: ModerationAction[] = ["clear", "remove", "restore", "record_violation", "escalate_csam"];
+
+/* ------------------------------------------------------------------------------------------------
+ * Appeals
+ * ---------------------------------------------------------------------------------------------- */
+
+async function appealToItem(a: AppealRow): Promise<AppealItem> {
+  const kind = a.targetType === "LISTING" ? (await targetFacts("LISTING", a.targetId)).kind : undefined;
+  const label = a.target?.label ?? "Item no longer available";
+  const hidden = !a.originalReasonVisible;
+  return {
+    id: a.id,
+    feature: featureOfTarget(a.targetType, kind),
+    title: `Appeal: ${label}`,
+    snapshot: [row("Item", label), row("Item status now", a.target?.status ? a.target.status.toLowerCase() : "—"), row("Appeal status", a.status.replace("_", " ").toLowerCase())],
+    appealText: a.text,
+    filedAt: a.createdAt,
+    accountId: a.appellant.id,
+    accountName: a.appellant.displayName,
+    originalAction: "remove",
+    originalReason: a.originalReason ?? "—",
+    // The API never names the original decider. When it hides the reason, the viewer made the decision: the API then decides
+    // whether another moderator is needed, so the buttons stay enabled and its refusal text is shown.
+    originalAdminId: "",
+    originalAdminName: "—",
+    decidedAt: "1970-01-01T00:00:00.000Z",
+    soloOperatorCase: hidden,
+    evidence: a.evidence ?? [],
+    status: a.status,
+    targetHref: targetHref(a.targetType, a.targetId),
+  };
+}
+
+const OPEN_APPEAL_STATUSES: AppealStatus[] = ["SUBMITTED", "UNDER_REVIEW"];
+
+/* ------------------------------------------------------------------------------------------------
+ * NO BACKEND YET: held, bans, csam, dead links and watch list have no endpoints. They keep their mock lists.
+ * ---------------------------------------------------------------------------------------------- */
 
 function oldestFirst<T>(list: T[], at: (t: T) => string): T[] {
   return [...list].sort((a, b) => at(a).localeCompare(at(b)));
@@ -53,192 +244,142 @@ function removeById<T extends { id: string }>(list: T[], id: string): T | undefi
   return idx >= 0 ? list.splice(idx, 1)[0] : undefined;
 }
 
-function findInQueue(queue: QueueName, id: string): { id: string } | undefined {
-  const lists: Record<QueueName, { id: string }[]> = {
-    review: db.reviewQueue,
-    appeals: db.appeals,
-    held: db.heldItems,
-    bans: db.banConfirmations,
-    csam: db.csamFlags,
-    dead_links: db.deadLinks,
-    rule_hidden: db.ruleHidden,
-  };
-  return lists[queue].find((x) => x.id === id);
+type MockQueue = "held" | "bans" | "csam" | "dead_links";
+const MOCK_QUEUE_ACTIONS: Record<MockQueue, ModerationAction[]> = {
+  held: ["release", "refuse"],
+  bans: ["confirm_ban", "reject_ban"],
+  csam: ["csam_confirm", "csam_clear"],
+  dead_links: ["dead_link_remove", "leave_hidden"],
+};
+
+function mockList(queue: MockQueue): { id: string }[] {
+  return { held: db.heldItems, bans: db.banConfirmations, csam: db.csamFlags, dead_links: db.deadLinks }[queue];
 }
 
-function applyDecision(input: DecisionInput): string | null {
-  const actor = currentActor();
-  const { queue, itemId, action } = input;
-
-  if (queue === "appeals") {
-    const appeal = db.appeals.find((a) => a.id === itemId);
-    if (!appeal) return null;
-    // Rulebook 3.10.2: never decide an appeal against your own decision, except the solo-operator case.
-    if (appeal.originalAdminId === actor.id && !appeal.soloOperatorCase) return "You made the original decision, so another admin must decide this appeal.";
-    // Rulebook 14.6.1: an affiliate appeal is decided only with the affiliate key; any other appeal only with the moderator key.
-    const held = effectivePermissions(useSessionStore.getState());
-    if (action !== "complainant_court" && !held.includes(appeal.affiliate ? "DECIDE_AFFILIATE_APPEAL" : "DECIDE_APPEAL")) return "Your roles cannot decide this appeal.";
-    if (action === "complainant_court") {
-      if (!appeal.copyright) return "Only a copyright appeal has this mark.";
-      appeal.copyright.wentToCourt = { at: new Date().toISOString(), reason: input.reason, by: actor.name };
-      return null;
-    }
-    if (appeal.affiliate && (action === "uphold" || action === "overturn")) affiliatesService.applyAppealOutcome(appeal.affiliate, action);
-    if (appeal.soloOperatorCase && Date.now() - new Date(appeal.decidedAt).getTime() < SELF_APPEAL_COOLING_MS) {
-      return "The 24-hour cooling period has not passed yet (Rulebook 3.10.3).";
-    }
-    removeById(db.appeals, itemId);
-    if (action === "overturn" && appeal.purchaseBlock) {
-      const acc = findAccount(appeal.accountId);
-      if (acc) acc.purchaseBlocked = false;
-    }
-  } else if (queue === "csam") {
-    const flag = removeById(db.csamFlags, itemId);
-    if (flag && action === "csam_clear") {
-      // AP 3.8: a false match returns to the normal review queue as a non-CSAM item; suspension lifts.
-      const acc = findAccount(flag.accountId);
-      if (acc) acc.state = "active";
-      db.reviewQueue.push({
-        id: `rv-from-${flag.id}`,
-        feature: "offer",
-        title: "Item returned from CSAM queue (false match)",
-        threshold: "A",
-        countryCode: acc?.countryCode ?? "",
-        city: acc?.city ?? "—",
-        accountId: flag.accountId,
-        accountName: acc?.displayName ?? flag.accountId,
-        accountAgeDays: 0,
-        trustScore: acc?.trustScore ?? 0,
-        priorViolations: 0,
-        reports: [],
-        enteredAt: new Date().toISOString(),
-        visibility: "emergency_hidden",
-        fields: [{ label: "Note", value: "Stays hidden until a Content Moderator decides. Days used while blocked are added back." }],
-        targetHref: `/accounts/${flag.accountId}`,
-      });
-    }
-    if (flag && action === "csam_confirm") {
-      const acc = findAccount(flag.accountId);
-      if (acc) acc.state = "suspended";
-    }
-  } else if (queue === "review") {
-    const item = removeById(db.reviewQueue, itemId);
-    if (item && action === "escalate_csam") {
-      db.csamFlags.push({ id: `cs-from-${item.id}`, flaggedAt: new Date().toISOString(), provider: "Escalated by moderator", matchScore: 0, accountId: item.accountId });
-    }
-  } else if (queue === "held") {
-    removeById(db.heldItems, itemId);
-  } else if (queue === "bans") {
-    const ban = removeById(db.banConfirmations, itemId);
-    const acc = ban ? findAccount(ban.accountId) : undefined;
-    if (acc) acc.state = action === "reject_ban" ? "active" : "suspended";
-  } else if (queue === "dead_links") {
-    removeById(db.deadLinks, itemId);
-  } else if (queue === "rule_hidden") {
-    removeById(db.ruleHidden, itemId);
-  }
-  return null;
+function isMockQueue(queue: QueueName): queue is MockQueue {
+  return queue === "held" || queue === "bans" || queue === "csam" || queue === "dead_links";
 }
 
 export const moderationService = {
-  async reviewQueue(filters: ReviewFilters): Promise<ReviewQueueItem[]> {
-    if (useMocks) {
-      const filtered = db.reviewQueue.filter(
-        (i) => (!filters.feature || i.feature === filters.feature) && (!filters.threshold || i.threshold === filters.threshold) && (!filters.country || i.countryCode === filters.country),
-      );
-      // Copyright complaints enter at the top whatever their weight (Rulebook 3.8.12); the rest oldest first.
-      const copyright = filtered.filter((i) => i.copyright);
-      const rest = oldestFirst(filtered.filter((i) => !i.copyright), (i) => i.enteredAt);
-      return delay([...copyright, ...rest]);
-    }
-    return api.get<ReviewQueueItem[]>("/admin/queues/review", { query: { ...filters } });
+  /** Open reports, oldest first, one card per report. Decisions go to POST /reports/:id/actions. */
+  async reviewQueue(filters: ReviewFilters): Promise<ReviewQueuePage> {
+    const page = filters.page ?? 1;
+    const targetType = targetTypeOfFeature(filters.feature);
+    if (targetType === "NONE") return { items: [], total: 0, page: 1, totalPages: 1 };
+    const result = await api.page<ReportRow>("/reports", {
+      query: { status: filters.status ?? "OPEN", targetType, page, limit: REPORT_QUEUE_LIMIT, sortOrder: "asc" },
+    });
+    let items = await Promise.all(result.items.map(reportToCard));
+    // The API filters by kind of target; the kind of listing (offer, event ...) is only known after the lookup.
+    if (filters.feature && ["offer", "event", "auction", "opportunity"].includes(filters.feature)) items = items.filter((i) => i.feature === filters.feature);
+    return { items, total: result.meta.total, page: result.meta.page, totalPages: result.meta.totalPages };
+  },
+
+  /** Take a report: assigns it to me and starts the review. */
+  async startReport(id: string): Promise<void> {
+    await api.patch(`/reports/${id}`, { assignToMe: true, status: "UNDER_REVIEW" });
   },
 
   async appeals(): Promise<AppealItem[]> {
-    if (useMocks) return delay(oldestFirst(db.appeals, (a) => a.filedAt).map(withHold));
-    return api.get<AppealItem[]>("/admin/queues/appeals");
+    const lists = await Promise.all(OPEN_APPEAL_STATUSES.map((status) => api.page<AppealRow>("/appeals", { query: { status, limit: 50, sortOrder: "asc" } })));
+    const rows = lists.flatMap((l) => l.items).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    // The list has no item name; the detail does. One call per appeal, at most 100.
+    const details = await Promise.all(rows.map((r) => api.get<AppealRow>(`/appeals/${r.id}`)));
+    return Promise.all(details.map(appealToItem));
   },
 
   async appeal(id: string): Promise<AppealItem> {
-    if (useMocks) {
-      const appeal = db.appeals.find((a) => a.id === id);
-      return appeal ? delay(withHold(appeal)) : fail(404, "NOT_FOUND", "This appeal is no longer open.");
-    }
-    return api.get<AppealItem>(`/admin/queues/appeals/${id}`);
+    return appealToItem(await api.get<AppealRow>(`/appeals/${id}`));
   },
 
+  /** Take an appeal: assigns it to me and starts the review. */
+  async startAppeal(id: string): Promise<void> {
+    await api.patch(`/appeals/${id}`, { assignToMe: true, startReview: true });
+  },
+
+  // NO BACKEND YET: held items (outages, profile-change holds, held deletions) are not modelled by the API.
   async held(): Promise<HeldItem[]> {
-    if (useMocks) return delay(oldestFirst(db.heldItems, (h) => h.heldSince));
-    return api.get<HeldItem[]>("/admin/queues/held");
+    return delay(oldestFirst(db.heldItems, (h) => h.heldSince));
   },
 
+  // NO BACKEND YET: Tier-1 ban confirmations are not modelled by the API.
   async bans(): Promise<BanConfirmation[]> {
-    if (useMocks) {
-      // Rulebook 3.11.5: a case past 72 hours stays at the top of the list.
-      const sorted = oldestFirst(db.banConfirmations, (b) => b.suspendedAt);
-      return delay([...sorted.filter((b) => b.autoLiftedAt), ...sorted.filter((b) => !b.autoLiftedAt)]);
-    }
-    return api.get<BanConfirmation[]>("/admin/queues/bans");
+    const sorted = oldestFirst(db.banConfirmations, (b) => b.suspendedAt);
+    return delay([...sorted.filter((b) => b.autoLiftedAt), ...sorted.filter((b) => !b.autoLiftedAt)]);
   },
 
+  // NO BACKEND YET: there is no CSAM scanning or CSAM queue in the API.
   async csam(): Promise<CsamFlag[]> {
-    if (useMocks) {
-      recordAudit({ action: "CSAM queue opened", target: "CSAM Queue" });
-      return delay(oldestFirst(db.csamFlags, (c) => c.flaggedAt));
-    }
-    return api.get<CsamFlag[]>("/admin/queues/csam");
+    return delay(oldestFirst(db.csamFlags, (c) => c.flaggedAt));
   },
 
+  // NO BACKEND YET: the API has no link checker, so no dead-link queue (only the DEAD_LINK_HUMAN_DAYS setting).
   async deadLinks(): Promise<DeadLinkItem[]> {
-    if (useMocks) return delay(oldestFirst(db.deadLinks, (d) => d.brokenSince));
-    return api.get<DeadLinkItem[]>("/admin/queues/dead-links");
+    return delay(oldestFirst(db.deadLinks, (d) => d.brokenSince));
   },
 
+  /** Rule-hidden = reviews the word filter held in CHECKING. They stay hidden until an admin restores or removes them. */
   async ruleHidden(): Promise<RuleHiddenItem[]> {
-    if (useMocks) return delay(oldestFirst(db.ruleHidden, (r) => r.hiddenAt));
-    return api.get<RuleHiddenItem[]>("/admin/queues/rule-hidden");
+    const page = await api.page<ReviewRow>("/admin/reviews", { query: { status: "CHECKING", limit: 50, sortOrder: "asc", sortBy: "createdAt" } });
+    return page.items.map((r) => ({
+      id: r.id,
+      feature: "review" as const,
+      itemTitle: `${r.rating} star review${r.body ? `: ${r.body.slice(0, 80)}` : ""}`,
+      // The API does not say which word matched.
+      matchedEntry: "",
+      listName: "review word filter",
+      hiddenAt: r.createdAt,
+      accountId: r.author.id,
+      targetHref: `/items/${reviewItemId(r.id)}`,
+    }));
   },
 
+  // NO BACKEND YET: the watch list (fraud-pattern detections) is not modelled by the API.
   async watchList(): Promise<WatchEntry[]> {
-    if (useMocks) return delay([...db.watchList].sort((a, b) => b.detectedAt.localeCompare(a.detectedAt)));
-    return api.get<WatchEntry[]>("/admin/queues/watch");
+    return delay([...db.watchList].sort((a, b) => b.detectedAt.localeCompare(a.detectedAt)));
   },
 
   async counts(): Promise<QueueCounts> {
-    if (useMocks) {
-      return delay(
-        {
-          review: db.reviewQueue.length,
-          appeals: db.appeals.length,
-          held: db.heldItems.length,
-          bans: db.banConfirmations.length,
-          csam: db.csamFlags.length,
-          deadLinks: db.deadLinks.length,
-          ruleHidden: db.ruleHidden.length,
-          watch: db.watchList.length,
-        },
-        150,
-      );
-    }
-    return api.get<QueueCounts>("/admin/queues/counts");
+    const d = await api.get<Dashboard>("/admin/dashboard");
+    return {
+      review: d.openReports,
+      appeals: d.openAppeals,
+      held: db.heldItems.length,
+      bans: db.banConfirmations.length,
+      csam: db.csamFlags.length,
+      deadLinks: db.deadLinks.length,
+      ruleHidden: d.reviewsChecking,
+      watch: db.watchList.length,
+    };
   },
 
   /** One item, one decision, one log entry (AP 4.4). No bulk endpoint exists. */
   async decide(input: DecisionInput): Promise<void> {
-    if (useMocks) {
-      if (!QUEUE_ACTIONS[input.queue].includes(input.action)) return fail(422, "INVALID_ACTION", "This action is not available for this item.");
-      if (!input.reason) return fail(422, "REASON_REQUIRED", "Choose a reason.");
-      if (db.raceItems.has(input.itemId)) {
-        db.raceItems.delete(input.itemId);
-        removeById(db.reviewQueue, input.itemId);
-        return fail(409, "ALREADY_DECIDED", "Already decided by another admin");
-      }
-      if (!findInQueue(input.queue, input.itemId)) return fail(409, "ALREADY_DECIDED", "Already decided by another admin");
-      const refusal = applyDecision(input);
-      if (refusal) return fail(403, "NOT_ALLOWED", refusal);
-      recordAudit({ action: ACTION_LABELS[input.action], target: `${input.queue} ${input.itemId}`, oldValue: "Open", newValue: "Decided", reason: input.reason, note: input.note });
-      return delay(undefined, 400);
+    const { queue, itemId, action, reason } = input;
+    const note = input.note?.trim() || undefined;
+    if (!reason) return fail(422, "REASON_REQUIRED", "Choose a reason.");
+
+    if (queue === "review") {
+      const apiAction = ACTION_TO_API[action];
+      if (!apiAction || !REPORT_QUEUE_ACTIONS.includes(action)) return fail(422, "INVALID_ACTION", "This action is not available for this item.");
+      await api.post(`/reports/${itemId}/actions`, { action: apiAction, reason, note });
+      return;
     }
-    return api.post<void>(`/admin/queues/${input.queue}/${input.itemId}/decision`, input);
+    if (queue === "appeals") {
+      if (action !== "uphold" && action !== "overturn") return fail(422, "NOT_AVAILABLE", "This mark is not available: the API has no copyright appeals yet.");
+      await api.post(`/appeals/${itemId}/decision`, { decision: action === "uphold" ? "UPHOLD" : "OVERTURN", reason, note });
+      return;
+    }
+    if (queue === "rule_hidden") {
+      if (action !== "restore" && action !== "remove") return fail(422, "INVALID_ACTION", "This action is not available for this item.");
+      await api.post(`/reviews/${itemId}/moderate`, { action: action === "restore" ? "RESTORE" : "REMOVE", reason, note });
+      return;
+    }
+
+    // NO BACKEND YET: the remaining queues only exist as mock lists.
+    if (!isMockQueue(queue) || !MOCK_QUEUE_ACTIONS[queue].includes(action)) return fail(422, "INVALID_ACTION", "This action is not available for this item.");
+    if (!mockList(queue).some((x) => x.id === itemId)) return fail(409, "ALREADY_DECIDED", "Already decided by another admin");
+    removeById(mockList(queue), itemId);
+    return delay(undefined, 400);
   },
 };

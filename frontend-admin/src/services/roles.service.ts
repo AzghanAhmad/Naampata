@@ -1,78 +1,90 @@
-import { api } from "@/lib/api-client";
-import { useMocks } from "@/config/env";
-import type { Role, RoleInput } from "@/types/role";
-import { ADMIN_ROLES_MAX } from "@/constants/roles";
-import { PERMISSION_BY_KEY } from "@/constants/permissions";
-import { delay, fail } from "./mock/delay";
-import { admins, allRoles, customRoles } from "./mock/people";
-import { recordAudit } from "./mock/audit";
-import { nextId } from "./mock/helpers";
+import { api, ApiError } from "@/lib/api-client";
+import type { PermissionGroup, Role, RoleInput } from "@/types/role";
 
-function validate(input: RoleInput, ignoreId?: string): string | null {
-  const name = input.name.trim().toLowerCase();
-  if (allRoles().some((r) => r.id !== ignoreId && r.name.toLowerCase() === name)) return "A role with this name already exists.";
-  // AP 2.3: a custom role can never hold the CSAM key.
-  if (input.permissions.some((k) => PERMISSION_BY_KEY[k].neverInCustomRole)) return "This permission cannot be part of a custom role.";
-  if (input.permissions.length === 0) return "Tick at least one permission.";
-  return null;
+/** Wire shapes of /roles (backend/src/roles/roles.service.ts). */
+interface RoleListDto {
+  id: string;
+  key: string;
+  name: string;
+  description: string | null;
+  isSystem: boolean;
+  permissionCount: number;
+  holderCount: number;
+  createdAt: string;
+  updatedAt: string;
 }
 
-/** Roles (AP 4.12). */
+interface RolePermissionsDto {
+  roleId: string;
+  roleKey: string;
+  isSystem: boolean;
+  permissions: { key: string; group: string; description: string }[];
+}
+
+interface CatalogueDto {
+  total: number;
+  groups: PermissionGroup[];
+}
+
+function toRole(r: RoleListDto, permissions: string[] = []): Role {
+  return {
+    id: r.id,
+    key: r.key,
+    name: r.name,
+    description: r.description ?? "",
+    builtIn: r.isSystem,
+    state: "active",
+    permissions,
+    permissionCount: r.permissionCount,
+    holderCount: r.holderCount,
+    createdAt: r.createdAt,
+    updatedAt: r.updatedAt,
+  };
+}
+
+/** Roles (AP 4.12). Built-in roles are read-only; retired roles are not listed by the API. */
 export const rolesService = {
   async list(): Promise<Role[]> {
-    if (useMocks) return delay(allRoles());
-    return api.get<Role[]>("/admin/roles");
+    return (await api.get<RoleListDto[]>("/roles")).map((r) => toRole(r));
   },
 
+  /** The API has no single-role call: the list row plus the role's permission keys. */
   async get(id: string): Promise<Role> {
-    if (useMocks) {
-      const role = allRoles().find((r) => r.id === id);
-      return role ? delay(role) : fail(404, "NOT_FOUND", "Role not found.");
-    }
-    return api.get<Role>(`/admin/roles/${id}`);
+    const [list, perms] = await Promise.all([api.get<RoleListDto[]>("/roles"), api.get<RolePermissionsDto>(`/roles/${id}/permissions`)]);
+    const row = list.find((r) => r.id === id);
+    if (!row) throw new ApiError(404, "NOT_FOUND", "Role not found.");
+    return toRole(row, perms.permissions.map((p) => p.key));
+  },
+
+  /** The master list of permissions, grouped (GET /permissions). The roles screen offers exactly these. */
+  async catalogue(): Promise<PermissionGroup[]> {
+    return (await api.get<CatalogueDto>("/permissions")).groups;
   },
 
   async create(input: RoleInput): Promise<Role> {
-    if (useMocks) {
-      if (customRoles.length >= ADMIN_ROLES_MAX) return fail(409, "ROLES_MAX", `There can be at most ${ADMIN_ROLES_MAX} custom roles.`);
-      const error = validate(input);
-      if (error) return fail(422, "INVALID", error);
-      const role: Role = { id: nextId("role"), name: input.name.trim(), description: input.description, builtIn: false, state: "active", permissions: input.permissions, holderIds: [], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
-      customRoles.push(role);
-      recordAudit({ action: "Role created", target: `Role ${role.name}`, newValue: input.permissions.join(", ") });
-      return delay(role);
-    }
-    return api.post<Role>("/admin/roles", input);
+    const created = await api.post<{ id: string; key: string; name: string; description: string | null; isSystem: boolean; permissions: string[] }>("/roles", {
+      name: input.name.trim(),
+      description: input.description.trim() || undefined,
+      permissions: input.permissions,
+    });
+    const now = new Date().toISOString();
+    return { id: created.id, key: created.key, name: created.name, description: created.description ?? "", builtIn: false, state: "active", permissions: created.permissions, permissionCount: created.permissions.length, holderCount: 0, createdAt: now, updatedAt: now };
   },
 
-  /** Editing changes the role for every holder at once and ends their sessions (AP 4.12). */
-  async update(id: string, input: RoleInput): Promise<Role> {
-    if (useMocks) {
-      const role = customRoles.find((r) => r.id === id);
-      if (!role) return fail(403, "BUILT_IN", "Built-in roles are not editable.");
-      const error = validate(input, id);
-      if (error) return fail(422, "INVALID", error);
-      recordAudit({ action: "Role edited", target: `Role ${role.name}`, oldValue: role.permissions.join(", "), newValue: input.permissions.join(", "), note: "Holders' sessions ended." });
-      Object.assign(role, { name: input.name.trim(), description: input.description, permissions: input.permissions, updatedAt: new Date().toISOString() });
-      return delay(role);
-    }
-    return api.put<Role>(`/admin/roles/${id}`, input);
+  /**
+   * Editing changes the role for every holder at once and ends their sessions (AP 4.12). Name and description are one
+   * call and the permission set another; the permission call is made last so a refused name leaves the keys alone.
+   */
+  async update(id: string, input: RoleInput, current: Role): Promise<Role> {
+    const nameChanged = input.name.trim() !== current.name || input.description.trim() !== current.description;
+    if (nameChanged) await api.patch<unknown>(`/roles/${id}`, { name: input.name.trim(), description: input.description.trim() });
+    const sameKeys = input.permissions.length === current.permissions.length && input.permissions.every((k) => current.permissions.includes(k));
+    if (!sameKeys) await api.put<unknown>(`/roles/${id}/permissions`, { permissions: input.permissions });
+    return rolesService.get(id);
   },
 
-  async setState(id: string, state: "active" | "retired"): Promise<Role> {
-    if (useMocks) {
-      const role = customRoles.find((r) => r.id === id);
-      if (!role) return fail(403, "BUILT_IN", "Built-in roles have no state.");
-      if (state === "retired") {
-        const holders = admins.filter((a) => a.roleIds.includes(id) && a.state !== "removed");
-        if (holders.length > 0) {
-          return fail(409, "HAS_HOLDERS", `This role is still held by: ${holders.map((h) => h.name).join(", ")}. Change their roles first.`);
-        }
-      }
-      role.state = state;
-      recordAudit({ action: state === "retired" ? "Role retired" : "Role reactivated", target: `Role ${role.name}` });
-      return delay(role);
-    }
-    return api.post<Role>(`/admin/roles/${id}/${state === "retired" ? "retire" : "activate"}`);
+  /** DELETE retires a custom role; the API refuses while any admin still holds it (409 with who holds it). */
+  async retire(id: string): Promise<void> {
+    await api.delete<unknown>(`/roles/${id}`);
   },
 };

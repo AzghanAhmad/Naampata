@@ -5,6 +5,7 @@ import { MoreHorizontal, ShieldCheck, ShieldOff } from "lucide-react";
 import { Button, ConfirmDialog, DataTable, Dropdown, Modal, type Column, type DropdownItem } from "@/components/ui";
 import { StateBadge } from "@/components/admin/state-badge";
 import { formatDateTime } from "@/lib/format";
+import { useSessionStore } from "@/stores/session.store";
 import type { AdminPerson } from "@/types/admin";
 import type { Role } from "@/types/role";
 import type { AdminPersonAction } from "@/services/admin.service";
@@ -13,24 +14,26 @@ import { RolePicker } from "./role-picker";
 
 const ACTION_COPY: Record<AdminPersonAction, { title: string; body: string; label: string; danger?: boolean }> = {
   suspend: { title: "Suspend", body: "All their sessions end at once. A Super Admin can make them Active again.", label: "Suspend", danger: true },
-  unsuspend: { title: "Make active", body: "They can sign in again.", label: "Make active" },
+  unsuspend: { title: "Make active", body: "They can sign in again. A locked account is released too.", label: "Make active" },
   remove: { title: "Remove", body: "They can never sign in again. The account stays in the audit log forever.", label: "Remove", danger: true },
   force_password_reset: { title: "Force password reset", body: "They must set a new password at next sign-in.", label: "Force reset" },
   reset_2fa: { title: "Reset 2FA", body: "Do this only after a voice check. They set up 2FA again at next sign-in.", label: "Reset 2FA", danger: true },
-  reinvite: { title: "Re-invite", body: "Sends a new 24-hour invitation link.", label: "Re-invite" },
+  reinvite: { title: "Re-invite", body: "Sends a new 24-hour invitation link; the old link stops working.", label: "Re-invite" },
 };
 
-function actionsFor(p: AdminPerson): AdminPersonAction[] {
+/** The API refuses suspending or removing yourself (403), so those two are not offered on your own row. */
+function actionsFor(p: AdminPerson, isSelf: boolean): AdminPersonAction[] {
+  const own: AdminPersonAction[] = isSelf ? [] : ["suspend", "remove"];
   switch (p.state) {
     case "active":
+      return [...own, "force_password_reset", "reset_2fa"];
     case "locked":
-      return ["suspend", "remove", "force_password_reset", "reset_2fa"];
+      // A locked account is released with "Make active".
+      return ["unsuspend", ...(isSelf ? [] : ["remove" as const]), "force_password_reset", "reset_2fa"];
     case "suspended":
-      return ["unsuspend", "remove"];
-    case "expired":
-      return ["reinvite"];
+      return isSelf ? ["unsuspend"] : ["unsuspend", "remove"];
     case "invited":
-      return ["remove"];
+      return isSelf ? ["reinvite"] : ["reinvite", "remove"];
     case "removed":
       return [];
   }
@@ -42,11 +45,11 @@ export function PeopleTable({ people, roles, loading, error, onRetry }: { people
   const [roleIds, setRoleIds] = useState<string[]>([]);
   const act = useAdminAction(() => setPending(null));
   const change = useChangeRoles(() => setRolesFor(null));
-  const roleName = (id: string) => roles.find((r) => r.id === id)?.name ?? id;
+  const selfId = useSessionStore((s) => s.session?.adminId);
 
   const columns: Column<AdminPerson>[] = [
     { key: "name", header: "Name", primary: true, cell: (p) => (<div><p className="font-medium">{p.name}</p><p className="text-caption">{p.email}</p></div>), sortValue: (p) => p.name },
-    { key: "roles", header: "Roles", cell: (p) => <span className="text-sm">{p.roleIds.map(roleName).join(", ")}</span> },
+    { key: "roles", header: "Roles", cell: (p) => <span className="text-sm">{p.roles.map((r) => r.name).join(", ")}</span> },
     { key: "state", header: "State", cell: (p) => <StateBadge state={p.state} /> },
     { key: "login", header: "Last login", cell: (p) => formatDateTime(p.lastLoginAt), sortValue: (p) => p.lastLoginAt ?? "", hideable: true },
     { key: "2fa", header: "2FA", cell: (p) => (p.twoFactorOn ? <span className="inline-flex items-center gap-1 text-success"><ShieldCheck className="h-4 w-4" aria-hidden /> On</span> : <span className="inline-flex items-center gap-1 text-muted"><ShieldOff className="h-4 w-4" aria-hidden /> Off</span>) },
@@ -64,7 +67,7 @@ export function PeopleTable({ people, roles, loading, error, onRetry }: { people
         caption="Admin people"
         empty={{ title: "No admin people" }}
         rowActions={(p) => {
-          const acts = actionsFor(p);
+          const acts = actionsFor(p, p.id === selfId);
           if (p.state === "removed") return null;
           const items: DropdownItem[] = [
             { label: "Change roles", onSelect: () => { setRoleIds(p.roleIds); setRolesFor(p); } },

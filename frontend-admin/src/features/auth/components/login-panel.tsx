@@ -7,25 +7,20 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, KeyRound, Lock, Mail, ShieldCheck } from "lucide-react";
 import { Button, Field, Input, Notice } from "@/components/ui";
 import { OtpInput } from "@/components/forms/otp-input";
-import { formatDateTime } from "@/lib/format";
-import { MOCK_TOTP_SECRET } from "@/services/mock/people";
-import { passwordStepSchema, recoverySchema, type PasswordStepForm, type RecoveryForm } from "../schemas/login.schema";
+import { newPasswordSchema, passwordStepSchema, recoverySchema, type NewPasswordForm, type PasswordStepForm, type RecoveryForm } from "../schemas/login.schema";
 import { useLogin, type LoginFeedback } from "../hooks/use-login";
+import { TwoFactorEnrol } from "./two-factor-setup";
 
 function FeedbackNotice({ feedback }: { feedback: LoginFeedback }) {
-  if (feedback.lockedUntil) {
+  if (feedback.lockedMessage) {
     return (
-      <Notice tone="danger" title="Account locked for 30 minutes">
-        Too many wrong tries in 15 minutes. You can try again after {formatDateTime(feedback.lockedUntil)}. A Super Admin has been alerted.
+      <Notice tone="danger" title="Account locked">
+        {feedback.lockedMessage} A Super Admin has been alerted.
       </Notice>
     );
   }
   if (!feedback.error) return null;
-  return (
-    <Notice tone="danger" title={feedback.error}>
-      {feedback.attemptsLeft !== null && `${feedback.attemptsLeft} ${feedback.attemptsLeft === 1 ? "try" : "tries"} left before the account locks for 30 minutes.`}
-    </Notice>
-  );
+  return <Notice tone="danger" title={feedback.error} />;
 }
 
 function PasswordStep({ onSubmit, pending, locked }: { onSubmit: (v: PasswordStepForm) => void; pending: boolean; locked: boolean }) {
@@ -64,14 +59,20 @@ function CodeStep({ onSubmit, pending, locked, invalid }: { onSubmit: (code: str
   );
 }
 
-function SetupStep({ onSubmit, pending, locked, invalid }: { onSubmit: (code: string) => void; pending: boolean; locked: boolean; invalid: boolean }) {
-  const [code, setCode] = useState("");
+function NewPasswordStep({ onSubmit, pending }: { onSubmit: (password: string) => void; pending: boolean }) {
+  const { register, handleSubmit, formState } = useForm<NewPasswordForm>({ resolver: zodResolver(newPasswordSchema) });
   return (
-    <form onSubmit={(e) => { e.preventDefault(); if (code.length === 6) onSubmit(code); }} className="space-y-5">
-      <Notice tone="info">Your 2FA was reset. Add this key to an authenticator app, then enter the 6-digit code it shows.</Notice>
-      <p className="rounded-xl border border-dashed border-navy-600 bg-navy-50 p-3 text-center font-mono tracking-widest select-all">{MOCK_TOTP_SECRET}</p>
-      <OtpInput value={code} onChange={setCode} onComplete={onSubmit} invalid={invalid} disabled={pending || locked} />
-      <Button type="submit" variant="navy" size="lg" className="w-full" loading={pending} disabled={code.length !== 6 || locked}>Finish and sign in</Button>
+    <form onSubmit={handleSubmit((v) => onSubmit(v.password))} className="space-y-4" noValidate>
+      <Notice tone="info">You must choose a new password before you set up your authenticator.</Notice>
+      <Field label="New password" htmlFor="new-password" error={formState.errors.password?.message} hint="At least 12 characters, checked against a list of leaked passwords.">
+        <Input id="new-password" type="password" autoComplete="new-password" maxLength={64} leftIcon={<Lock className="h-4 w-4" />} invalid={!!formState.errors.password} {...register("password")} />
+      </Field>
+      <Field label="Type it again" htmlFor="new-password-confirm" error={formState.errors.confirm?.message}>
+        <Input id="new-password-confirm" type="password" autoComplete="new-password" maxLength={64} leftIcon={<Lock className="h-4 w-4" />} invalid={!!formState.errors.confirm} {...register("confirm")} />
+      </Field>
+      <Button type="submit" variant="navy" size="lg" className="w-full" loading={pending}>
+        Continue
+      </Button>
     </form>
   );
 }
@@ -81,9 +82,9 @@ function RecoveryStep({ onSubmit, pending, locked }: { onSubmit: (code: string) 
   return (
     <form onSubmit={handleSubmit((v) => onSubmit(v.code))} className="space-y-4" noValidate>
       <Notice tone="info">
-        Only the first Super Admin account has a recovery code. It works once; you will set up 2FA again and get a new code. Every Super Admin is emailed.
+        Only the first Super Admin account has a recovery code. It works once; you will set up 2FA again and get a new code. Every Super Admin is alerted.
       </Notice>
-      <Field label="Recovery code" htmlFor="recovery" error={formState.errors.code?.message} hint="16 characters, for example XXXX-XXXX-XXXX-XXXX">
+      <Field label="Recovery code" htmlFor="recovery" error={formState.errors.code?.message} hint="20 characters, for example XXXXX-XXXXX-XXXXX-XXXXX">
         <Input id="recovery" autoComplete="off" className="font-mono uppercase" leftIcon={<KeyRound className="h-4 w-4" />} invalid={!!formState.errors.code} {...register("code")} />
       </Field>
       <Button type="submit" variant="navy" size="lg" className="w-full" loading={pending} disabled={locked}>
@@ -103,20 +104,28 @@ function EndedNotice() {
   );
 }
 
+const TITLES = {
+  password: "Sign in",
+  code: "Two-step check",
+  recovery: "Lost your authenticator?",
+  newPassword: "Choose a new password",
+  setup: "Set up your authenticator",
+} as const;
+
 export function LoginPanel() {
   const login = useLogin();
-  const locked = Boolean(login.feedback.lockedUntil);
+  const locked = Boolean(login.feedback.lockedMessage);
 
-  if (login.newRecoveryCode) {
+  if (login.recoveryCode) {
     return (
       <div className="space-y-5">
-        <Notice tone="warning" title="Save your new recovery code now">
-          This code is shown once. Keep it offline. You must set up 2FA again before the next sign-in.
+        <Notice tone="warning" title="Save your recovery code now">
+          This code is shown once. Keep it offline. It is the only way back in if you lose your authenticator.
         </Notice>
         <p className="rounded-xl border border-dashed border-navy-600 bg-navy-50 p-4 text-center font-mono text-lg font-semibold tracking-widest text-navy-900 select-all">
-          {login.newRecoveryCode}
+          {login.recoveryCode}
         </p>
-        <Button variant="navy" size="lg" className="w-full" onClick={login.continueAfterRecovery}>
+        <Button variant="navy" size="lg" className="w-full" onClick={login.continueAfterRecoveryCode}>
           I have saved it — continue
         </Button>
       </div>
@@ -126,27 +135,37 @@ export function LoginPanel() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-section-title">
-          {login.step === "password" ? "Sign in" : login.step === "code" ? "Two-step check" : login.step === "setup" ? "Set up your authenticator" : "Lost your authenticator?"}
-        </h1>
-        {login.step !== "password" && <p className="mt-1 text-meta">{login.email}</p>}
+        <h1 className="text-section-title">{TITLES[login.step]}</h1>
+        {login.step !== "password" && login.email && <p className="mt-1 text-meta">{login.email}</p>}
       </div>
       {login.step === "password" && <EndedNotice />}
       <FeedbackNotice feedback={login.feedback} />
-      {login.step === "password" && <PasswordStep pending={login.pending} locked={locked} onSubmit={(v) => login.submitPassword(v.email, v.password, "code")} />}
+      {login.step === "password" && <PasswordStep pending={login.pending} locked={locked} onSubmit={(v) => login.submitPassword(v.email, v.password)} />}
       {login.step === "code" && <CodeStep pending={login.pending} locked={locked} invalid={Boolean(login.feedback.error)} onSubmit={(c) => login.submitCode(c)} />}
-      {login.step === "setup" && <SetupStep pending={login.pending} locked={locked} invalid={Boolean(login.feedback.error)} onSubmit={(c) => login.submitSetup(c)} />}
+      {login.step === "newPassword" && <NewPasswordStep pending={login.pending} onSubmit={(p) => login.submitNewPassword(p)} />}
+      {login.step === "setup" && login.setup && (
+        <TwoFactorEnrol
+          setup={login.setup}
+          intro="Scan this code with an authenticator app, then enter the 6-digit code it shows."
+          submitLabel="Finish and sign in"
+          pending={login.pending}
+          locked={locked}
+          invalid={Boolean(login.feedback.error)}
+          onSubmit={(c) => login.submitSetupCode(c)}
+        />
+      )}
       {login.step === "recovery" && <RecoveryStep pending={login.pending} locked={locked} onSubmit={(c) => login.submitRecovery(c)} />}
       {login.step !== "password" && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-sm">
-          <button type="button" onClick={() => login.goTo("password")} className="inline-flex items-center gap-1 font-medium text-muted hover:text-ink">
+          <button type="button" onClick={login.restart} className="inline-flex items-center gap-1 font-medium text-muted hover:text-ink">
             <ArrowLeft className="h-4 w-4" aria-hidden /> Back
           </button>
-          {login.step === "code" ? (
+          {login.step === "code" && (
             <button type="button" onClick={() => login.goTo("recovery")} className="font-medium text-brand-700 hover:text-brand-600">
               Lost your authenticator?
             </button>
-          ) : (
+          )}
+          {login.step === "recovery" && (
             <button type="button" onClick={() => login.goTo("code")} className="inline-flex items-center gap-1 font-medium text-brand-700 hover:text-brand-600">
               <ShieldCheck className="h-4 w-4" aria-hidden /> Use a 6-digit code
             </button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { PHOTO_UPLOAD_AVAILABLE } from "@/constants/features";
 import { useRef, useState } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 import { ImagePlus, X } from "lucide-react";
@@ -28,7 +29,7 @@ function ImagesField({ required }: { required: boolean }) {
   const [busy, setBusy] = useState(false);
   return (
     <Controller control={control} name="images" render={({ field }) => (
-      <Field label={`Images${required ? "" : " (optional)"}`} required={required} error={err("images")} hint="Up to 10. The first is the thumbnail." count={{ value: field.value.length, max: I.images }}>
+      <Field label={`Images${required && PHOTO_UPLOAD_AVAILABLE ? "" : " (optional)"}`} required={required && PHOTO_UPLOAD_AVAILABLE} error={err("images")} hint={PHOTO_UPLOAD_AVAILABLE ? "Up to 10. The first is the thumbnail." : "Photo upload is coming soon. You can send your post without images for now."} count={{ value: field.value.length, max: I.images }}>
         <input ref={input} type="file" accept="image/*" multiple hidden onChange={async (e) => {
           const files = Array.from(e.target.files ?? []).slice(0, I.images - field.value.length);
           e.target.value = "";

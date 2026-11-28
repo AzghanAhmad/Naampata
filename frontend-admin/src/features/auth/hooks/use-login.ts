@@ -4,96 +4,147 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authService } from "@/services/auth.service";
 import { useSessionStore } from "@/stores/session.store";
-import { setMockSessionCookie } from "@/lib/session-cookie";
 import { firstAllowedHref } from "@/constants/nav";
-import { errorMessage } from "@/lib/api-client";
-import type { LoginResult, LoginStep } from "@/types/admin";
+import { ApiError, errorMessage } from "@/lib/api-client";
+import type { AdminSession, LoginStep, PasswordStepResult, SignInResult, TwoFactorSetup } from "@/types/admin";
+import { normalizeRecoveryCode } from "../schemas/login.schema";
 
 export interface LoginFeedback {
   error: string | null;
-  attemptsLeft: number | null;
-  lockedUntil: string | null;
+  /** The API's own message when the account is locked (HTTP 423), including how long to wait. */
+  lockedMessage: string | null;
 }
 
-/** Drives the three login steps: password → code, or password → recovery code (AP 3.1, AP 8.7). */
+const NO_FEEDBACK: LoginFeedback = { error: null, lockedMessage: null };
+
+/**
+ * Drives admin sign-in (AP 3.1, AP 8.7): password -> 2FA code, or password -> first-time setup (optionally a new password
+ * first) -> first code, or password -> recovery code -> setup. Nothing secret is kept after sign-in: the password only
+ * lives in this hook's state until the flow ends, the setup secret only in memory while its screen is open.
+ */
 export function useLogin() {
   const router = useRouter();
   const params = useSearchParams();
   const setSession = useSessionStore((s) => s.setSession);
   const [step, setStep] = useState<LoginStep>("password");
   const [credentials, setCredentials] = useState<{ email: string; password: string } | null>(null);
+  const [challengeToken, setChallengeToken] = useState<string | null>(null);
+  const [setupToken, setSetupToken] = useState<string | null>(null);
+  const [setup, setSetup] = useState<TwoFactorSetup | null>(null);
   const [pending, setPending] = useState(false);
-  const [feedback, setFeedback] = useState<LoginFeedback>({ error: null, attemptsLeft: null, lockedUntil: null });
-  const [newRecoveryCode, setNewRecoveryCode] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<LoginFeedback>(NO_FEEDBACK);
+  /** A recovery code to show once (after a recovery login, or on the very first sign-in of the first Super Admin). */
+  const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
+  const [afterRecovery, setAfterRecovery] = useState<(() => void) | null>(null);
 
-  function finish(result: LoginResult) {
-    if (!result.session) return;
-    setMockSessionCookie(result.session.adminId);
-    setSession(result.session);
-    if (result.newRecoveryCode) {
-      setNewRecoveryCode(result.newRecoveryCode);
-      return;
-    }
+  const goHome = (session: AdminSession) => {
     const next = params.get("next");
-    router.replace(next && next.startsWith("/") ? next : firstAllowedHref(result.session.permissions));
+    router.replace(next && next.startsWith("/") && !next.startsWith("//") ? next : firstAllowedHref(session.permissions));
+  };
+
+  function fail(e: unknown) {
+    // 423 = locked: the API's message says how long; every other failure shows its safe text.
+    if (e instanceof ApiError && e.status === 423) setFeedback({ error: null, lockedMessage: e.message });
+    else setFeedback({ error: errorMessage(e), lockedMessage: null });
   }
 
-  function handle(result: LoginResult, onOk: () => void) {
-    if (result.status === "locked") setFeedback({ error: null, attemptsLeft: null, lockedUntil: result.lockedUntil ?? null });
-    else if (result.status === "paused") setFeedback({ error: "New admin logins are paused while an incident is handled. Try again later.", attemptsLeft: null, lockedUntil: null });
-    else if (result.status === "invalid")
-      setFeedback({ error: step === "password" ? "Email or password is wrong." : step === "code" ? "That code is wrong or expired." : "Email, password or recovery code is wrong.", attemptsLeft: result.attemptsLeft ?? null, lockedUntil: null });
-    else {
-      setFeedback({ error: null, attemptsLeft: null, lockedUntil: null });
-      onOk();
-    }
-  }
-
-  async function run(fn: () => Promise<LoginResult>, onOk: (r: LoginResult) => void) {
+  async function run<T>(fn: () => Promise<T>, onOk: (r: T) => void | Promise<void>) {
     setPending(true);
+    setFeedback(NO_FEEDBACK);
     try {
-      const r = await fn();
-      handle(r, () => onOk(r));
+      await onOk(await fn());
     } catch (e) {
-      setFeedback({ error: errorMessage(e), attemptsLeft: null, lockedUntil: null });
+      fail(e);
     } finally {
       setPending(false);
     }
+  }
+
+  /** The account has no 2FA yet (or it was reset): ask for a new password first when it must change, else start enrolment. */
+  async function beginSetup(result: Extract<PasswordStepResult, { next: "setup" }>) {
+    setSetupToken(result.setupToken);
+    if (result.mustResetPassword) {
+      setStep("newPassword");
+      return;
+    }
+    setSetup(await authService.startSetup(result.setupToken));
+    setStep("setup");
+  }
+
+  async function route(result: PasswordStepResult): Promise<void> {
+    if (result.next === "code") {
+      setChallengeToken(result.challengeToken);
+      setStep("code");
+      return;
+    }
+    // A recovery login returns a new recovery code: show it once, then continue with setup.
+    if (result.recoveryCode) {
+      setRecoveryCode(result.recoveryCode);
+      setAfterRecovery(() => () => void run(() => beginSetup(result), () => undefined));
+      return;
+    }
+    await beginSetup(result);
+  }
+
+  function finish(result: SignInResult) {
+    setSession(result.session);
+    setCredentials(null);
+    setChallengeToken(null);
+    setSetup(null);
+    setSetupToken(null);
+    if (result.recoveryCode) {
+      setRecoveryCode(result.recoveryCode);
+      setAfterRecovery(() => () => goHome(result.session));
+      return;
+    }
+    goHome(result.session);
   }
 
   return {
     step,
     pending,
     feedback,
-    newRecoveryCode,
+    setup,
+    recoveryCode,
     email: credentials?.email ?? "",
-    submitPassword: (email: string, password: string, mode: "code" | "recovery") =>
+    submitPassword: (email: string, password: string) =>
       run(
         () => authService.checkPassword(email, password),
-        (r) => {
+        async (r) => {
           setCredentials({ email, password });
-          setStep(r.status === "need_setup" ? "setup" : mode);
+          await route(r);
         },
       ),
-    submitCode: (code: string) => credentials && run(() => authService.verifyCode(credentials.email, credentials.password, code), finish),
-    submitRecovery: (code: string) =>
-      credentials &&
+    submitCode: (code: string) => challengeToken && run(() => authService.verifyCode(challengeToken, code), finish),
+    submitRecovery: (code: string) => credentials && run(() => authService.useRecoveryCode(credentials.email, credentials.password, normalizeRecoveryCode(code)), route),
+    submitNewPassword: (password: string) =>
+      setupToken &&
       run(
-        () => authService.useRecoveryCode(credentials.email, credentials.password, code),
-        (r) => {
-          // AP 8.7: show the new code once, then force new 2FA setup.
-          if (r.newRecoveryCode) setNewRecoveryCode(r.newRecoveryCode);
-          else setStep("setup");
+        () => authService.startSetup(setupToken, password),
+        (s) => {
+          setSetup(s);
+          setSetupToken(s.setupToken);
+          setStep("setup");
         },
       ),
-    submitSetup: (code: string) => credentials && run(() => authService.setupTwoFactor(credentials.email, credentials.password, code), finish),
+    submitSetupCode: (code: string) => setup && run(() => authService.confirmSetup(setup.setupToken, code), finish),
     goTo: (s: LoginStep) => {
-      setFeedback({ error: null, attemptsLeft: null, lockedUntil: null });
+      setFeedback(NO_FEEDBACK);
       setStep(s);
     },
-    continueAfterRecovery: () => {
-      setNewRecoveryCode(null);
-      setStep("setup");
+    /** Back to the first step: everything held for the sign-in is dropped. */
+    restart: () => {
+      setFeedback(NO_FEEDBACK);
+      setCredentials(null);
+      setChallengeToken(null);
+      setSetupToken(null);
+      setSetup(null);
+      setStep("password");
+    },
+    continueAfterRecoveryCode: () => {
+      setRecoveryCode(null);
+      afterRecovery?.();
+      setAfterRecovery(null);
     },
   };
 }

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ShieldCheck } from "lucide-react";
 import { LoginPanel } from "@/features/auth/components/login-panel";
-import { DemoAccounts } from "@/features/auth/components/demo-accounts";
 import { BrandMark } from "@/components/layout/brand-mark";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -28,7 +27,6 @@ export default function LoginPage() {
               <LoginPanel />
             </Suspense>
           </div>
-          <DemoAccounts />
         </div>
       </main>
     </div>

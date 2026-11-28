@@ -1,4 +1,51 @@
-export const PERMISSION_KEYS = [
+/**
+ * The keys the NestJS API issues (backend/src/common/constants/permissions.ts is the source of truth).
+ * Screens are gated with these. GET /permissions serves the same catalogue, with descriptions, for the roles screen.
+ */
+export const BACKEND_PERMISSION_KEYS = [
+  "user.read",
+  "user.update",
+  "user.suspend",
+  "user.activate",
+  "business.read",
+  "business.update",
+  "business.approve",
+  "business.reject",
+  "business.suspend",
+  "business.restore",
+  "listing.read",
+  "listing.moderate",
+  "review.read",
+  "review.moderate",
+  "report.read",
+  "report.resolve",
+  "appeal.read",
+  "appeal.review",
+  "support.read",
+  "support.reply",
+  "support.manage",
+  "analytics.read",
+  "audit.read",
+  "audit.export",
+  "alerts.read",
+  "alerts.acknowledge",
+  "marketing.manage",
+  "places.manage",
+  "settings.read",
+  "settings.manage",
+  "admin.manage",
+  "roles.read",
+  "roles.manage",
+  "permissions.manage",
+] as const;
+
+export type BackendPermissionKey = (typeof BACKEND_PERMISSION_KEYS)[number];
+
+/**
+ * Keys of the original mock-first design. No API issues them; lib/permissions-compat.ts derives them from the
+ * real keys so screens that were not moved to the real keys yet keep working. Do not add new uses.
+ */
+export const LEGACY_PERMISSION_KEYS = [
   "VIEW_REVIEW_QUEUE",
   "DECIDE_REVIEW",
   "RECORD_VIOLATION",
@@ -63,6 +110,10 @@ export const PERMISSION_KEYS = [
   "FILE_COPYRIGHT_NOTICE",
   "CONFIRM_UNDER_18",
 ] as const;
+
+export type LegacyPermissionKey = (typeof LEGACY_PERMISSION_KEYS)[number];
+
+export const PERMISSION_KEYS = [...BACKEND_PERMISSION_KEYS, ...LEGACY_PERMISSION_KEYS] as const;
 
 export type PermissionKey = (typeof PERMISSION_KEYS)[number];
 

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -11,6 +11,7 @@ import { MessageSquareReply, PenLine, Star, ThumbsUp } from "lucide-react";
 import { Button, CardSkeleton, EmptyState, ErrorState, Field, LoadMore, Modal, Select, Textarea, toast, AttachButton, AttachmentStrip, useImageAttachments } from "@/components/ui";
 import { Stars } from "@/components/business/rating";
 import { listingService } from "@/services/listing.service";
+import { reviewService } from "@/services/review.service";
 import { useAuthStore } from "@/stores/auth.store";
 import { LIMITS } from "@/constants/limits";
 import { errorMessage } from "@/lib/api-client";
@@ -38,7 +39,7 @@ export function ReviewsSection({ listing }: { listing: Pick<Listing, "id" | "nam
 
   const reviews = useInfiniteQuery({
     queryKey: ["reviews", listing.id, sort],
-    queryFn: ({ pageParam }) => listingService.getReviews(listing.id, sort, pageParam),
+    queryFn: ({ pageParam }) => listingService.getReviews(listing.id, sort, pageParam, listing.name),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (p) => p.nextCursor ?? undefined,
   });
@@ -132,7 +133,7 @@ export function ReviewsSection({ listing }: { listing: Pick<Listing, "id" | "nam
                   </div>
                 )}
                 <div className="mt-3 flex gap-2">
-                  <HelpfulButton initial={r.helpfulCount} disabled={own} onGuest={() => router.push(`/login?returnTo=${encodeURIComponent(pathname)}`)} signedIn={status === "authenticated"} />
+                  <HelpfulButton reviewId={r.id} initial={r.helpfulCount} initiallyOn={r.markedHelpful} disabled={own || !!r.mine} onGuest={() => router.push(`/login?returnTo=${encodeURIComponent(pathname)}`)} signedIn={status === "authenticated"} />
                   <Button
                     variant="ghost"
                     size="sm"
@@ -152,17 +153,22 @@ export function ReviewsSection({ listing }: { listing: Pick<Listing, "id" | "nam
       </div>
 
       {reportId && <ReviewReportModal reviewId={reportId} onClose={() => setReportId(null)} />}
-      {writing && <WriteReviewModal listingName={listing.name} onClose={() => setWriting(false)} />}
+      {writing && <WriteReviewModal listingId={listing.id} listingName={listing.name} onClose={() => setWriting(false)} />}
     </section>
   );
 }
 
 /** RV 6.5: one vote per account, not on your own listing's reviews, guests cannot vote; tap again removes it. */
-function HelpfulButton({ initial, disabled, signedIn, onGuest }: { initial: number; disabled: boolean; signedIn: boolean; onGuest: () => void }) {
-  const [on, setOn] = useState(false);
+function HelpfulButton({ reviewId, initial, initiallyOn, disabled, signedIn, onGuest }: { reviewId: string; initial: number; initiallyOn: boolean; disabled: boolean; signedIn: boolean; onGuest: () => void }) {
+  const [vote, setVote] = useState<{ on: boolean; count: number }>({ on: initiallyOn, count: initial });
+  const toggle = useMutation({
+    mutationFn: () => reviewService.helpful(reviewId),
+    onSuccess: (r) => setVote({ on: r.helpful, count: r.helpfulCount }),
+    onError: (e) => toast.info(errorMessage(e)),
+  });
   return (
-    <Button variant="ghost" size="sm" aria-pressed={on} disabled={disabled} onClick={() => (signedIn ? setOn((v) => !v) : onGuest())}>
-      <ThumbsUp className={cn("h-4 w-4", on && "fill-brand-500 text-brand-500")} /> Helpful · {initial + (on ? 1 : 0)}
+    <Button variant="ghost" size="sm" aria-pressed={vote.on} disabled={disabled} loading={toggle.isPending} onClick={() => (signedIn ? toggle.mutate() : onGuest())}>
+      <ThumbsUp className={cn("h-4 w-4", vote.on && "fill-brand-500 text-brand-500")} /> Helpful · {vote.count}
     </Button>
   );
 }
@@ -190,14 +196,20 @@ const reviewSchema = z.object({
 });
 type ReviewForm = z.infer<typeof reviewSchema>;
 
-function WriteReviewModal({ listingName, onClose }: { listingName: string; onClose: () => void }) {
+function WriteReviewModal({ listingId, listingName, onClose }: { listingId: string; listingName: string; onClose: () => void }) {
+  const qc = useQueryClient();
   const { register, handleSubmit, setValue, watch, formState } = useForm<ReviewForm>({ resolver: zodResolver(reviewSchema), defaultValues: { stars: 0, text: "" } });
   const stars = watch("stars");
   const text = watch("text") ?? "";
   const photos = useImageAttachments(LIMITS.review.photos);
-  // TODO(api): POST /listings/:id/reviews — reviews enter "Checking" before they publish (RV).
-  // RV 13.14: never queued offline.
-  const submit = useMutation({ mutationFn: (v: ReviewForm) => (typeof navigator !== "undefined" && !navigator.onLine ? Promise.reject(new Error("You need internet to post a review.")) : new Promise((r) => setTimeout(() => r(v), 500))) });
+  // RV 13.14: never queued offline. The review enters "Checking" when the content filter holds it.
+  const submit = useMutation({
+    mutationFn: (v: ReviewForm) => {
+      if (typeof navigator !== "undefined" && !navigator.onLine) return Promise.reject(new Error("You need internet to post a review."));
+      // NO BACKEND YET: upload endpoint. Picked photos cannot be turned into URLs, so they are not sent (the toast says so).
+      return reviewService.create({ target: "BUSINESS", targetId: listingId, stars: v.stars, text: v.text ?? "", files: photos.items.map((i) => i.file) });
+    },
+  });
 
   return (
     <Modal
@@ -209,7 +221,17 @@ function WriteReviewModal({ listingName, onClose }: { listingName: string; onClo
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button
             loading={submit.isPending}
-            onClick={handleSubmit((v) => submit.mutate(v, { onSuccess: () => { toast.success("Review sent", "Checking…"); onClose(); }, onError: (e) => toast.error(e.message) }))}
+            disabled={submit.isPending}
+            onClick={handleSubmit((v) => submit.mutate(v, {
+              onSuccess: (r) => {
+                toast.success("Review sent", r.review.state === "CHECKING" ? "Checking…" : "Thank you for your review.");
+                if (r.photosDropped) toast.info(reviewService.NO_UPLOAD);
+                void qc.invalidateQueries({ queryKey: ["reviews", listingId] });
+                void qc.invalidateQueries({ queryKey: ["my-reviews"] });
+                onClose();
+              },
+              onError: (e) => toast.error(errorMessage(e)),
+            }))}
           >
             Post review
           </Button>
@@ -238,6 +260,7 @@ function WriteReviewModal({ listingName, onClose }: { listingName: string; onClo
             <AttachmentStrip items={photos.items} onRemove={photos.remove} />
           </div>
           {photos.error && <p role="alert" className="text-xs font-medium text-danger">{photos.error}</p>}
+          {photos.items.length > 0 && <p className="text-caption">Photo upload is coming soon. Your review will be posted without these photos.</p>}
         </div>
         {/* BL 4C.16 / 4A.8.6: both lines, before submit. */}
         <p className="text-caption">Your review will be public with your name.</p>

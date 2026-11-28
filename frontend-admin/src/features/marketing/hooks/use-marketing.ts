@@ -4,13 +4,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { marketingService } from "@/services/marketing.service";
 import { toast } from "@/components/ui";
 import { errorMessage } from "@/lib/api-client";
-import type { Audience, NewsEmailInput } from "@/types/marketing";
+import type { NewsEmailInput } from "@/types/marketing";
 
 export const useNewsEmails = () => useQuery({ queryKey: ["marketing", "news"], queryFn: marketingService.list });
 export const useMarketingStatus = () => useQuery({ queryKey: ["marketing", "status"], queryFn: marketingService.status });
 
 export function useEstimate() {
-  return useMutation({ mutationFn: (a: Audience) => marketingService.estimate(a), onError: (e) => toast.error("Could not count recipients", errorMessage(e)) });
+  return useMutation({ mutationFn: (id: string) => marketingService.estimate(id), onError: (e) => toast.error("Could not count recipients", errorMessage(e)) });
 }
 
 export function useNewsMutations() {
@@ -30,7 +30,7 @@ export function useNewsMutations() {
     onError: (e) => toast.error("Test refused", errorMessage(e)),
   });
   const send = useMutation({
-    mutationFn: (id: string) => marketingService.send(id),
+    mutationFn: ({ id, expectedRecipients }: { id: string; expectedRecipients: number }) => marketingService.send(id, expectedRecipients),
     onSuccess: (email) => {
       invalidate();
       toast.success("News email sent", `${email.reached?.toLocaleString("en-US")} recipients. Every other Super Admin gets a copy.`);
@@ -40,14 +40,16 @@ export function useNewsMutations() {
   return { save, test, send };
 }
 
-export function useUpdateComeback() {
+/** Pause or restart all marketing email (the emergency switch). */
+export function usePauseMarketing(onDone?: () => void) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (text: string) => marketingService.updateComebackTemplate(text),
-    onSuccess: () => {
+    mutationFn: (paused: boolean) => marketingService.setPaused(paused),
+    onSuccess: (status) => {
       qc.invalidateQueries({ queryKey: ["marketing"] });
-      toast.success("Come-back template saved");
+      toast.success(status.state === "Paused" ? "Marketing email paused" : "Marketing email restarted", "Logged.");
+      onDone?.();
     },
-    onError: (e) => toast.error("Not saved", errorMessage(e)),
+    onError: (e) => toast.error("Not changed", errorMessage(e)),
   });
 }

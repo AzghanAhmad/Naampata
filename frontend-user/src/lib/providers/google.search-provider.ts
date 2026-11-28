@@ -10,6 +10,7 @@ import type { SearchQuery, SearchResultPage, Suggestion } from "@/types/search";
  * The Google key is a server secret, so the browser calls a backend proxy endpoint, never Google
  * directly; the backend maps Google's response into SearchResultPage.
  */
+// NO BACKEND YET: the API has no Google proxy endpoints; this path is only used when NEXT_PUBLIC_SEARCH_PROVIDER=google.
 export const googleSearchProvider: SearchProvider = {
   id: "google",
   search(query: SearchQuery, signal?: AbortSignal) {

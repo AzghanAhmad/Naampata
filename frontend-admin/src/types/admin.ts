@@ -1,18 +1,26 @@
 import type { PermissionKey } from "./permission";
 
-export type AdminState = "invited" | "active" | "locked" | "suspended" | "removed" | "expired";
+/** The API's admin states, lower-cased. An invitation that was never accepted stays "invited" (the link lasts 24 hours). */
+export type AdminState = "invited" | "active" | "locked" | "suspended" | "removed";
+
+export interface AdminRoleRef {
+  id: string;
+  /** Stable key, e.g. SUPER_ADMIN. Used to recognise built-in roles; never shown. */
+  key: string;
+  name: string;
+}
 
 export interface AdminPerson {
   id: string;
   name: string;
   email: string;
   roleIds: string[];
+  roles: AdminRoleRef[];
   state: AdminState;
   lastLoginAt: string | null;
   twoFactorOn: boolean;
+  mustResetPassword: boolean;
   createdAt: string;
-  /** Only the first-created Super Admin may use the recovery code (AP 8.7). */
-  firstSuperAdmin?: boolean;
 }
 
 export interface AdminSession {
@@ -26,15 +34,6 @@ export interface AdminSession {
   signedInAt: string;
 }
 
-/** Dev-only "preview as role" override; never exists against the real API. */
-export interface RolePreview {
-  roleId: string;
-  roleName: string;
-  permissions: PermissionKey[];
-}
-
-export type InviteInfo = { status: "valid"; name: string; email: string } | { status: "expired" } | { status: "invalid" };
-
 export interface AddAdminInput {
   name: string;
   email: string;
@@ -47,9 +46,10 @@ export interface PanelUsageRow {
   adminName: string;
   roles: string;
   actions: number;
-  /** Average minutes from an item entering its queue to this admin's decision. */
+  /** Average minutes from an item entering its queue to this admin's decision. Not available from the API yet. */
   avgDecisionMinutes: number | null;
-  appealsOverturned: number;
+  /** Not available from the API yet. */
+  appealsOverturned: number | null;
 }
 
 export interface PanelUsageWeek {
@@ -57,14 +57,22 @@ export interface PanelUsageWeek {
   rows: PanelUsageRow[];
 }
 
-export type LoginStep = "password" | "code" | "recovery" | "setup";
+export type LoginStep = "password" | "code" | "recovery" | "newPassword" | "setup";
 
-export interface LoginResult {
-  /** need_setup: 2FA was reset (or a recovery code was used), so the authenticator must be set up again. */
-  status: "need_code" | "need_setup" | "signed_in" | "locked" | "invalid" | "paused";
-  attemptsLeft?: number;
-  lockedUntil?: string;
-  session?: AdminSession;
-  /** Shown once after a recovery-code sign in (AP 8.7). */
-  newRecoveryCode?: string;
+/** Step 1 of sign-in: either the account has 2FA (enter the code) or it still has to set it up. */
+export type PasswordStepResult =
+  | { next: "code"; challengeToken: string }
+  | { next: "setup"; setupToken: string; mustResetPassword: boolean; recoveryCode?: string };
+
+/** Shown to the person once and never stored: the authenticator enrolment details. */
+export interface TwoFactorSetup {
+  setupToken: string;
+  otpauthUrl: string;
+  secret: string;
+}
+
+export interface SignInResult {
+  session: AdminSession;
+  /** Shown once, only to the first Super Admin when it was created. */
+  recoveryCode?: string;
 }

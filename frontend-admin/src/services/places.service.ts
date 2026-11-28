@@ -1,90 +1,157 @@
 import { api } from "@/lib/api-client";
 import { useMocks } from "@/config/env";
-import type { Area, City, GeoUpdateSource, GeoUpdateStatus, PlaceEdit, Region, UpdateReportRow } from "@/types/place";
+import type { Area, City, Country, GeoUpdateSource, GeoUpdateStatus, PlaceEdit, Region, UpdateReportRow } from "@/types/place";
 import { delay, fail } from "./mock/delay";
-import { areas, cities, geoUpdates, regions, updateReport } from "./mock/places";
-import { recordAudit } from "./mock/audit";
-import { currentActor, matches } from "./mock/helpers";
+import { geoUpdates, updateReport } from "./mock/places";
+import { matches } from "./mock/helpers";
 
-/** Records each edit would touch; shown before the confirm (Rulebook 4.4.10.2). */
-function affectedBy(edit: PlaceEdit): number {
-  if (edit.kind === "region") return regions.find((r) => r.id === edit.id)?.recordsUsing ?? 0;
-  if (edit.kind === "area" || edit.kind === "area_auto_centre") return areas.find((a) => a.id === edit.id)?.listingsAndVenues ?? 0;
-  return cities.find((c) => c.id === edit.id)?.recordsUsing ?? 0;
+/* ------------------------------------------------------------------------------------------------
+ * The API's places (backend/src/places). Reads are public; writes need places.manage and answer with
+ * `affectedListings`, the number of business locations the change touches.
+ * ---------------------------------------------------------------------------------------------- */
+
+interface ApiCity {
+  id: string;
+  countryCode: string;
+  regionId: string | null;
+  name: string;
+  radiusKm: number | null;
+  radiusIsManual: boolean;
+  hidden: boolean;
+  region: { id: string; name: string } | null;
+}
+
+interface ApiRegion {
+  id: string;
+  name: string;
+}
+
+interface ApiArea {
+  id: string;
+  cityId: string;
+  name: string;
+}
+
+interface Edited {
+  affectedListings: number;
+}
+
+const LIST_LIMIT = 100;
+
+function toCity(c: ApiCity): City {
+  return {
+    id: c.id,
+    name: c.name,
+    region: c.region?.name ?? "—",
+    countryCode: c.countryCode,
+    // NO BACKEND YET: the API has no district and no record count per city (the count comes back after an edit).
+    district: "",
+    radiusKm: c.radiusKm ?? 0,
+    radiusMode: c.radiusIsManual ? "manual" : "auto",
+    hidden: c.hidden,
+    recordsUsing: 0,
+  };
+}
+
+async function loadCities(country: string, q?: string): Promise<ApiCity[]> {
+  const page = await api.page<ApiCity>(`/places/countries/${country}/cities`, { query: { q: q?.trim() || undefined, limit: LIST_LIMIT, sortBy: "name", sortOrder: "asc" } });
+  return page.items;
 }
 
 /** Places (AP 4.18). */
 export const placesService = {
+  async countries(): Promise<Country[]> {
+    const list = await api.get<{ code: string; name: string }[]>("/places/countries");
+    return list.map((c) => ({ code: c.code, name: c.name }));
+  },
+
   async cities(country: string, q?: string): Promise<City[]> {
-    if (useMocks) return delay(cities.filter((c) => c.countryCode === country && matches([c.name, c.region, c.district], q)));
-    return api.get<City[]>("/admin/places/cities", { query: { country, q } });
+    return (await loadCities(country, q)).map(toCity);
   },
+
   async regions(country: string, q?: string): Promise<Region[]> {
-    if (useMocks) return delay(regions.filter((r) => r.countryCode === country && matches([r.name], q)));
-    return api.get<Region[]>("/admin/places/regions", { query: { country, q } });
+    const list = await api.get<ApiRegion[]>(`/places/countries/${country}/regions`);
+    return list.filter((r) => matches([r.name], q)).map((r) => ({ id: r.id, name: r.name, countryCode: country, recordsUsing: 0 }));
   },
+
+  /** Areas belong to a city, so this reads the country's cities and then each city's areas. */
   async areas(country: string, q?: string): Promise<Area[]> {
-    if (useMocks) return delay(areas.filter((a) => a.countryCode === country && matches([a.name, a.cityName], q)));
-    return api.get<Area[]>("/admin/places/areas", { query: { country, q } });
+    const cities = await loadCities(country);
+    const lists = await Promise.all(cities.map(async (c) => ({ city: c, page: await api.page<ApiArea>(`/places/cities/${c.id}/areas`, { query: { limit: LIST_LIMIT } }) })));
+    return lists
+      .flatMap(({ city, page }) => page.items.map((a) => ({ a, city })))
+      .filter(({ a, city }) => matches([a.name, city.name], q))
+      .map(({ a, city }) => ({
+        id: a.id,
+        name: a.name,
+        cityId: city.id,
+        cityName: city.name,
+        countryCode: country,
+        // NO BACKEND YET: area centre points, source, usage counts and checks are not in the API.
+        centre: { lat: 0, lng: 0 },
+        centreMode: "auto" as const,
+        source: "Typed" as const,
+        listingsAndVenues: 0,
+        checkedCount: 0,
+        hidden: false,
+      }));
   },
+
+  // NO BACKEND YET: the GeoNames update report; the screen hides this tab outside mock mode.
   async updateReport(country: string, q?: string): Promise<UpdateReportRow[]> {
-    if (useMocks) return delay(updateReport.filter((r) => matches([r.place, r.note], q)));
-    return api.get<UpdateReportRow[]>("/admin/places/update-report", { query: { country, q } });
+    if (!useMocks) return fail(501, "NOT_AVAILABLE", "The update report is not available yet.");
+    return delay(updateReport.filter((r) => matches([r.place, r.note], q)));
   },
 
+  // NO BACKEND YET: GeoNames and Natural Earth updates.
   async geoUpdates(): Promise<GeoUpdateStatus[]> {
-    if (useMocks) return delay(geoUpdates);
-    return api.get<GeoUpdateStatus[]>("/admin/places/geo-updates");
+    if (!useMocks) return fail(501, "NOT_AVAILABLE", "Geo updates are not available yet.");
+    return delay(geoUpdates);
   },
 
-  /** APPLY_GEO_UPDATE (AP 6.2): Super Admin only; values set by hand are kept and listed in the update report. */
+  // NO BACKEND YET: see geoUpdates().
   async applyGeoUpdate(source: GeoUpdateSource): Promise<GeoUpdateStatus> {
-    if (useMocks) {
-      const status = geoUpdates.find((g) => g.source === source);
-      if (!status) return fail(404, "NOT_FOUND", "Update not found.");
-      status.lastAppliedAt = new Date().toISOString();
-      status.lastAppliedBy = currentActor().name;
-      recordAudit({ action: `${source} update applied`, target: "Geo database", newValue: status.available });
-      return delay(status, 600);
-    }
-    return api.post<GeoUpdateStatus>("/admin/places/geo-updates/apply", { source });
+    if (!useMocks) return fail(501, "NOT_AVAILABLE", "Geo updates are not available yet.");
+    const status = geoUpdates.find((g) => g.source === source);
+    if (!status) return fail(404, "NOT_FOUND", "Update not found.");
+    status.lastAppliedAt = new Date().toISOString();
+    return delay(status, 600);
   },
 
-  async previewImpact(edit: PlaceEdit): Promise<number> {
-    if (useMocks) return delay(affectedBy(edit), 200);
-    return api.post<number>("/admin/places/impact", edit);
+  /** The API reports how many records an edit touched only after saving it, so there is no count before the confirm. */
+  async previewImpact(): Promise<number | null> {
+    return null;
   },
 
-  async apply(edit: PlaceEdit): Promise<void> {
-    if (useMocks) {
-      const affected = affectedBy(edit);
-      if (edit.kind === "city" || edit.kind === "city_auto_radius" || edit.kind === "city_hide") {
-        const city = cities.find((c) => c.id === edit.id);
-        if (!city) return fail(404, "NOT_FOUND", "City not found.");
-        const old = JSON.stringify(city);
-        if (edit.kind === "city") {
-          Object.assign(city, edit.changes);
-          if (edit.changes.radiusKm !== undefined) city.radiusMode = "manual";
+  /** Returns the number of records the change touched (`affectedListings`). */
+  async apply(edit: PlaceEdit): Promise<number> {
+    switch (edit.kind) {
+      case "city": {
+        const body: Record<string, unknown> = {};
+        if (edit.changes.name !== undefined) body.name = edit.changes.name;
+        if (edit.changes.radiusKm !== undefined) {
+          body.radiusKm = edit.changes.radiusKm;
+          body.radiusIsManual = true;
         }
-        if (edit.kind === "city_auto_radius") city.radiusMode = "auto";
-        if (edit.kind === "city_hide") city.hidden = edit.hidden;
-        recordAudit({ action: edit.kind === "city_hide" ? (edit.hidden ? "City hidden" : "City shown") : "City edited", target: `City ${city.name}`, oldValue: old, newValue: JSON.stringify(city), note: `${affected} records affected` });
-      } else if (edit.kind === "region") {
-        const region = regions.find((r) => r.id === edit.id);
-        if (!region) return fail(404, "NOT_FOUND", "Region not found.");
-        const old = region.name;
-        region.name = edit.changes.name;
-        recordAudit({ action: "Region renamed", target: `Region ${region.id}`, oldValue: old, newValue: region.name, note: `${affected} records affected` });
-      } else {
-        const area = areas.find((a) => a.id === edit.id);
-        if (!area) return fail(404, "NOT_FOUND", "Area not found.");
-        const old = JSON.stringify(area);
-        if (edit.kind === "area") Object.assign(area, edit.changes);
-        else area.centreMode = "auto";
-        recordAudit({ action: "Area edited", target: `Area ${area.name}`, oldValue: old, newValue: JSON.stringify(area), note: `${affected} records affected` });
+        if (edit.changes.region !== undefined) {
+          const city = await api.get<ApiCity>(`/places/cities/${edit.id}`);
+          const region = (await api.get<ApiRegion[]>(`/places/countries/${city.countryCode}/regions`)).find((r) => r.name === edit.changes.region);
+          if (!region) return fail(422, "REGION_NOT_FOUND", "Choose one of the regions listed for this country.");
+          body.regionId = region.id;
+        }
+        return (await api.patch<Edited>(`/places/cities/${edit.id}`, body)).affectedListings;
       }
-      return delay(undefined);
+      case "city_auto_radius":
+        return (await api.patch<Edited>(`/places/cities/${edit.id}`, { radiusIsManual: false })).affectedListings;
+      case "city_hide":
+        return (await api.patch<Edited>(`/places/cities/${edit.id}`, { hidden: edit.hidden })).affectedListings;
+      case "region":
+        return (await api.patch<Edited>(`/places/regions/${edit.id}`, { name: edit.changes.name })).affectedListings;
+      case "area":
+        return (await api.patch<Edited>(`/places/areas/${edit.id}`, edit.changes)).affectedListings;
+      case "area_auto_centre":
+        // NO BACKEND YET: areas have no centre point in the API.
+        return fail(422, "NOT_AVAILABLE", "Area centre points are not available yet.");
     }
-    return api.post<void>("/admin/places/edits", edit);
   },
 };

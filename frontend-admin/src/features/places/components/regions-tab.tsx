@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Button, DataTable, Field, Input, Modal, type Column } from "@/components/ui";
 import { SearchBox } from "@/components/admin/search-box";
 import { useDebounced } from "@/hooks/use-debounced";
-import { formatNumber } from "@/lib/format";
 import type { PlaceEdit, Region } from "@/types/place";
 import { useRegions } from "../hooks/use-places";
 import { ConfirmPlaceEdit } from "./confirm-place-edit";
@@ -18,7 +17,6 @@ export function RegionsTab({ country }: { country: string }) {
 
   const columns: Column<Region>[] = [
     { key: "name", header: "Region", primary: true, cell: (r) => <span className="font-medium">{r.name}</span>, sortValue: (r) => r.name },
-    { key: "records", header: "Records using it", cell: (r) => formatNumber(r.recordsUsing), sortValue: (r) => r.recordsUsing },
   ];
 
   return (

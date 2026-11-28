@@ -5,6 +5,7 @@ import { Checkbox, Field, Input, Select } from "@/components/ui";
 import { categoryService } from "@/services/category.service";
 import { DEFAULT_RADIUS_KM, PRICE_RANGES, RADII, RADIUS_MAX_KM, RADIUS_MIN_KM, type BusinessSearchFilters } from "./search-params";
 import { SELLS_TO, WORK_MODE_GROUPS } from "@/features/business/lib/listing-helpers";
+import { SEARCH_EXTRA_FILTERS_AVAILABLE } from "@/constants/features";
 
 type SearchFilters = BusinessSearchFilters;
 
@@ -38,7 +39,7 @@ export function FilterPanel({ filters, onChange, radiusEnabled, hasCity }: { fil
       </Field>
 
       <Checkbox name="open" label="Open now" checked={!!filters.openNow} onChange={(e) => set("openNow", e.target.checked || undefined)} />
-      <Checkbox name="online" label="Online now" checked={!!filters.onlineNow} onChange={(e) => set("onlineNow", e.target.checked || undefined)} />
+      {SEARCH_EXTRA_FILTERS_AVAILABLE && <Checkbox name="online" label="Online now" checked={!!filters.onlineNow} onChange={(e) => set("onlineNow", e.target.checked || undefined)} />}
 
       {/* Greyed, never hidden, with the hint, when the radius cannot apply (S 3.4.6). Kilometres only (Rulebook 7.7). */}
       <Field label="Distance" htmlFor="f-radius" hint={radiusEnabled ? "Default 10 km. Pick a step or type 1 to 50." : "Choose a place to sort by distance."}>
@@ -68,7 +69,7 @@ export function FilterPanel({ filters, onChange, radiusEnabled, hasCity }: { fil
       </Field>
 
       {/* Area shows only when the viewer has exactly one city (Rulebook 4.4.14.9). */}
-      {hasCity && (
+      {SEARCH_EXTRA_FILTERS_AVAILABLE && hasCity && (
         <Field label="Area" htmlFor="f-area">
           <Input id="f-area" placeholder="e.g. Downtown" maxLength={60} value={filters.area ?? ""} onChange={(e) => set("area", e.target.value || undefined)} />
         </Field>
@@ -81,15 +82,15 @@ export function FilterPanel({ filters, onChange, radiusEnabled, hasCity }: { fil
         ))}
       </fieldset>
 
-      <Field label="Experience" htmlFor="f-exp">
+      {SEARCH_EXTRA_FILTERS_AVAILABLE && <Field label="Experience" htmlFor="f-exp">
         <Select id="f-exp" value={filters.experience ?? ""} onChange={(e) => set("experience", e.target.value ? (Number(e.target.value) as 5 | 10) : undefined)}>
           <option value="">Any</option>
           <option value="5">5+ years</option>
           <option value="10">10+ years</option>
         </Select>
-      </Field>
+      </Field>}
 
-      {amenities.data?.map((g) => (
+      {SEARCH_EXTRA_FILTERS_AVAILABLE && amenities.data?.map((g) => (
         <fieldset key={g.group} className="space-y-2.5">
           <legend className="mb-2 text-label">{g.group}</legend>
           {g.options.map((o) => (
@@ -97,18 +98,18 @@ export function FilterPanel({ filters, onChange, radiusEnabled, hasCity }: { fil
           ))}
         </fieldset>
       ))}
-      <fieldset className="space-y-2.5">
+      {SEARCH_EXTRA_FILTERS_AVAILABLE && <fieldset className="space-y-2.5">
         <legend className="mb-2 text-label">How they work</legend>
         {WORK_MODE_GROUPS.flatMap((g) => g.options).map((o) => (
           <Checkbox key={o} id={`work-${o}`} label={o} checked={filters.workModes?.includes(o) ?? false} onChange={() => toggle("workModes", o)} />
         ))}
-      </fieldset>
-      <fieldset className="space-y-2.5">
+      </fieldset>}
+      {SEARCH_EXTRA_FILTERS_AVAILABLE && <fieldset className="space-y-2.5">
         <legend className="mb-2 text-label">Who they sell to</legend>
         {SELLS_TO.map((o) => (
           <Checkbox key={o} id={`sells-${o}`} label={o} checked={filters.sellsTo?.includes(o) ?? false} onChange={() => toggle("sellsTo", o)} />
         ))}
-      </fieldset>
+      </fieldset>}
     </div>
   );
 }

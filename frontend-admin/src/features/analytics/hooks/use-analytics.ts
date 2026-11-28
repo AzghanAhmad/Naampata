@@ -12,13 +12,13 @@ export const useAnalyticsSection = (id: AnalyticsSectionId, filters: AnalyticsFi
 export const useDemandSupply = (filters: AnalyticsFilters, enabled = true) =>
   useQuery({ queryKey: ["analytics", "demand-supply", filters], queryFn: () => analyticsService.demandSupply(filters), enabled, placeholderData: keepPreviousData });
 
-/** AP 12.11: the server checks the hourly limit and logs the download before any file is built. */
+/** AP 12.11: the CSV is built from the numbers already loaded; the API keeps no download log yet (NO BACKEND YET). */
 export function useReportDownload(build: () => void) {
-  return useMutation({
-    mutationFn: ({ report, filters }: { report: string; filters: AnalyticsFilters }) => analyticsService.requestDownload(report, filters),
+  return useMutation<void, Error, { report: string; filters: AnalyticsFilters }>({
+    mutationFn: () => analyticsService.requestDownload(),
     onSuccess: () => {
       build();
-      toast.success("Download ready", "Logged with the report name and filters.");
+      toast.success("Download ready");
     },
     onError: (e) => toast.error("Download refused", errorMessage(e)),
   });

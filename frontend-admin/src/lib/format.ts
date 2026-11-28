@@ -5,6 +5,12 @@ export function formatPrivate(n: number): string {
   return n < PRIVACY_FLOOR ? "Fewer than 5" : n.toLocaleString("en-US");
 }
 
+/** A count from the analytics API: a number, or the text "fewer than 5" when it is below the privacy floor. */
+export function formatFloored(v: number | string): string {
+  if (typeof v === "string") return v.charAt(0).toUpperCase() + v.slice(1);
+  return v.toLocaleString("en-US");
+}
+
 export function formatNumber(n: number): string {
   return n.toLocaleString("en-US");
 }

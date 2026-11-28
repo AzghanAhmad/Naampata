@@ -16,12 +16,11 @@ import type { AccountState, AccountSummary } from "@/types/account";
 
 const columns: Column<AccountSummary>[] = [
   { key: "name", header: "Account", primary: true, cell: (a) => (<div><p className="font-medium text-ink">{a.displayName}</p><p className="text-caption">{a.id}</p></div>) },
-  { key: "contact", header: "Phone · email", cell: (a) => (<div className="text-sm"><p>{a.phone}</p><p className="text-caption">{a.email}</p></div>) },
-  { key: "city", header: "City", cell: (a) => `${a.city}, ${COUNTRY_NAME[a.countryCode] ?? a.countryCode}`, hideable: true },
-  { key: "listing", header: "Listing", cell: (a) => a.listingName ?? <span className="text-muted">None</span>, hideable: true },
-  { key: "plan", header: "Plan", cell: (a) => a.plan, hideable: true },
+  { key: "contact", header: "Email · phone", cell: (a) => (<div className="text-sm"><p>{a.email}</p><p className="text-caption">{a.phone ?? "No phone"}</p></div>) },
+  { key: "country", header: "Country", cell: (a) => (a.countryCode ? (COUNTRY_NAME[a.countryCode] ?? a.countryCode) : <span className="text-muted">—</span>), hideable: true },
   { key: "state", header: "State", cell: (a) => <StateBadge state={a.state} /> },
-  { key: "created", header: "Joined", cell: (a) => formatDate(a.createdAt), sortValue: (a) => a.createdAt, hideable: true },
+  { key: "login", header: "Last sign-in", cell: (a) => formatDate(a.lastLoginAt), hideable: true },
+  { key: "created", header: "Joined", cell: (a) => formatDate(a.createdAt), hideable: true },
 ];
 
 export default function AccountsPage() {
@@ -34,8 +33,8 @@ export default function AccountsPage() {
   const query = useAccountList(filters, paging.cursor);
 
   return (
-    <RequirePermission permission="INVESTIGATE">
-      <PageHeader title="Accounts" description="Opening an account is logged as investigation access. Admins never delete an account, change a plan, a phone or a marketing choice." />
+    <RequirePermission permission="user.read">
+      <PageHeader title="Accounts" description="Opening an account is logged as investigation access. Admins never delete an account or change an email, a phone or a marketing choice." />
       <DataTable
         columns={columns}
         rows={query.data?.items}
@@ -45,15 +44,18 @@ export default function AccountsPage() {
         onRetry={() => query.refetch()}
         onRowClick={(a) => router.push(`/accounts/${a.id}`)}
         caption="Accounts"
-        empty={{ title: "No accounts match", description: "Try a phone number, email, name, account ID or city." }}
+        empty={{ title: "No accounts match", description: "Try an email or a name." }}
         toolbar={
           <>
-            <SearchBox label="accounts" value={q} onChange={(v) => { setQ(v); paging.reset(); }} placeholder="Name, phone, email, account ID, city" />
+            <SearchBox label="accounts" value={q} onChange={(v) => { setQ(v); paging.reset(); }} placeholder="Name or email" />
             <Select aria-label="State" value={state} onChange={(e) => { setState(e.target.value as AccountState | ""); paging.reset(); }} className="w-40">
               <option value="">All states</option>
               <option value="active">Active</option>
+              <option value="unverified">Unverified</option>
+              <option value="restricted">Restricted</option>
               <option value="suspended">Suspended</option>
               <option value="deletion_pending">Deletion pending</option>
+              <option value="deleted">Deleted</option>
             </Select>
           </>
         }

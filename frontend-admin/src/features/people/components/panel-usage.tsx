@@ -11,7 +11,7 @@ const columns: Column<PanelUsageRow>[] = [
   { key: "admin", header: "Admin", primary: true, cell: (r) => (<div><p className="font-medium">{r.adminName}</p><p className="text-caption">{r.roles}</p></div>), sortValue: (r) => r.adminName },
   { key: "actions", header: "Actions taken", cell: (r) => <span className="tabular-nums">{formatNumber(r.actions)}</span>, sortValue: (r) => r.actions },
   { key: "time", header: "Average decision time", cell: (r) => (r.avgDecisionMinutes === null ? "—" : `${r.avgDecisionMinutes} min`), sortValue: (r) => r.avgDecisionMinutes ?? -1 },
-  { key: "overturned", header: "Appeals overturned against their decisions", cell: (r) => <span className="tabular-nums">{r.appealsOverturned}</span>, sortValue: (r) => r.appealsOverturned },
+  { key: "overturned", header: "Appeals overturned against their decisions", cell: (r) => (r.appealsOverturned === null ? "—" : <span className="tabular-nums">{r.appealsOverturned}</span>), sortValue: (r) => r.appealsOverturned ?? -1 },
 ];
 
 const WEEKS = 8;
@@ -25,7 +25,7 @@ export function PanelUsage() {
   const query = useQuery({ queryKey: ["panel-usage", weeksAgo], queryFn: () => adminService.panelUsage(weeksAgo), placeholderData: keepPreviousData });
   return (
     <div className="space-y-4">
-      <Notice tone="info">Read-only. Visible to Super Admin only. Built from the audit log; nothing new is tracked.</Notice>
+      <Notice tone="info">Read-only. Visible to Super Admin only. Actions are counted from the audit log; decision time and overturned appeals are not recorded by the API yet and show “—”.</Notice>
       <DataTable
         columns={columns}
         rows={query.data?.rows}

@@ -1,11 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { Loader2, Menu } from "lucide-react";
+import { ErrorState } from "@/components/ui";
 import { useSessionStore } from "@/stores/session.store";
-import { usePermission } from "@/hooks/use-permission";
-import { clearSessionCookie } from "@/lib/session-cookie";
+import { useAnyPermission } from "@/hooks/use-permission";
+import { authService } from "@/services/auth.service";
+import { signOutInProgress } from "@/features/auth/hooks/use-sign-out";
+import { ApiError, authTokens, errorMessage } from "@/lib/api-client";
 import { Sidebar } from "./sidebar";
 import { MobileNav } from "./mobile-nav";
 import { UserMenu } from "./user-menu";
@@ -17,19 +21,64 @@ import { DatabaseDownBanner } from "./database-down-banner";
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
+  const queryClient = useQueryClient();
   const hydrated = useSessionStore((s) => s.hydrated);
   const session = useSessionStore((s) => s.session);
-  const preview = useSessionStore((s) => s.preview);
-  const canSearch = usePermission("INVESTIGATE");
+  const canSearch = useAnyPermission(["user.read", "business.read", "listing.read"]);
   const [navOpen, setNavOpen] = useState(false);
+  const [restoreError, setRestoreError] = useState<string | null>(null);
+  const restoring = useRef(false);
   const closeNav = useCallback(() => setNavOpen(false), []);
 
-  useEffect(() => {
-    if (hydrated && !session) {
-      clearSessionCookie();
-      router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+  /** Restores who is signed in from the stored tokens (GET /auth/admin/me). The persisted UI state is never trusted. */
+  const restore = useCallback(async () => {
+    if (restoring.current) return;
+    restoring.current = true;
+    setRestoreError(null);
+    try {
+      if (!authTokens.hasSession()) {
+        useSessionStore.getState().setHydrated();
+        return;
+      }
+      useSessionStore.getState().setSession(await authService.me());
+    } catch (e) {
+      if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
+        authTokens.clear();
+        useSessionStore.getState().clear();
+        useSessionStore.getState().setHydrated();
+      } else {
+        setRestoreError(errorMessage(e));
+      }
+    } finally {
+      restoring.current = false;
     }
+  }, []);
+
+  useEffect(() => {
+    if (!useSessionStore.getState().session) void restore();
+  }, [restore]);
+
+  // A refresh the API refuses (session ended, revoked, 12 hours up) sends the person back to sign in.
+  useEffect(() => {
+    authTokens.onLost(() => {
+      useSessionStore.getState().clear();
+      useSessionStore.getState().setHydrated();
+      queryClient.clear();
+    });
+    return () => authTokens.onLost(null);
+  }, [queryClient]);
+
+  useEffect(() => {
+    if (hydrated && !session && !signOutInProgress.current) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
   }, [hydrated, session, router, pathname]);
+
+  if (restoreError) {
+    return (
+      <div className="flex min-h-screen items-center justify-center px-4">
+        <ErrorState title="Could not check your sign-in" description={restoreError} onRetry={() => void restore()} />
+      </div>
+    );
+  }
 
   if (!hydrated || !session) {
     return (
@@ -57,11 +106,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="flex flex-1 justify-center lg:justify-start">{canSearch && <GlobalSearch />}</div>
             <UserMenu />
           </div>
-          {preview && (
-            <div className="border-t border-brand-100 bg-brand-50 px-4 py-1.5 text-center text-xs font-medium text-brand-700 sm:px-6">
-              Dev preview: showing the panel as <strong>{preview.roleName}</strong>. Use the account menu to stop.
-            </div>
-          )}
         </header>
         <MobileNav open={navOpen} onClose={closeNav} />
         <SessionTimeout />

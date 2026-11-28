@@ -22,7 +22,13 @@ export function ConfirmPlaceEdit({ edit, summary, onClose, danger }: { edit: Pla
     >
       <p className="text-sm">{summary}</p>
       <p className="mt-3 rounded-xl bg-canvas px-4 py-3 text-sm">
-        {impact.isPending ? <Skeleton className="h-4 w-40" /> : <><strong className="tabular-nums">{formatNumber(impact.data ?? 0)}</strong> records are affected.</>}
+        {impact.isPending ? (
+          <Skeleton className="h-4 w-40" />
+        ) : impact.data === null || impact.data === undefined ? (
+          <>Every business location that uses this place is affected. The exact number is shown once the change is saved.</>
+        ) : (
+          <><strong className="tabular-nums">{formatNumber(impact.data)}</strong> records are affected.</>
+        )}
       </p>
     </ConfirmDialog>
   );

@@ -164,6 +164,8 @@ export type ContactTitle = "Mr" | "Ms" | "Dr" | "Other";
 export type ServiceDeclaration = "DELIVERY" | "ONLINE" | "ON_SITE";
 
 export interface ListingOwnerFields {
+  /** The signed-in account's role in this business (owner, manager or staff). */
+  myRole?: "OWNER" | "MANAGER" | "STAFF";
   contactPerson?: { title?: ContactTitle; name: string };
   /** BL 4.3.13: typed business type under an "Other" pick (3–50 chars). */
   otherBusinessType?: string;

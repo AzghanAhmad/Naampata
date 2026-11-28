@@ -1,4 +1,5 @@
-import type { AccountDetail, PlanName } from "@/types/account";
+import type { PlanName } from "@/types/account";
+import type { MockAccountDetail as AccountDetail } from "./account-legacy";
 import type { ListingDetail, ListingState } from "@/types/listing";
 import type { ItemDetail, ItemType } from "@/types/item";
 import type { ReportEntry } from "@/types/moderation";

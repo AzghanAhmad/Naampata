@@ -1,10 +1,10 @@
-import { readReferralCode } from "@/features/affiliate/referral-cookie";
-import { api } from "@/lib/api-client";
+import { api, ApiError, authTokens } from "@/lib/api-client";
+import { useAuthStore } from "@/stores/auth.store";
 import { useMocks } from "@/config/env";
 import { delay, fail } from "./mock/delay";
 import { capitalTimeZones, demoUsers, mockAuthTriggers, type DemoKey } from "./mock/account.data";
 import type { DeletionStatus, Provider, User } from "@/types/user";
-import { AL, SESSION_COOKIE } from "@/constants/auth";
+import { AL, AL_TEXT, SESSION_COOKIE } from "@/constants/auth";
 import { maskEmail } from "@/features/auth/mask";
 
 /* ------------------------------------------------------------------------------------------------
@@ -259,141 +259,183 @@ export function setMockProviderDown(provider: Provider, down: boolean) {
 }
 
 /* ------------------------------------------------------------------------------------------------
+ * Real API: shapes, mapping, session flags
+ * ---------------------------------------------------------------------------------------------- */
+
+/** `GET /users/me` (backend `UsersService.view`). */
+export interface ApiMe {
+  id: string;
+  email: string;
+  emailVerified: boolean;
+  firstName: string;
+  lastName: string;
+  displayName: string;
+  countryCode: string | null;
+  phone: string | null;
+  status: "UNVERIFIED" | "ACTIVE" | "RESTRICTED" | "SUSPENDED" | "DELETION_PENDING" | "DELETED";
+  marketingOptIn: boolean;
+  createdAt: string;
+  profile: { avatarUrl: string | null; bio: string | null; timeZone: string | null; preferences: Record<string, unknown> } | null;
+  roles: string[];
+  permissions: string[];
+  business: { id: string; name: string; slug: string; status: string } | null;
+}
+
+interface LoginResponse {
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+  accountRestored?: boolean;
+}
+
+const STATES: readonly User["state"][] = ["UNVERIFIED", "ACTIVE", "RESTRICTED", "SUSPENDED", "DELETION_PENDING"];
+
+/** The browser's own time zone stands in until the account has one (the API leaves it empty at registration). */
+function browserTimeZone() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    return "UTC";
+  }
+}
+
+/** Maps the API account to the `User` the screens already use. `listingId` carries the business id (business owners). */
+export function mapUser(me: ApiMe): User {
+  return {
+    id: me.id,
+    email: me.email,
+    firstName: me.firstName,
+    lastName: me.lastName,
+    displayName: me.displayName,
+    countryCode: me.countryCode ?? "",
+    timeZone: me.profile?.timeZone ?? browserTimeZone(),
+    phone: me.phone ?? undefined,
+    state: STATES.includes(me.status as User["state"]) ? (me.status as User["state"]) : "SUSPENDED",
+    emailVerified: me.emailVerified,
+    signInMethods: ["EMAIL"],
+    marketingOptIn: me.marketingOptIn,
+    listingId: me.business?.id ?? null,
+    createdAt: me.createdAt,
+  };
+}
+
+/**
+ * Set while this browser ends its own session on purpose (sign out, delete account, password reset), so the
+ * "session lost" redirect does not fire on top of the page that is already leaving.
+ */
+let sessionEnding = false;
+export const isSessionEnding = () => sessionEnding;
+export const markSessionEnding = () => {
+  sessionEnding = true;
+};
+
+/** For flows the API does not implement: never calls a missing endpoint, answers with a clear message. */
+export function notAvailable(): Promise<never> {
+  return Promise.reject(new ApiError(400, "NOT_AVAILABLE", "This isn't available yet."));
+}
+
+/* ------------------------------------------------------------------------------------------------
  * Service
  * ---------------------------------------------------------------------------------------------- */
 
 export const authService = {
-  me(): Promise<User | null> {
-    if (useMocks) {
-      const key = mockSessionKey();
-      return delay(key ? readMockUser(key) : null, 150);
+  /** The signed-in account, or null for a guest. The api client refreshes the access token itself. */
+  async me(): Promise<User | null> {
+    if (!authTokens.hasSession()) return null;
+    try {
+      return mapUser(await api.get<ApiMe>("/users/me"));
+    } catch (err) {
+      if (err instanceof ApiError && (err.status === 401 || err.status === 403)) return null;
+      throw err;
     }
-    return api.get<User | null>("/auth/me");
   },
 
-  /** AL 3.3: a new session from password sign-in always needs an email code. */
-  signIn(email: string, password: string, botToken?: string): Promise<AuthStep> {
-    if (useMocks) {
-      const e = email.trim().toLowerCase();
-      if (needsBotCheck("sign-in", botToken)) return fail(429, "BOT_CHALLENGE_REQUIRED", "Confirm you're not a robot.");
-      if (isLocked(e)) return LOCKED();
-      // TODO(spec): AL 6.4 says an "Under 18" suspension blocks sign-in but gives no wording.
-      if (e === mockAuthTriggers.blockedEmail) return fail(403, "SIGN_IN_BLOCKED", "This account can't sign in. Contact us.");
-      const key = keyForEmail(e);
-      const user = key ? readMockUser(key) : null;
-      if (!key || !user || password === mockAuthTriggers.wrongPassword || password.length < AL.PASSWORD_MIN || !user.signInMethods.includes("EMAIL")) {
-        // AL 6.2: the same lock message shows after 5 failures on an email that is not on NAAMPATA.
-        return recordFailedSignIn(e) ? LOCKED() : WRONG();
-      }
-      mock.failedSignIns.delete(e);
-      return mockCodes.issue(e, "SIGN_IN", { key, onSuccess: () => signInStep(key) }).then((challenge) => ({ kind: "CODE_REQUIRED", challenge }) as AuthStep);
+  /** Email + password sign in. The account may be unverified; the verify-email banner drives the rest. */
+  async signIn(email: string, password: string, _botToken?: string): Promise<AuthStep> {
+    void _botToken;
+    let tokens: LoginResponse;
+    try {
+      tokens = await api.post<LoginResponse>("/auth/login", { email: email.trim().toLowerCase(), password }, { anonymous: true });
+    } catch (err) {
+      // The API answers a bad email or password with a generic 401; the screen keys its wording on this code.
+      if (err instanceof ApiError && err.status === 401) throw new ApiError(401, "INVALID_CREDENTIALS", err.message);
+      throw err;
     }
-    return api.post<AuthStep>("/auth/sign-in", { email, password, botToken });
+    authTokens.set({ accessToken: tokens.accessToken, refreshToken: tokens.refreshToken });
+    sessionEnding = false;
+    try {
+      return { kind: "SIGNED_IN", user: mapUser(await api.get<ApiMe>("/users/me")) };
+    } catch (err) {
+      authTokens.clear();
+      throw err;
+    }
   },
 
-  /** AL 3.1: join, then the 6-digit code. An email already in use still shows the code screen (AL 13). */
-  join(input: JoinInput): Promise<AuthStep> {
-    if (useMocks) {
-      const e = input.email.trim().toLowerCase();
-      if (needsBotCheck("join", input.botToken)) return fail(429, "BOT_CHALLENGE_REQUIRED", "Confirm you're not a robot.");
-      const domain = e.split("@")[1] ?? "";
-      if (mockAuthTriggers.disposableDomains.includes(domain)) return fail(422, "EMAIL_NOT_ALLOWED", "This email service is not allowed");
-      const pw = mockPasswordProblem(input.password);
-      if (pw) return pw;
-      const taken = !!keyForEmail(e) || e === mockAuthTriggers.takenEmail || e === mockAuthTriggers.lockedEmail || e === mockAuthTriggers.blockedEmail;
-      const joined: User = {
-        id: nextId("u"),
-        email: e,
-        firstName: input.firstName,
-        lastName: input.lastName,
-        displayName: `${input.firstName} ${input.lastName.charAt(0)}.`,
-        countryCode: input.regionHint && capitalTimeZones[input.regionHint] ? input.regionHint : "US",
-        timeZone: (input.regionHint && capitalTimeZones[input.regionHint]) || capitalTimeZones.US,
-        state: "UNVERIFIED",
-        emailVerified: false,
-        signInMethods: ["EMAIL"],
-        marketingOptIn: input.marketingOptIn,
-        listingId: null,
-        createdAt: new Date().toISOString(),
-      };
-      if (!taken) {
-        writeMockUser("joined", joined);
-        // AL 3.1 step 6: the sign-up is saved as Unverified even if the code never arrives.
-        setMockSession("joined");
-      }
-      return mockCodes
-        .issue(e, "JOIN", {
-          neverMatches: taken,
-          key: "joined",
-          onSuccess: () => {
-            const verified = { ...joined, state: "ACTIVE" as const, emailVerified: true };
-            writeMockUser("joined", verified);
-            setMockSession("joined");
-            return { kind: "SIGNED_IN", user: verified };
-          },
-        })
-        .then((challenge) => ({ kind: "CODE_REQUIRED", challenge }) as AuthStep);
+  /** Creates an UNVERIFIED account (the API emails a verification link), then signs in. */
+  async join(input: JoinInput): Promise<AuthStep> {
+    try {
+      await api.post(
+        "/auth/register",
+        { email: input.email.trim().toLowerCase(), password: input.password, firstName: input.firstName, lastName: input.lastName, marketingOptIn: input.marketingOptIn },
+        { anonymous: true },
+      );
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) throw new ApiError(409, "EMAIL_TAKEN", err.message);
+      throw err;
     }
-    // AF 6.2: the referral cookie rides along with account creation so the affiliate can be credited.
-    return api.post<AuthStep>("/auth/join", { ...input, referralCode: readReferralCode() });
+    // NO BACKEND YET: referral code (register has no field for it), region hint (country is set from Profile) and bot token.
+    return authService.signIn(input.email, input.password);
   },
 
-  /** Verifies a JOIN, SIGN_IN, VERIFY_EMAIL or LINK_PROVIDER code and returns the next step. */
+  /** Asks the API to email a new verification link to the signed-in account. */
+  async resendVerification(email?: string): Promise<void> {
+    const target = email ?? useAuthStore.getState().user?.email;
+    if (!target) throw new ApiError(401, "SESSION_EXPIRED", AL_TEXT.pleaseSignIn);
+    await api.post("/auth/resend-verification", { email: target }, { anonymous: true });
+  },
+
+  /** Consumes the token from the emailed link. Public: it works from any browser. */
+  async verifyEmailToken(token: string): Promise<void> {
+    await api.post("/auth/verify-email", { token }, { anonymous: true });
+  },
+
+  /** NO BACKEND YET: one-time-code verification. The API verifies by emailed link (see verifyEmailToken). */
   verifyCode(challengeId: string, code: string): Promise<AuthStep> {
-    if (useMocks) {
-      return mockCodes.check(challengeId, code).then((c) => {
-        const step = c.onSuccess?.();
-        if (step) return step;
-        const key = c.key ?? mockSessionKey() ?? "consumer";
-        return signInStep(key);
-      });
-    }
-    return api.post<AuthStep>("/auth/codes/verify", { challengeId, code });
+    if (!useMocks) return notAvailable();
+    return mockCodes.check(challengeId, code).then((c) => {
+      const step = c.onSuccess?.();
+      if (step) return step;
+      return signInStep(c.key ?? mockSessionKey() ?? "consumer");
+    });
   },
 
-  /** AL 4.2 "Resend code": greyed for 60 seconds on screen; the API enforces AL 6.1 limits. */
+  /** NO BACKEND YET: resend of a one-time code. */
   resendCode(challengeId: string): Promise<CodeChallenge> {
-    if (useMocks) return mockCodes.resend(challengeId);
-    return api.post<CodeChallenge>("/auth/codes/resend", { challengeId });
+    if (!useMocks) return notAvailable();
+    return mockCodes.resend(challengeId);
   },
 
-  /** AL 3.1 step 6: an Unverified account can finish verification at any time. */
-  startEmailVerification(): Promise<CodeChallenge> {
-    if (useMocks) {
-      const key = mockSessionKey();
-      const user = key ? readMockUser(key) : null;
-      if (!key || !user) return fail(401, "SESSION_EXPIRED", "Please sign in");
-      return mockCodes.issue(user.email, "VERIFY_EMAIL", {
-        key,
-        onSuccess: () => {
-          const verified = { ...user, state: "ACTIVE" as const, emailVerified: true };
-          writeMockUser(key, verified);
-          return { kind: "SIGNED_IN", user: verified };
-        },
-      });
-    }
-    return api.post<CodeChallenge>("/auth/verify-email/start");
-  },
-
-  /** AL 13: when Google or Apple is down, its button says "Temporarily unavailable". */
+  /** AL 13: OAuth is not implemented by the API, so both providers read as unavailable and their buttons stay disabled. */
   providerStatus(): Promise<Record<Provider, boolean>> {
-    if (useMocks) return delay({ GOOGLE: !mock.providerDown.GOOGLE, APPLE: !mock.providerDown.APPLE }, 50);
-    return api.get<Record<Provider, boolean>>("/auth/providers/status");
+    // NO BACKEND YET: Google / Apple sign-in.
+    if (!useMocks) return Promise.resolve({ GOOGLE: false, APPLE: false });
+    return delay({ GOOGLE: !mock.providerDown.GOOGLE, APPLE: !mock.providerDown.APPLE }, 50);
   },
 
-  /** OpenID Connect runs on the API; the browser only follows the redirect and returns to /provider-callback. */
+  /** NO BACKEND YET: OpenID Connect. Never followed while providerStatus reports the providers as unavailable. */
   providerSignInUrl(provider: Provider, returnTo: string, intent: "sign-in" | "link" | "reauth" = "sign-in") {
     return `/auth/oauth/${provider.toLowerCase()}?intent=${intent}&returnTo=${encodeURIComponent(returnTo)}`;
   },
 
-  /** Reads the outcome of the provider round trip by the one-time ticket the API put on the callback URL. */
-  providerResult(ticket: string): Promise<AuthStep> {
-    if (useMocks) return fail(410, "LINK_EXPIRED", "Please sign in");
-    return api.post<AuthStep>("/auth/oauth/result", { ticket });
+  /** NO BACKEND YET: provider round trip result. */
+  providerResult(_ticket: string): Promise<AuthStep> {
+    void _ticket;
+    return useMocks ? fail(410, "LINK_EXPIRED", "Please sign in") : notAvailable();
   },
 
-  /** Development stand-in for the provider round trip (AL 3.2 steps 2–5). */
+  /** Development stand-in for the provider round trip (AL 3.2 steps 2–5). NO BACKEND YET. */
   mockProvider(provider: Provider, scenario: MockProviderScenario): Promise<AuthStep> {
+    if (!useMocks) return notAvailable();
     if (mock.providerDown[provider]) return fail(503, "PROVIDER_DOWN", "Temporarily unavailable");
     if (scenario === "LINKED") return delay(signInStep(provider === "GOOGLE" ? "googleOnly" : "appleRelay"));
     if (scenario === "EMAIL_MATCH") {
@@ -406,183 +448,141 @@ export const authService = {
     return delay({ kind: "CONSENT_REQUIRED", pendingToken, provider, needsName: scenario === "NEW_NO_NAME" });
   },
 
-  /** AL 3.2 step 3: the existing account's password (if it has one) and then a code to its email. */
+  /** NO BACKEND YET: link a provider to an existing account. */
   linkProvider(linkToken: string, password?: string): Promise<CodeChallenge> {
-    if (useMocks) {
-      const key = mock.tokens.get(linkToken);
-      const user = key ? readMockUser(key) : null;
-      if (!key || !user) return fail(410, "LINK_EXPIRED", "Please sign in");
-      if (isLocked(user.email)) return LOCKED();
-      if (user.signInMethods.includes("EMAIL") && (!password || password === mockAuthTriggers.wrongPassword)) {
-        // AL 13: wrong password 5 times is the normal account lock; the provider is not linked.
-        return recordFailedSignIn(user.email) ? LOCKED() : WRONG();
-      }
-      return mockCodes.issue(user.email, "LINK_PROVIDER", {
-        key,
-        onSuccess: () => {
-          const linked = { ...user, signInMethods: Array.from(new Set([...user.signInMethods, "GOOGLE" as const])) };
-          writeMockUser(key, linked);
-          setMockSession(key);
-          return { kind: "SIGNED_IN", user: linked };
-        },
-      });
+    if (!useMocks) return notAvailable();
+    const key = mock.tokens.get(linkToken);
+    const user = key ? readMockUser(key) : null;
+    if (!key || !user) return fail(410, "LINK_EXPIRED", "Please sign in");
+    if (isLocked(user.email)) return LOCKED();
+    if (user.signInMethods.includes("EMAIL") && (!password || password === mockAuthTriggers.wrongPassword)) {
+      return recordFailedSignIn(user.email) ? LOCKED() : WRONG();
     }
-    return api.post<CodeChallenge>("/auth/oauth/link", { linkToken, password });
+    return mockCodes.issue(user.email, "LINK_PROVIDER", {
+      key,
+      onSuccess: () => {
+        const linked = { ...user, signInMethods: Array.from(new Set([...user.signInMethods, "GOOGLE" as const])) };
+        writeMockUser(key, linked);
+        setMockSession(key);
+        return { kind: "SIGNED_IN", user: linked };
+      },
+    });
   },
 
-  /** AL 3.2 step 4: the age-and-terms button, optional marketing box, and names when Apple sent none. */
+  /** NO BACKEND YET: age-and-terms screen of a provider join. */
   completeProviderJoin(pendingToken: string, input: { firstName?: string; lastName?: string; marketingOptIn: boolean; consent: ConsentWording; regionHint?: string }): Promise<AuthStep> {
-    if (useMocks) {
-      if (!mock.tokens.has(pendingToken)) return fail(410, "LINK_EXPIRED", "Please sign in");
-      const first = input.firstName || "Taylor";
-      const last = input.lastName || "Morgan";
-      const user: User = {
-        id: nextId("u"),
-        email: "taylor.morgan@gmail.com",
-        firstName: first,
-        lastName: last,
-        displayName: `${first} ${last.charAt(0)}.`,
-        countryCode: "US",
-        timeZone: capitalTimeZones.US,
-        state: "ACTIVE",
-        // Rulebook 10.3.3: Google/Apple emails are verified automatically.
-        emailVerified: true,
-        signInMethods: ["GOOGLE"],
-        marketingOptIn: input.marketingOptIn,
-        listingId: null,
-        createdAt: new Date().toISOString(),
-      };
-      writeMockUser("joined", user);
-      setMockSession("joined");
-      return delay({ kind: "SIGNED_IN", user });
-    }
-    return api.post<AuthStep>("/auth/oauth/complete", { pendingToken, ...input });
+    if (!useMocks) return notAvailable();
+    if (!mock.tokens.has(pendingToken)) return fail(410, "LINK_EXPIRED", "Please sign in");
+    const first = input.firstName || "Taylor";
+    const last = input.lastName || "Morgan";
+    const user: User = {
+      id: nextId("u"),
+      email: "taylor.morgan@gmail.com",
+      firstName: first,
+      lastName: last,
+      displayName: `${first} ${last.charAt(0)}.`,
+      countryCode: "US",
+      timeZone: capitalTimeZones.US,
+      state: "ACTIVE",
+      emailVerified: true,
+      signInMethods: ["GOOGLE"],
+      marketingOptIn: input.marketingOptIn,
+      listingId: null,
+      createdAt: new Date().toISOString(),
+    };
+    writeMockUser("joined", user);
+    setMockSession("joined");
+    return delay({ kind: "SIGNED_IN", user });
   },
 
-  /** AL 3.7 step 2: the same neutral answer whether or not the account exists. */
-  requestPasswordReset(email: string, botToken?: string): Promise<CodeChallenge> {
-    if (useMocks) {
-      if (needsBotCheck("forgot", botToken)) return fail(429, "BOT_CHALLENGE_REQUIRED", "Confirm you're not a robot.");
-      const e = email.trim().toLowerCase();
-      const key = keyForEmail(e);
-      return mockCodes.issue(e, "RESET_PASSWORD", { key: key ?? undefined, neverMatches: !key });
-    }
-    return api.post<CodeChallenge>("/auth/password/forgot", { email, botToken });
+  /** AL 3.7: the same neutral answer whether or not the account exists. The API emails a reset link. */
+  async requestPasswordReset(email: string, _botToken?: string): Promise<void> {
+    void _botToken;
+    await api.post("/auth/forgot-password", { email: email.trim().toLowerCase() }, { anonymous: true });
   },
 
-  /** AL 4.4: the code screen comes before the new password. */
-  verifyResetCode(challengeId: string, code: string): Promise<{ resetToken: string }> {
-    if (useMocks) {
-      return mockCodes.check(challengeId, code).then((c) => {
-        const resetToken = nextId("rs");
-        mock.tokens.set(resetToken, (c.key as MockKey) ?? "consumer");
-        return { resetToken };
-      });
-    }
-    return api.post<{ resetToken: string }>("/auth/password/verify", { challengeId, code });
+  /** Sets the new password from the emailed link. The API ends every session, so the person signs in again. */
+  async resetPassword(token: string, password: string): Promise<void> {
+    await api.post("/auth/reset-password", { token, newPassword: password }, { anonymous: true });
+    sessionEnding = true;
+    authTokens.clear();
+    useAuthStore.getState().setUser(null);
   },
 
-  /** AL 3.7 step 4: a fresh session; every other session ends; one security notification. */
-  resetPassword(resetToken: string, password: string): Promise<AuthStep> {
-    if (useMocks) {
-      const pw = mockPasswordProblem(password);
-      if (pw) return pw;
-      const key = mock.tokens.get(resetToken);
-      const user = key ? readMockUser(key) : null;
-      if (!key || !user) return fail(410, "CODE_EXPIRED", "This code has expired. Tap Resend code.");
-      // AL 13: a Google/Apple account that resets its password now has both methods.
-      const updated = { ...user, signInMethods: Array.from(new Set([...user.signInMethods, "EMAIL" as const])) };
-      writeMockUser(key, updated);
-      mock.lockedUntil.delete(user.email);
-      return delay(signInStep(key));
-    }
-    return api.post<AuthStep>("/auth/password/reset", { resetToken, password });
-  },
-
-  /** AL 3.8.1: the one screen that cannot be skipped. */
+  /** NO BACKEND YET: forced change after a leaked-password check at sign-in. */
   completeForcedPasswordChange(token: string, password: string): Promise<AuthStep> {
-    if (useMocks) {
-      const pw = mockPasswordProblem(password);
-      if (pw) return pw;
-      const key = mock.tokens.get(token);
-      const user = key ? readMockUser(key) : null;
-      if (!key || !user) return fail(401, "SESSION_EXPIRED", "Please sign in");
-      setMockSession(key);
-      return delay({ kind: "SIGNED_IN", user });
-    }
-    return api.post<AuthStep>("/auth/password/forced", { token, password });
+    if (!useMocks) return notAvailable();
+    const pw = mockPasswordProblem(password);
+    if (pw) return pw;
+    const key = mock.tokens.get(token);
+    const user = key ? readMockUser(key) : null;
+    if (!key || !user) return fail(401, "SESSION_EXPIRED", "Please sign in");
+    setMockSession(key);
+    return delay({ kind: "SIGNED_IN", user });
   },
 
-  /** AL 3.11 / Rulebook 11.2.3.1: recovery only from a fresh sign-in, confirmed by the person. */
+  /** The API cancels a pending deletion when the person signs in again, so this screen is never reached; kept for the mock. */
   recoverAccount(recoveryToken: string): Promise<AuthStep> {
-    if (useMocks) {
-      const key = mock.tokens.get(recoveryToken);
-      const user = key ? readMockUser(key) : null;
-      if (!key || !user) return fail(401, "SESSION_EXPIRED", "Please sign in");
-      const restored = { ...user, state: "ACTIVE" as const };
-      writeMockUser(key, restored);
-      setMockSession(key);
-      return delay({ kind: "SIGNED_IN", user: restored });
-    }
-    return api.post<AuthStep>("/auth/deletion/recover", { recoveryToken });
+    if (!useMocks) return notAvailable();
+    const key = mock.tokens.get(recoveryToken);
+    const user = key ? readMockUser(key) : null;
+    if (!key || !user) return fail(401, "SESSION_EXPIRED", "Please sign in");
+    const restored = { ...user, state: "ACTIVE" as const };
+    writeMockUser(key, restored);
+    setMockSession(key);
+    return delay({ kind: "SIGNED_IN", user: restored });
   },
 
-  /** AL 3.9 step 4: the Undo page opened from the warning sent to the old email. */
+  /** NO BACKEND YET: Undo for an email change (the API has no change-email). */
   undoEmailStatus(token: string): Promise<{ maskedOldEmail: string }> {
-    if (useMocks) {
-      if (token === mockAuthTriggers.undoExpiredToken) return fail(410, "LINK_EXPIRED", "This link has expired. Contact us.");
-      return delay({ maskedOldEmail: maskEmail(demoUsers.consumer.email) });
-    }
-    return api.get<{ maskedOldEmail: string }>(`/auth/email-undo/${encodeURIComponent(token)}`);
+    if (!useMocks) return notAvailable();
+    if (token === mockAuthTriggers.undoExpiredToken) return fail(410, "LINK_EXPIRED", "This link has expired. Contact us.");
+    return delay({ maskedOldEmail: maskEmail(demoUsers.consumer.email) });
   },
 
   undoEmailSendCode(token: string): Promise<CodeChallenge> {
-    if (useMocks) {
-      if (token === mockAuthTriggers.undoExpiredToken) return fail(410, "LINK_EXPIRED", "This link has expired. Contact us.");
-      return mockCodes.issue(demoUsers.consumer.email, "UNDO_EMAIL");
-    }
-    return api.post<CodeChallenge>(`/auth/email-undo/${encodeURIComponent(token)}/code`);
+    if (!useMocks) return notAvailable();
+    if (token === mockAuthTriggers.undoExpiredToken) return fail(410, "LINK_EXPIRED", "This link has expired. Contact us.");
+    return mockCodes.issue(demoUsers.consumer.email, "UNDO_EMAIL");
   },
 
-  /** Puts the old email back, ends every session, drops every known-device key, sets the new password. */
   undoEmailComplete(token: string, challengeId: string, code: string, password: string): Promise<void> {
-    if (useMocks) {
-      const pw = mockPasswordProblem(password);
-      if (pw) return pw;
-      return mockCodes.check(challengeId, code).then(() => {
-        setMockSession(null);
-      });
-    }
-    return api.post(`/auth/email-undo/${encodeURIComponent(token)}/complete`, { challengeId, code, password });
+    if (!useMocks) return notAvailable();
+    void token;
+    const pw = mockPasswordProblem(password);
+    if (pw) return pw;
+    return mockCodes.check(challengeId, code).then(() => {
+      setMockSession(null);
+    });
   },
 
-  /** Rulebook 11.10.3: the public deletion page proves the person with an email code first. */
+  /** NO BACKEND YET: public deletion by email code (signed-in deletion uses DELETE /users/me). */
   publicDeletionStart(email: string, botToken?: string): Promise<CodeChallenge> {
-    if (useMocks) {
-      if (needsBotCheck("public-delete", botToken)) return fail(429, "BOT_CHALLENGE_REQUIRED", "Confirm you're not a robot.");
-      const e = email.trim().toLowerCase();
-      return mockCodes.issue(e, "PUBLIC_DELETE", { neverMatches: !keyForEmail(e) });
-    }
-    return api.post<CodeChallenge>("/auth/public-deletion/start", { email, botToken });
+    if (!useMocks) return notAvailable();
+    if (needsBotCheck("public-delete", botToken)) return fail(429, "BOT_CHALLENGE_REQUIRED", "Confirm you're not a robot.");
+    const e = email.trim().toLowerCase();
+    return mockCodes.issue(e, "PUBLIC_DELETE", { neverMatches: !keyForEmail(e) });
   },
 
   publicDeletionConfirm(challengeId: string, code: string): Promise<{ deletion: DeletionStatus }> {
-    if (useMocks) {
-      return mockCodes.check(challengeId, code).then(() => ({ deletion: { kind: "WINDOW" as const, recoverUntil: new Date(Date.now() + AL.DELETION_RECOVERY_DAYS * 86_400_000).toISOString() } }));
-    }
-    return api.post<{ deletion: DeletionStatus }>("/auth/public-deletion/confirm", { challengeId, code });
+    if (!useMocks) return notAvailable();
+    return mockCodes.check(challengeId, code).then(() => ({ deletion: { kind: "WINDOW" as const, recoverUntil: new Date(Date.now() + AL.DELETION_RECOVERY_DAYS * 86_400_000).toISOString() } }));
   },
 
-  /** AL 3.5: this session only; the known-device key stays. */
-  signOut(): Promise<void> {
-    if (useMocks) {
-      setMockSession(null);
-      return delay(undefined, 100);
+  /** AL 3.5: ends this session on the server, then forgets the tokens whatever the server said. */
+  async signOut(): Promise<void> {
+    sessionEnding = true;
+    try {
+      if (authTokens.hasSession()) await api.post("/auth/logout", {});
+    } catch {
+      /* the session is gone locally either way */
+    } finally {
+      authTokens.clear();
+      if (useMocks) setMockSession(null);
     }
-    return api.post("/auth/sign-out");
   },
 
-  /** Development helper so every account state can be previewed without a backend. */
+  /** Development helper so every account state can be previewed with the mock data source. */
   mockSignInAs(key: DemoKey): Promise<AuthStep> {
     return delay(signInStep(key), 100);
   },

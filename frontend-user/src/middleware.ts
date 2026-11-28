@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { deletedListingPaths } from "@/services/mock/listings.data";
+import { deletedListingPaths } from "@/services/mock/deleted-paths";
 import { AUTH_ROUTES, PROTECTED_PREFIX, SESSION_COOKIE } from "@/constants/auth";
 
 const GONE_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1"><title>This listing is gone</title></head><body style="font-family:system-ui,sans-serif;max-width:32rem;margin:15vh auto;padding:0 1.5rem;text-align:center"><h1>This listing is gone</h1><p>It was removed and won't be coming back.</p><p><a href="/">Back to NAAMPATA</a></p></body></html>`;

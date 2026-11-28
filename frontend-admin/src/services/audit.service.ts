@@ -1,39 +1,109 @@
-import { api } from "@/lib/api-client";
-import { useMocks } from "@/config/env";
+import { api, type Page } from "@/lib/api-client";
+import { pageOfCursor, toCursorPage } from "@/lib/paging";
 import type { AuditFilters, AuditRow } from "@/types/audit";
 import type { CursorPage } from "@/types/common";
-import { delay, fail, paginate } from "./mock/delay";
-import { auditRows, checkHourlyLimit, recordAudit } from "./mock/audit";
-import { currentActor, matches } from "./mock/helpers";
-import { formatDateTime } from "@/lib/format";
+import { adminService } from "./admin.service";
+import { roleDisplayName } from "./auth.service";
 
-function filtered(filters: AuditFilters): AuditRow[] {
-  return auditRows.filter(
-    (r) =>
-      matches([r.adminName], filters.admin) &&
-      matches([r.action], filters.action) &&
-      matches([r.target], filters.target) &&
-      (!filters.from || r.at >= filters.from) &&
-      (!filters.to || r.at <= `${filters.to}T23:59:59.999Z`),
-  );
+/** Wire shape of GET /audit-logs (backend/src/audit/audit.service.ts). */
+interface AuditDto {
+  id: string;
+  actorId: string | null;
+  actorType: "USER" | "ADMIN" | "SYSTEM";
+  roleUsed: string | null;
+  action: string;
+  resourceType: string;
+  resourceId: string | null;
+  oldValue: unknown;
+  newValue: unknown;
+  reason: string | null;
+  note: string | null;
+  createdAt: string;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const NAMES_TTL_MS = 5 * 60_000;
+const EXPORT_PAGE = 100;
+const EXPORT_MAX_PAGES = 10;
+
+let names: { at: number; byId: Map<string, string> } | null = null;
+
+/** The audit log stores an actor ID only. Admin names come from the admin people list when the viewer may read it. */
+async function adminNames(): Promise<Map<string, string>> {
+  if (names && Date.now() - names.at < NAMES_TTL_MS) return names.byId;
+  const byId = new Map<string, string>();
+  try {
+    for (const p of await adminService.list()) byId.set(p.id, p.name);
+  } catch {
+    /* no permission to list admins (admin.manage): rows fall back to a short ID */
+  }
+  names = { at: Date.now(), byId };
+  return byId;
+}
+
+function actorLabel(r: AuditDto, byId: Map<string, string>): string {
+  if (r.actorType === "SYSTEM" || !r.actorId) return "System";
+  const known = r.actorType === "ADMIN" ? byId.get(r.actorId) : undefined;
+  return known ?? `${r.actorType === "ADMIN" ? "Admin" : "User"} ${r.actorId.slice(0, 8)}`;
+}
+
+function show(v: unknown): string | undefined {
+  if (v === null || v === undefined) return undefined;
+  return typeof v === "string" ? v : JSON.stringify(v);
+}
+
+function toRow(r: AuditDto, byId: Map<string, string>): AuditRow {
+  return {
+    id: r.id,
+    at: r.createdAt,
+    adminId: r.actorId ?? "",
+    adminName: actorLabel(r, byId),
+    roleUsed: r.roleUsed ? roleDisplayName(r.roleUsed) : "—",
+    action: r.action,
+    target: r.resourceId ? `${r.resourceType} ${r.resourceId}` : r.resourceType,
+    oldValue: show(r.oldValue),
+    newValue: show(r.newValue),
+    reason: r.reason ?? undefined,
+    note: r.note ?? undefined,
+  };
+}
+
+function query(filters: AuditFilters) {
+  return {
+    actorType: filters.actorType,
+    // The API takes an exact actor ID; anything that is not an ID is not sent instead of causing a 400 on every keystroke.
+    actorId: filters.actorId && UUID.test(filters.actorId.trim()) ? filters.actorId.trim() : undefined,
+    action: filters.action?.trim() || undefined,
+    resourceType: filters.resourceType?.trim() || undefined,
+    from: filters.from ? `${filters.from}T00:00:00.000Z` : undefined,
+    to: filters.to ? `${filters.to}T23:59:59.999Z` : undefined,
+    sortBy: "createdAt",
+    sortOrder: "desc" as const,
+  };
 }
 
 /** Audit Log (AP 4.13). Read-only: no row can be edited or deleted. */
 export const auditService = {
   async list(filters: AuditFilters, cursor?: string): Promise<CursorPage<AuditRow>> {
-    if (useMocks) return delay(paginate(filtered(filters), cursor, 15));
-    return api.get<CursorPage<AuditRow>>("/admin/audit", { query: { ...filters, cursor } });
+    const [page, byId] = await Promise.all([api.page<AuditDto>("/audit-logs", { query: { ...query(filters), page: pageOfCursor(cursor), limit: 20 } }), adminNames()]);
+    return toCursorPage(page, (r) => toRow(r, byId));
   },
 
-  /** Once per hour per admin; refused with the time the next export is allowed (AP 13). */
-  async exportCsv(filters: AuditFilters): Promise<AuditRow[]> {
-    if (useMocks) {
-      const limit = checkHourlyLimit("audit", currentActor().id);
-      if (!limit.ok) return fail(429, "HOURLY_LIMIT", `You can export once per hour. Next export allowed at ${formatDateTime(limit.nextAllowedAt)}.`);
-      const rows = filtered(filters);
-      recordAudit({ action: "Audit log exported", target: "Audit log", newValue: JSON.stringify(filters) });
-      return delay(rows);
+  /**
+   * CSV export. The API has no export call, so the rows matching the filters are fetched page by page (newest first, at
+   * most EXPORT_MAX_PAGES x EXPORT_PAGE rows) and the file is built in the browser. The export itself is not logged and
+   * has no hourly limit yet (NO BACKEND YET).
+   */
+  async exportRows(filters: AuditFilters): Promise<{ rows: AuditRow[]; truncated: boolean }> {
+    const byId = await adminNames();
+    const rows: AuditRow[] = [];
+    let truncated = false;
+    for (let page = 1; page <= EXPORT_MAX_PAGES; page += 1) {
+      const res: Page<AuditDto> = await api.page<AuditDto>("/audit-logs", { query: { ...query(filters), page, limit: EXPORT_PAGE } });
+      rows.push(...res.items.map((r) => toRow(r, byId)));
+      if (page >= res.meta.totalPages) break;
+      if (page === EXPORT_MAX_PAGES) truncated = true;
     }
-    return api.post<AuditRow[]>("/admin/audit/export", filters);
+    return { rows, truncated };
   },
 };

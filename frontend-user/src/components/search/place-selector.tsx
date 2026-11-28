@@ -8,7 +8,7 @@ import { geoService } from "@/services/geo.service";
 import { usePlaceStore } from "@/stores/place.store";
 import { requestLocation, useLocationStore } from "@/stores/location.store";
 import { LocationDialogs } from "./location-dialogs";
-import { placeAliases } from "@/services/mock/geo.data";
+import { placeAliases } from "@/constants/place-aliases";
 import { cn } from "@/lib/cn";
 import type { SearchPlace } from "@/types/search";
 
@@ -54,7 +54,7 @@ function PlaceDialog({ initial, onClose, onSelect }: { initial: SearchPlace; onC
       ...(places.data?.regions ?? []).map((r) => ({ id: r.id, name: r.name, sub: "Region", kind: "REGION" as const })),
     ];
     const alias = placeAliases[q]; // admin place aliases offer the official name (S 4.3.10)
-    return q ? rows.filter((r) => r.name.toLowerCase().includes(q) || r.id === alias) : rows;
+    return q ? rows.filter((r) => r.name.toLowerCase().includes(q) || r.name === alias) : rows;
   }, [places.data, filter]);
 
   return (
@@ -95,7 +95,12 @@ function PlaceDialog({ initial, onClose, onSelect }: { initial: SearchPlace; onC
                   {initial.placeId === o.id && <Check className="h-4 w-4 text-brand-500" />}
                 </button>
               ))}
-          {countryCode && !places.isLoading && options.length === 0 && <p className="px-4 py-6 text-center text-meta">No places match “{filter}”.</p>}
+          {countryCode && places.isError && (
+            <p className="px-4 py-6 text-center text-meta">
+              Couldn&apos;t load places. <button type="button" className="font-medium text-brand-600 hover:underline" onClick={() => void places.refetch()}>Try again</button>
+            </p>
+          )}
+          {countryCode && !places.isLoading && !places.isError && options.length === 0 && <p className="px-4 py-6 text-center text-meta">No places match “{filter}”.</p>}
         </div>
         <div className="flex justify-end">
           <Button variant="outline" className="mr-auto" onClick={() => { onClose(); void requestLocation().then((ok) => { if (ok) usePlaceStore.getState().setPlace({ countryCode: useLocationStore.getState().gpsCity?.countryCode ?? "" }); }); }}><Crosshair className="h-4 w-4" />Use my current location</Button>

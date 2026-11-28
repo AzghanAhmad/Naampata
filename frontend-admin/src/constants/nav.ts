@@ -29,7 +29,7 @@ import {
   EyeOff,
   SearchCode,
 } from "lucide-react";
-import type { PermissionKey } from "@/types/permission";
+import { BACKEND_PERMISSION_KEYS, type PermissionKey } from "@/types/permission";
 import type { QueueCounts } from "@/types/moderation";
 
 export interface NavItem {
@@ -50,29 +50,29 @@ export const NAV: NavSection[] = [
   {
     label: "Overview",
     items: [
-      { label: "Home", href: "/", icon: House, anyOf: ["VIEW_REVIEW_QUEUE", "MANAGE_SUPPORT", "VIEW_REPORTS", "VIEW_DIGEST", "MANAGE_PLACES"] },
-      { label: "Alerts", href: "/alerts", icon: Bell, anyOf: ["ACK_ALERTS", "VIEW_DIGEST", "VIEW_AFFILIATES"], badge: "alerts" },
+      { label: "Home", href: "/", icon: House, anyOf: [...BACKEND_PERMISSION_KEYS] },
+      { label: "Alerts", href: "/alerts", icon: Bell, anyOf: ["alerts.read"], badge: "alerts" },
     ],
   },
   {
     label: "Moderation",
     items: [
-      { label: "Review Queue", href: "/queues/review", icon: ClipboardList, anyOf: ["VIEW_REVIEW_QUEUE"], badge: "review" },
-      { label: "Appeals", href: "/queues/appeals", icon: Gavel, anyOf: ["VIEW_REVIEW_QUEUE", "DECIDE_AFFILIATE_APPEAL"], badge: "appeals" },
-      { label: "Ban Confirmations", href: "/queues/bans", icon: ShieldBan, anyOf: ["VIEW_REVIEW_QUEUE"], badge: "bans" },
-      { label: "Held Items", href: "/queues/held", icon: Hourglass, anyOf: ["VIEW_REVIEW_QUEUE"], badge: "held" },
-      { label: "Dead Links", href: "/queues/dead-links", icon: Link2Off, anyOf: ["VIEW_REVIEW_QUEUE"], badge: "deadLinks" },
-      { label: "Rule-Hidden", href: "/queues/rule-hidden", icon: EyeOff, anyOf: ["VIEW_REVIEW_QUEUE"], badge: "ruleHidden" },
-      { label: "Watch List", href: "/queues/watch", icon: Eye, anyOf: ["VIEW_REVIEW_QUEUE"] },
+      { label: "Review Queue", href: "/queues/review", icon: ClipboardList, anyOf: ["review.read", "report.read"], badge: "review" },
+      { label: "Appeals", href: "/queues/appeals", icon: Gavel, anyOf: ["appeal.read"], badge: "appeals" },
+      { label: "Ban Confirmations", href: "/queues/bans", icon: ShieldBan, anyOf: ["review.read", "report.read"], badge: "bans" },
+      { label: "Held Items", href: "/queues/held", icon: Hourglass, anyOf: ["review.read", "report.read"], badge: "held" },
+      { label: "Dead Links", href: "/queues/dead-links", icon: Link2Off, anyOf: ["review.read", "report.read"], badge: "deadLinks" },
+      { label: "Rule-Hidden", href: "/queues/rule-hidden", icon: EyeOff, anyOf: ["review.read", "report.read"], badge: "ruleHidden" },
+      { label: "Watch List", href: "/queues/watch", icon: Eye, anyOf: ["review.read", "report.read"] },
       { label: "CSAM Queue", href: "/queues/csam", icon: ShieldAlert, anyOf: ["VIEW_CSAM"], badge: "csam" },
     ],
   },
   {
     label: "Management",
     items: [
-      { label: "Accounts", href: "/accounts", icon: Users, anyOf: ["INVESTIGATE"] },
-      { label: "Listings", href: "/listings", icon: Building2, anyOf: ["INVESTIGATE"] },
-      { label: "Items", href: "/items", icon: Package, anyOf: ["INVESTIGATE"] },
+      { label: "Accounts", href: "/accounts", icon: Users, anyOf: ["user.read"] },
+      { label: "Listings", href: "/listings", icon: Building2, anyOf: ["listing.read"] },
+      { label: "Items", href: "/items", icon: Package, anyOf: ["listing.read"] },
     ],
   },
   {
@@ -85,33 +85,33 @@ export const NAV: NavSection[] = [
   },
   {
     label: "Support",
-    items: [{ label: "Support Inbox", href: "/support", icon: Inbox, anyOf: ["MANAGE_SUPPORT"], badge: "tickets" }],
+    items: [{ label: "Support Inbox", href: "/support", icon: Inbox, anyOf: ["support.read"], badge: "tickets" }],
   },
   {
     label: "Configuration",
     items: [
-      { label: "Platform Settings", href: "/settings", icon: Settings2, anyOf: ["MANAGE_SETTINGS", "EDIT_TEMPLATES", "PUBLISH_LEGAL_PAGE", "MANAGE_AFFILIATE_SETTINGS"] },
-      { label: "Lists", href: "/lists", icon: ListChecks, anyOf: ["MANAGE_LISTS", "MANAGE_PRODUCT_SUGGESTIONS", "MANAGE_LANGUAGES", "MANAGE_PHOTO_EXCEPTIONS", "MANAGE_CATEGORIES"] },
-      { label: "Places", href: "/places", icon: MapPinned, anyOf: ["MANAGE_PLACES"] },
-      { label: "Search & maps", href: "/system", icon: SearchCode, anyOf: ["REBUILD_SEARCH_INDEX", "CLEAR_SEARCH_CACHE", "OVERRIDE_RATE_LIMIT", "HIDE_CITY_AND_MAP_KEYS"] },
-      { label: "Admin People", href: "/people", icon: UserCog, anyOf: ["MANAGE_ADMIN_PEOPLE"] },
-      { label: "Roles", href: "/roles", icon: KeyRound, anyOf: ["MANAGE_ROLES"] },
+      { label: "Platform Settings", href: "/settings", icon: Settings2, anyOf: ["settings.read", "settings.manage"] },
+      { label: "Lists", href: "/lists", icon: ListChecks, anyOf: ["settings.manage"] },
+      { label: "Places", href: "/places", icon: MapPinned, anyOf: ["places.manage"] },
+      { label: "Search & maps", href: "/system", icon: SearchCode, anyOf: ["settings.manage"] },
+      { label: "Admin People", href: "/people", icon: UserCog, anyOf: ["admin.manage"] },
+      { label: "Roles", href: "/roles", icon: KeyRound, anyOf: ["roles.read"] },
     ],
   },
   {
     label: "Marketing",
-    items: [{ label: "Marketing Email", href: "/marketing", icon: Mail, anyOf: ["MANAGE_MARKETING_EMAIL"] }],
+    items: [{ label: "Marketing Email", href: "/marketing", icon: Mail, anyOf: ["marketing.manage"] }],
   },
   {
     label: "Insights",
     items: [
-      { label: "Reports", href: "/reports", icon: FileText, anyOf: ["VIEW_REPORTS"] },
-      { label: "Analytics", href: "/analytics", icon: BarChart3, anyOf: ["VIEW_REPORTS"] },
+      { label: "Reports", href: "/reports", icon: FileText, anyOf: ["analytics.read"] },
+      { label: "Analytics", href: "/analytics", icon: BarChart3, anyOf: ["analytics.read"] },
     ],
   },
   {
     label: "Security",
-    items: [{ label: "Audit Log", href: "/audit", icon: ScrollText, anyOf: ["VIEW_AUDIT_LOG"] }],
+    items: [{ label: "Audit Log", href: "/audit", icon: ScrollText, anyOf: ["audit.read"] }],
   },
 ];
 

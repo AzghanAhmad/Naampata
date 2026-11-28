@@ -26,6 +26,8 @@ export interface SupportTicket {
   createdAt: string;
   lastActivityAt: string;
   assignedAgent: string | null;
+  /** The admin the ticket is assigned to (API tickets). */
+  assignedAdminId?: string | null;
   replies: TicketReply[];
 }
 

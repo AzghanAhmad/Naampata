@@ -53,7 +53,8 @@ export interface DigestContent {
 
 export interface AdminAlert {
   id: string;
-  type: AlertType;
+  /** The API's alert type string; the known ones are listed in AlertType. */
+  type: AlertType | (string & {});
   severity: AlertSeverity;
   title: string;
   description: string;
@@ -74,3 +75,14 @@ export type DigestAction =
   | { kind: "remove_suggestion"; name: string }
   | { kind: "rename_category"; name: string; newName: string }
   | { kind: "add_photo_exception"; category: string; label: string };
+
+/** An alert rule the API evaluates (GET /alerts/rules). `threshold` holds the rule's numbers, e.g. { items: 30 }. */
+export interface AlertRule {
+  id: string;
+  key: string;
+  name: string;
+  severity: AlertSeverity;
+  threshold: Record<string, number>;
+  enabled: boolean;
+  updatedAt: string;
+}

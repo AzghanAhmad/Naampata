@@ -1,6 +1,4 @@
-import { api } from "@/lib/api-client";
 import { useMocks } from "@/config/env";
-import type { AnalyticsFilters } from "@/types/analytics";
 import type { PassiveReport, ReportRowAction } from "@/types/report";
 import { delay, fail } from "./mock/delay";
 import { buildPassiveReport } from "./mock/reports";
@@ -8,19 +6,22 @@ import { lists } from "./mock/settings";
 import { recordAudit } from "./mock/audit";
 import { currentActor, nextId } from "./mock/helpers";
 
-/** Passive reports (AP 4.15). Nothing waits on these. */
+/**
+ * Passive reports (AP 4.15). Nothing waits on these.
+ * NO BACKEND YET: the API has no passive reports (typed languages, new product names, other-category ...). They keep their mock rows
+ * in every mode, so they are samples, not the live platform. (/admin/analytics is a different, real feature.)
+ */
 export const reportsService = {
-  async get(slug: string, filters: AnalyticsFilters): Promise<PassiveReport> {
-    if (useMocks) {
-      const report = buildPassiveReport(slug);
-      return report ? delay(report) : fail(404, "NOT_FOUND", "Report not found.");
-    }
-    return api.get<PassiveReport>(`/admin/reports/${slug}`, { query: { ...filters } });
+  async get(slug: string): Promise<PassiveReport> {
+    const report = buildPassiveReport(slug);
+    return report ? delay(report) : fail(404, "NOT_FOUND", "Report not found.");
   },
 
   /** BL 11.8: one tap adds one typed language; Remove takes one name out of the suggestion pool (BL 4.13.8). */
   async rowAction(action: ReportRowAction): Promise<void> {
-    if (useMocks) {
+    // NO BACKEND YET: the lists these rows change are not in the API.
+    if (!useMocks) return fail(501, "NOT_AVAILABLE", "This action is not available yet.");
+    {
       if (action.kind === "add_language") {
         const list = lists.find((l) => l.id === "business-languages");
         if (list && !list.entries.some((e) => e.value.toLowerCase() === action.value.toLowerCase())) {
@@ -34,6 +35,5 @@ export const reportsService = {
       }
       return delay(undefined);
     }
-    return api.post<void>("/admin/reports/row-action", action);
   },
 };

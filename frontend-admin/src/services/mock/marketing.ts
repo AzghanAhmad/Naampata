@@ -16,6 +16,3 @@ export const marketingStatus: MarketingStatus = {
   pausedByBrake: false,
   comebackTemplate: "Hi {name}, there is new activity near you on NAAMPATA.",
 };
-
-/** Opted-in accounts per audience, for the reach estimate before the second confirmation. */
-export const OPTED_IN = { total: 18240, owners: 4120, byCountry: { US: 14100, CA: 3120, GB: 1020, AU: 0 } as Record<string, number> };

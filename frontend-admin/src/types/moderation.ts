@@ -51,7 +51,7 @@ export interface CopyrightComplaint {
   filedFromNotice?: boolean;
 }
 
-export type ContentVisibility = "visible" | "emergency_hidden" | "rule_hidden";
+export type ContentVisibility = "visible" | "emergency_hidden" | "rule_hidden" | "removed";
 
 /** OF/EV/BO 11.4 card extras: one block shared by Offers, Events, Opportunities and Requests. */
 export interface QueueCardMeta {
@@ -82,6 +82,15 @@ export interface ReviewCardContext {
   fraudSignals: string[];
 }
 
+/** What the API says about the report behind a queue card. */
+export interface ReportMeta {
+  status: string;
+  assignedTo: string | null;
+  reporter: string | null;
+  note: string | null;
+  targetStatus: string | null;
+}
+
 export interface ReviewQueueItem {
   id: string;
   feature: Feature;
@@ -107,7 +116,17 @@ export interface ReviewQueueItem {
   /** RQ 11.2: reported Request the poster already closed or deleted (Rule 3.9.2). */
   lowPriority?: boolean;
   copyright?: CopyrightComplaint;
+  /** Set for cards that come from the API: the report itself (the owner block is hidden when accountId is empty). */
+  report?: ReportMeta;
   targetHref: string;
+}
+
+/** One page of the review queue. */
+export interface ReviewQueuePage {
+  items: ReviewQueueItem[];
+  total: number;
+  page: number;
+  totalPages: number;
 }
 
 /** Rulebook 3.10.9: what a copyright appeal adds. The system emails the appeal to the complainant the moment it is sent. */
@@ -145,6 +164,10 @@ export interface AppealItem {
   copyright?: CopyrightAppeal;
   /** AF 11.4: an affiliate appeal, decided only by an Affiliate Manager or Super Admin (Rulebook 14.6.1). */
   affiliate?: AffiliateAppealContext;
+  /** Evidence links the appellant added (API appeals). */
+  evidence?: { id: string; url: string; note?: string | null }[];
+  /** Where the appeal stands: Submitted, Under review. */
+  status?: string;
   targetHref: string;
 }
 
@@ -219,6 +242,9 @@ export interface ReviewFilters {
   feature?: Feature;
   threshold?: Threshold;
   country?: string;
+  /** API queue: which report status to list (default OPEN) and which page. */
+  status?: "OPEN" | "UNDER_REVIEW" | "ESCALATED";
+  page?: number;
 }
 
 export interface DecisionInput {

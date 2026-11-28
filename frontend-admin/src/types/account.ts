@@ -1,58 +1,26 @@
 import type { Feature } from "./moderation";
 
-/** A confirmed under-18 account is deleted, not kept suspended: Deletion pending, no recovery window (AL 6.4). */
-export type AccountState = "active" | "suspended" | "deletion_pending";
+/**
+ * App-user accounts as the admin API reports them (GET /admin/users). The API has no plan, listing, trust score,
+ * violation ladder, purchase log, chat or admin-note data for an account, so none of that is modelled here.
+ */
+export type AccountState = "active" | "unverified" | "restricted" | "suspended" | "deletion_pending" | "deleted";
 export type PlanName = "Free" | "Paid monthly" | "Paid yearly";
 
 export interface AccountSummary {
   id: string;
   displayName: string;
-  phone: string;
   email: string;
-  city: string;
-  countryCode: string;
+  phone: string | null;
+  /** ISO country code, e.g. US; null when the person never chose one. */
+  countryCode: string | null;
   state: AccountState;
-  plan: PlanName;
+  emailVerified: boolean;
   createdAt: string;
-  listingId: string | null;
-  listingName: string | null;
-}
-
-export interface Violation {
-  id: string;
-  at: string;
-  feature: Feature;
-  reason: string;
-  rung: number;
-  targetHref: string;
-}
-
-export interface AccountAppeal {
-  id: string;
-  at: string;
-  subject: string;
-  state: "Open" | "Upheld" | "Overturned";
-}
-
-export interface PurchaseRow {
-  id: string;
-  date: string;
-  product: string;
-  store: "Apple App Store" | "Google Play";
-}
-
-export interface ChatSummary {
-  id: string;
-  withName: string;
-  lastMessageAt: string;
-  messageCount: number;
-}
-
-export interface AdminNote {
-  id: string;
-  at: string;
-  adminName: string;
-  text: string;
+  lastLoginAt: string | null;
+  /** Only the Support Agent's reduced ticket view carries these (still empty: the API has no plan or listing data). */
+  plan?: PlanName | null;
+  listingName?: string | null;
 }
 
 export interface HistoryRow {
@@ -63,23 +31,6 @@ export interface HistoryRow {
   adminName?: string;
 }
 
-export interface ActiveSession {
-  id: string;
-  device: string;
-  platform: "App" | "Web app" | "Website";
-  lastActiveAt: string;
-  city: string;
-}
-
-export interface AccountTotals {
-  views: number;
-  saves: number;
-  shares: number;
-  contacts: number;
-  followers: number;
-  requestsReceived: number;
-}
-
 export interface ItemStateRow {
   id: string;
   title: string;
@@ -87,47 +38,71 @@ export interface ItemStateRow {
   state: string;
 }
 
+export interface AccountSession {
+  id: string;
+  device: string;
+  ipAddress: string | null;
+  createdAt: string;
+  lastUsedAt: string | null;
+  expiresAt: string;
+  /** Null while the session is still valid. */
+  revokedAt: string | null;
+}
+
+export interface AccountCounts {
+  reviews: number;
+  reportsFiled: number;
+  reportsAgainst: number;
+  appeals: number;
+  activeSessions: number;
+}
+
+export interface AccountBusiness {
+  id: string;
+  name: string;
+  slug: string;
+  code: string;
+  status: string;
+  plan: string;
+  createdAt: string;
+}
+
 export interface AccountDetail extends AccountSummary {
-  /** AL 11.1 identity additions. */
-  emailVerified: boolean;
-  joinPlatform: "App" | "Web app" | "Website";
-  adultConfirmedAt: string;
-  trustScore: number;
-  ladderRung: number;
-  requestsRestricted: boolean;
-  purchaseBlocked: boolean;
-  suspensionReason?: string;
-  marketingEmail: { optedIn: boolean; changedAt: string };
-  linkedProviders: { google: boolean; apple: boolean };
-  listingState: string | null;
-  itemStates: ItemStateRow[];
-  violations: Violation[];
-  appeals: AccountAppeal[];
-  purchases: PurchaseRow[];
-  chats: ChatSummary[];
-  notes: AdminNote[];
+  firstName: string | null;
+  lastName: string | null;
+  marketingOptIn: boolean;
+  deletionRequestedAt: string | null;
+  updatedAt: string;
+  /** Roles held in the app (not admin roles), e.g. USER, BUSINESS_OWNER. */
+  roles: { key: string; name: string }[];
+  profile: { avatarUrl: string | null; bio: string | null; timeZone: string | null } | null;
+  business: AccountBusiness | null;
+  counts: AccountCounts;
+}
+
+/** One page of an account's activity: its sessions and the audit rows that mention it. */
+export interface AccountActivity {
+  sessions: AccountSession[];
   history: HistoryRow[];
-  sessions: ActiveSession[];
-  totals: AccountTotals;
-  /** AP 4.6 identity block: the affiliate record of this account, and the code it was referred by (AL 11.1). */
-  affiliate?: { id: string; code: string; state: string } | null;
-  referredByCode?: string | null;
+  total: number;
+  nextCursor: string | null;
 }
 
 /** The reduced view a Support Agent gets from a ticket (AP 2.2): never admin names. */
 export interface SupportAccountView {
   id: string;
   displayName: string;
-  phone: string;
+  phone: string | null;
   email: string;
   state: AccountState;
-  plan: PlanName;
+  plan: PlanName | null;
   listingName: string | null;
   listingState: string | null;
   itemStates: ItemStateRow[];
   history: { id: string; at: string; text: string }[];
 }
 
+/** Every kind the reason lists know; the API supports `suspend` and `unsuspend` (activate) only. */
 export type AccountActionKind =
   | "suspend"
   | "unsuspend"
@@ -142,6 +117,14 @@ export interface AccountActionInput {
   kind: AccountActionKind;
   reason: string;
   note?: string;
+}
+
+/** A correction an admin may make: display name and country only (PATCH /admin/users/:id). */
+export interface AccountEditInput {
+  accountId: string;
+  displayName?: string;
+  countryCode?: string;
+  reason: string;
 }
 
 export interface AccountFilters {

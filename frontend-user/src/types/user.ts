@@ -92,7 +92,24 @@ export interface HistoryEntry {
 }
 
 /** Rulebook 8.3.1 — the notification categories, in page order. */
-export type NotificationCategory = "CHAT" | "REQUESTS" | "REVIEWS" | "OFFERS" | "EVENTS" | "AUCTIONS" | "BUSINESS_OPPORTUNITIES";
+export type NotificationCategory =
+  | "CHAT"
+  | "REQUESTS"
+  | "REVIEWS"
+  | "OFFERS"
+  | "EVENTS"
+  | "AUCTIONS"
+  | "BUSINESS_OPPORTUNITIES"
+  // Categories the API sends (NotificationCategory in the backend schema).
+  | "ACCOUNT"
+  | "SECURITY"
+  | "REPORTS"
+  | "APPEALS"
+  | "SUPPORT"
+  | "BUSINESS"
+  | "LISTINGS"
+  | "MARKETING"
+  | "SYSTEM";
 
 export interface NotificationPreference {
   key: NotificationCategory;
@@ -100,6 +117,8 @@ export interface NotificationPreference {
   /** What the switch turns off (Rulebook 8.3.1.1). */
   description: string;
   enabled: boolean;
+  /** Account and Security notices cannot be switched off (Rulebook 8.3.1.2). */
+  locked?: boolean;
 }
 
 /** Deletion pending details returned at a fresh sign-in (AL 3.11, DL 3.9.2). */

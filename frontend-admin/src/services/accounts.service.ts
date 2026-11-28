@@ -1,143 +1,204 @@
-import { api } from "@/lib/api-client";
-import { useMocks } from "@/config/env";
-import type { AccountActionInput, AccountDetail, AccountFilters, AccountSummary, SupportAccountView } from "@/types/account";
+import { api, ApiError } from "@/lib/api-client";
+import { pageOfCursor, toCursorPage } from "@/lib/paging";
+import type {
+  AccountActionInput,
+  AccountActivity,
+  AccountBusiness,
+  AccountCounts,
+  AccountDetail,
+  AccountEditInput,
+  AccountFilters,
+  AccountSession,
+  AccountState,
+  AccountSummary,
+  HistoryRow,
+  SupportAccountView,
+} from "@/types/account";
 import type { CursorPage } from "@/types/common";
-import { ACCOUNT_ACTION_LABELS } from "@/constants/reasons";
-import { delay, fail, paginate } from "./mock/delay";
-import { accounts, findAccount } from "./mock/catalog";
-import { tickets } from "./mock/support";
-import { affiliates } from "./mock/affiliates";
-import { recordAudit } from "./mock/audit";
-import { currentActor, matches, nextId } from "./mock/helpers";
 
-function summary(a: AccountDetail): AccountSummary {
-  const { id, displayName, phone, email, city, countryCode, state, plan, createdAt, listingId, listingName } = a;
-  return { id, displayName, phone, email, city, countryCode, state, plan, createdAt, listingId, listingName };
+/** Wire shapes of /admin/users (backend/src/admin/admin-users.service.ts). */
+type UserStatus = "UNVERIFIED" | "ACTIVE" | "RESTRICTED" | "SUSPENDED" | "DELETION_PENDING" | "DELETED";
+
+interface UserDto {
+  id: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  displayName: string | null;
+  countryCode: string | null;
+  phone: string | null;
+  status: UserStatus;
+  emailVerifiedAt: string | null;
+  marketingOptIn: boolean;
+  lastLoginAt: string | null;
+  deletionRequestedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface UserDetailDto extends UserDto {
+  profile: { avatarUrl: string | null; bio: string | null; timeZone: string | null } | null;
+  roles: { key: string; name: string }[];
+  business: AccountBusiness | null;
+  counts: AccountCounts;
+}
+
+interface SessionDto {
+  id: string;
+  userAgent: string | null;
+  ipAddress: string | null;
+  createdAt: string;
+  lastUsedAt: string | null;
+  expiresAt: string;
+  revokedAt: string | null;
+}
+
+interface AuditDto {
+  id: string;
+  action: string;
+  actorType: string;
+  createdAt: string;
+  reason: string | null;
+}
+
+interface ActivityDto {
+  sessions: SessionDto[];
+  audit: { items: AuditDto[]; meta: { page: number; totalPages: number; total: number } };
+}
+
+interface TicketDto {
+  id: string;
+  userId: string | null;
+}
+
+const STATE: Record<UserStatus, AccountState> = {
+  UNVERIFIED: "unverified",
+  ACTIVE: "active",
+  RESTRICTED: "restricted",
+  SUSPENDED: "suspended",
+  DELETION_PENDING: "deletion_pending",
+  DELETED: "deleted",
+};
+
+/** The API's STATUS query value for each state the filter offers. */
+const STATUS_QUERY: Record<AccountState, UserStatus> = {
+  unverified: "UNVERIFIED",
+  active: "ACTIVE",
+  restricted: "RESTRICTED",
+  suspended: "SUSPENDED",
+  deletion_pending: "DELETION_PENDING",
+  deleted: "DELETED",
+};
+
+function nameOf(u: UserDto): string {
+  return u.displayName?.trim() || [u.firstName, u.lastName].filter(Boolean).join(" ") || u.email;
+}
+
+function toSummary(u: UserDto): AccountSummary {
+  return {
+    id: u.id,
+    displayName: nameOf(u),
+    email: u.email,
+    phone: u.phone,
+    countryCode: u.countryCode,
+    state: STATE[u.status],
+    emailVerified: u.emailVerifiedAt !== null,
+    createdAt: u.createdAt,
+    lastLoginAt: u.lastLoginAt,
+  };
+}
+
+/** USER_SUSPENDED -> "User suspended". The same words the person's own History would use, without the admin's name. */
+function humanize(action: string): string {
+  const t = action.toLowerCase().replace(/_/g, " ");
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+function toHistory(r: AuditDto): HistoryRow {
+  return { id: r.id, at: r.createdAt, text: humanize(r.action) };
+}
+
+function toSession(s: SessionDto): AccountSession {
+  return { id: s.id, device: s.userAgent?.trim() || "Unknown device", ipAddress: s.ipAddress, createdAt: s.createdAt, lastUsedAt: s.lastUsedAt, expiresAt: s.expiresAt, revokedAt: s.revokedAt };
+}
+
+/** Reason text the API stores: the chosen reason, then the optional note. */
+function reasonText(input: { reason: string; note?: string }): string {
+  return input.note?.trim() ? `${input.reason}: ${input.note.trim()}` : input.reason;
 }
 
 export const accountsService = {
+  /** One page of accounts. The API searches, filters and pages; the cursor is the page number as text. */
   async list(filters: AccountFilters, cursor?: string): Promise<CursorPage<AccountSummary>> {
-    if (useMocks) {
-      const rows = accounts
-        .filter((a) => matches([a.displayName, a.phone, a.email, a.id, a.city, a.listingName], filters.q))
-        .filter((a) => !filters.state || a.state === filters.state)
-        .map(summary);
-      return delay(paginate(rows, cursor, 10));
-    }
-    return api.get<CursorPage<AccountSummary>>("/admin/accounts", { query: { ...filters, cursor } });
+    const page = await api.page<UserDto>("/admin/users", {
+      query: { search: filters.q?.trim() || undefined, status: filters.state ? STATUS_QUERY[filters.state] : undefined, page: pageOfCursor(cursor), limit: 10, sortBy: "createdAt", sortOrder: "desc" },
+    });
+    return toCursorPage(page, toSummary);
   },
 
   /** Opening the page is logged as investigation access (AP 3.6, Rulebook 3.2.4). */
   async get(id: string): Promise<AccountDetail> {
-    if (useMocks) {
-      const account = findAccount(id);
-      if (!account) return fail(404, "NOT_FOUND", "Account not found.");
-      recordAudit({ action: "Investigation access", target: `Account ${id}` });
-      const aff = affiliates.find((x) => x.accountId === id);
-      const referral = affiliates.find((x) => x.referrals.some((r) => r.referredAccountId === id));
-      return delay({ ...account, affiliate: aff ? { id: aff.id, code: aff.code, state: aff.state } : null, referredByCode: referral?.code ?? null });
-    }
-    return api.get<AccountDetail>(`/admin/accounts/${id}`);
+    const u = await api.get<UserDetailDto>(`/admin/users/${id}`);
+    return {
+      ...toSummary(u),
+      firstName: u.firstName,
+      lastName: u.lastName,
+      marketingOptIn: u.marketingOptIn,
+      deletionRequestedAt: u.deletionRequestedAt,
+      updatedAt: u.updatedAt,
+      roles: u.roles,
+      profile: u.profile,
+      business: u.business,
+      counts: u.counts,
+    };
   },
 
-  /** Support Agent's reduced view, only through an open ticket that carries this account ID (AP 2.2, 4.14). */
+  /** Sessions and a page of the audit rows that mention the account. */
+  async activity(id: string, cursor?: string): Promise<AccountActivity> {
+    const a = await api.get<ActivityDto>(`/admin/users/${id}/activity`, { query: { page: pageOfCursor(cursor), limit: 15 } });
+    const { page, totalPages, total } = a.audit.meta;
+    return { sessions: a.sessions.map(toSession), history: a.audit.items.map(toHistory), total, nextCursor: page < totalPages ? String(page + 1) : null };
+  },
+
+  /**
+   * Support Agent's reduced view, only through an open ticket that carries an account ID (AP 2.2, 4.14): the ticket gives
+   * the account ID, the account gives identity and state. The API has no plan, listing or item data, so those are empty.
+   */
   async getFromTicket(ticketId: string): Promise<SupportAccountView> {
-    if (useMocks) {
-      const ticket = tickets.find((t) => t.id === ticketId);
-      if (!ticket?.accountId) return fail(404, "NO_ACCOUNT", "This ticket has no account ID.");
-      const a = findAccount(ticket.accountId);
-      if (!a) return fail(404, "NOT_FOUND", "Account not found.");
-      recordAudit({ action: "Ticket account opened", target: `Account ${a.id}`, note: `From ticket ${ticket.number}` });
-      return delay({
-        id: a.id,
-        displayName: a.displayName,
-        phone: a.phone,
-        email: a.email,
-        state: a.state,
-        plan: a.plan,
-        listingName: a.listingName,
-        listingState: a.listingState,
-        itemStates: a.itemStates,
-        // Rulebook 9.8.6: History exactly as the account holder sees it — never admin names.
-        history: a.history.map((h) => ({ id: h.id, at: h.at, text: h.adminName ? `${h.text} by NAAMPATA team` : h.text })),
-      });
-    }
-    return api.get<SupportAccountView>(`/admin/support/tickets/${ticketId}/account`);
+    const ticket = await api.get<TicketDto>(`/support/tickets/${ticketId}`);
+    if (!ticket.userId) throw new ApiError(404, "NO_ACCOUNT", "This ticket has no account ID.");
+    const [user, activity] = await Promise.all([api.get<UserDetailDto>(`/admin/users/${ticket.userId}`), this.activity(ticket.userId)]);
+    return {
+      id: user.id,
+      displayName: nameOf(user),
+      phone: user.phone,
+      email: user.email,
+      state: STATE[user.status],
+      plan: null,
+      listingName: user.business?.name ?? null,
+      listingState: user.business?.status ?? null,
+      itemStates: [],
+      // Rulebook 9.8.6: only what the account holder sees, never an admin's name.
+      history: activity.history.map(({ id, at, text }) => ({ id, at, text })),
+    };
   },
 
-  /** Opening a chat needs a reason and is logged (CH 11.4). */
-  async openChat(accountId: string, chatId: string, reason: string): Promise<{ messages: { at: string; from: string; text: string }[] }> {
-    if (useMocks) {
-      recordAudit({ action: "Chat opened", target: `Chat ${chatId} (account ${accountId})`, reason });
-      return delay({
-        messages: [
-          { at: new Date(Date.now() - 7200_000).toISOString(), from: "Buyer", text: "Is this still available?" },
-          { at: new Date(Date.now() - 7000_000).toISOString(), from: "Seller", text: "Yes, send a deposit first by gift card." },
-          { at: new Date(Date.now() - 6800_000).toISOString(), from: "Buyer", text: "Can I pay when I collect?" },
-        ],
-      });
+  /** Suspend or lift a suspension. The API supports no other account action. */
+  async act(input: AccountActionInput): Promise<void> {
+    if (input.kind === "suspend") {
+      await api.post<unknown>(`/admin/users/${input.accountId}/suspend`, { reason: reasonText(input) });
+      return;
     }
-    return api.post(`/admin/accounts/${accountId}/chats/${chatId}/open`, { reason });
+    if (input.kind === "unsuspend") {
+      await api.post<unknown>(`/admin/users/${input.accountId}/activate`, { reason: reasonText(input) });
+      return;
+    }
+    // NO BACKEND YET: request restriction, purchase block, end sessions and under-18 confirmation have no endpoint.
+    throw new ApiError(501, "NOT_AVAILABLE", "This action is not available yet.");
   },
 
-  async addNote(accountId: string, text: string): Promise<void> {
-    if (useMocks) {
-      const a = findAccount(accountId);
-      if (!a) return fail(404, "NOT_FOUND", "Account not found.");
-      a.notes.unshift({ id: nextId("note"), at: new Date().toISOString(), adminName: currentActor().name, text });
-      recordAudit({ action: "Admin note added", target: `Account ${accountId}`, note: text });
-      return delay(undefined);
-    }
-    return api.post<void>(`/admin/accounts/${accountId}/notes`, { text });
-  },
-
-  /** AP 4.6: the four Super Admin actions. Never delete, change plan, phone or marketing choice. */
-  async act(input: AccountActionInput): Promise<AccountDetail> {
-    if (useMocks) {
-      const a = findAccount(input.accountId);
-      if (!a) return fail(404, "NOT_FOUND", "Account not found.");
-      const before = { state: a.state, req: a.requestsRestricted, block: a.purchaseBlocked, sessions: a.sessions.length };
-      switch (input.kind) {
-        case "suspend":
-          a.state = "suspended";
-          a.suspensionReason = input.reason;
-          break;
-        case "unsuspend":
-          a.state = "active";
-          a.suspensionReason = undefined;
-          break;
-        case "restrict_requests":
-          a.requestsRestricted = true;
-          break;
-        case "lift_requests_restriction":
-          a.requestsRestricted = false;
-          break;
-        case "lift_purchase_block":
-          a.purchaseBlocked = false;
-          break;
-        case "end_sessions":
-          a.sessions = [];
-          break;
-        case "confirm_under_18":
-          // AL 6.4: Deletion pending, no recovery window, nobody can restore it; the email is NOT locked.
-          if (a.state !== "suspended" || a.suspensionReason !== "Under 18") return fail(409, "BAD_STATE", "Only an account suspended for \"Under 18\" can be confirmed.");
-          a.state = "deletion_pending";
-          a.sessions = [];
-          break;
-      }
-      const label = ACCOUNT_ACTION_LABELS[input.kind];
-      a.history.unshift({ id: nextId("h"), at: new Date().toISOString(), text: label, adminName: currentActor().name });
-      recordAudit({
-        action: label,
-        ...(input.kind === "confirm_under_18" ? { note: "No recovery window; email not locked" } : {}),
-        target: `Account ${a.id}`,
-        oldValue: JSON.stringify(before),
-        newValue: JSON.stringify({ state: a.state, req: a.requestsRestricted, block: a.purchaseBlocked, sessions: a.sessions.length }),
-        reason: input.reason,
-        note: input.note,
-      });
-      return delay(a);
-    }
-    return api.post<AccountDetail>(`/admin/accounts/${input.accountId}/actions`, input);
+  /** Corrections only: display name and country (PATCH /admin/users/:id). Needs user.update and a reason. */
+  async edit(input: AccountEditInput): Promise<void> {
+    await api.patch<unknown>(`/admin/users/${input.accountId}`, { displayName: input.displayName, countryCode: input.countryCode?.toUpperCase(), reason: input.reason });
   },
 };

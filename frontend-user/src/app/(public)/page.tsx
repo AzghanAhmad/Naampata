@@ -27,7 +27,8 @@ const STEPS = [
  */
 export default async function HomePage() {
   const [featured, events] = await Promise.all([
-    listingService.featured(4),
+    // A failing featured call must never take the home page down either.
+    listingService.featured(4).catch(() => []),
     // A failing events call must never take the home page down.
     itemService.browseItems("EVENT", { sort: ITEM_SORTS.EVENT.default, viewerZone: "UTC", reach: "ALL" }).catch(() => null),
   ]);

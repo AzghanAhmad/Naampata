@@ -1,125 +1,100 @@
-import { api } from "@/lib/api-client";
-import { useMocks } from "@/config/env";
-import type { AddAdminInput, AdminPerson, PanelUsageWeek } from "@/types/admin";
-import { ADMIN_SUPER_MAX } from "@/constants/roles";
-import { delay, fail } from "./mock/delay";
-import { admins, allRoles } from "./mock/people";
-import { recordAudit } from "./mock/audit";
-import { currentActor, int, nextId, seeded } from "./mock/helpers";
+import { api, type Page } from "@/lib/api-client";
+import type { AddAdminInput, AdminPerson, AdminRoleRef, AdminState, PanelUsageRow, PanelUsageWeek } from "@/types/admin";
+import { roleDisplayName } from "./auth.service";
 
 export type AdminPersonAction = "suspend" | "unsuspend" | "remove" | "force_password_reset" | "reset_2fa" | "reinvite";
 
-const SELF_REFUSAL = "You cannot suspend or remove your own admin account.";
-const LAST_SUPER_REFUSAL = "At least one active Super Admin is required.";
-
-function activeSuperAdmins(excludeId?: string) {
-  return admins.filter((a) => a.id !== excludeId && a.state === "active" && a.roleIds.includes("super_admin"));
+/** Wire shape of /admin/people (backend/src/admin/admin-people.service.ts). */
+interface AdminPersonDto {
+  id: string;
+  name: string;
+  email: string;
+  state: "INVITED" | "ACTIVE" | "LOCKED" | "SUSPENDED" | "REMOVED";
+  roles: AdminRoleRef[];
+  twoFactorEnabled: boolean;
+  mustResetPassword: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
 }
 
-function weekStart(weeksAgo: number): string {
+function toPerson(p: AdminPersonDto): AdminPerson {
+  return {
+    id: p.id,
+    name: p.name,
+    email: p.email,
+    roleIds: p.roles.map((r) => r.id),
+    roles: p.roles.map((r) => ({ ...r, name: r.name || roleDisplayName(r.key) })),
+    state: p.state.toLowerCase() as AdminState,
+    lastLoginAt: p.lastLoginAt,
+    twoFactorOn: p.twoFactorEnabled,
+    mustResetPassword: p.mustResetPassword,
+    createdAt: p.createdAt,
+  };
+}
+
+/** Path and body of each action. The reason is optional on the API; the screen sends none. */
+const ACTION_PATH: Record<AdminPersonAction, string> = {
+  suspend: "suspend",
+  unsuspend: "activate",
+  remove: "remove",
+  force_password_reset: "force-password-reset",
+  reset_2fa: "reset-2fa",
+  reinvite: "reinvite",
+};
+
+const WEEK_MS = 7 * 86_400_000;
+
+function weekStartOf(weeksAgo: number): Date {
   const d = new Date();
   d.setUTCHours(0, 0, 0, 0);
   d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7) - weeksAgo * 7);
-  return d.toISOString().slice(0, 10);
+  return d;
 }
 
 /** Admin People (AP 4.11). */
 export const adminService = {
+  /**
+   * Every admin person, newest first. The API pages at 100; a panel has a handful of admins (ADMIN_SUPER_MAX and a
+   * small team), so the screen loads all pages in a few calls and does not page.
+   */
   async list(): Promise<AdminPerson[]> {
-    if (useMocks) return delay(admins);
-    return api.get<AdminPerson[]>("/admin/people");
+    const rows: AdminPerson[] = [];
+    for (let page = 1; page <= 20; page += 1) {
+      const res: Page<AdminPersonDto> = await api.page<AdminPersonDto>("/admin/people", { query: { page, limit: 100, sortBy: "createdAt", sortOrder: "desc" } });
+      rows.push(...res.items.map(toPerson));
+      if (page >= res.meta.totalPages) break;
+    }
+    return rows;
   },
 
-  /** AP 12.4: panel usage per admin per week, built from the audit log; Super Admin only. */
+  /**
+   * AP 12.4: actions per admin per week, counted from the audit log (GET /audit-logs, one count per admin). The API does
+   * not record decision times or overturned appeals per admin yet, so those two columns show "—" (NO BACKEND YET).
+   */
   async panelUsage(weeksAgo: number): Promise<PanelUsageWeek> {
-    if (useMocks) {
-      const rand = seeded(97 + weeksAgo * 13);
-      const roles = allRoles();
-      const rows = admins
-        .filter((a) => a.state !== "invited" && a.state !== "expired")
-        .map((a) => {
-          const decides = a.roleIds.some((r) => r === "content_moderator" || r === "super_admin" || r === "role-weekend");
-          const actions = a.state === "removed" ? 0 : decides ? int(rand, 12, 140) : int(rand, 0, 30);
-          return {
-            adminId: a.id,
-            adminName: a.name,
-            roles: a.roleIds.map((r) => roles.find((x) => x.id === r)?.name ?? r).join(", "),
-            actions,
-            avgDecisionMinutes: decides && actions > 0 ? int(rand, 4, 90) : null,
-            appealsOverturned: decides && actions > 0 ? int(rand, 0, 3) : 0,
-          };
-        })
-        .sort((x, y) => y.actions - x.actions);
-      return delay({ weekStart: weekStart(weeksAgo), rows });
-    }
-    return api.get<PanelUsageWeek>("/admin/people/usage", { query: { weeksAgo } });
+    const start = weekStartOf(weeksAgo);
+    const end = new Date(start.getTime() + WEEK_MS);
+    const people = (await adminService.list()).filter((p) => p.state !== "invited" && p.state !== "removed");
+    const rows: PanelUsageRow[] = await Promise.all(
+      people.map(async (p) => {
+        const res = await api.page<unknown>("/audit-logs", { query: { actorId: p.id, actorType: "ADMIN", from: start.toISOString(), to: end.toISOString(), page: 1, limit: 1 } });
+        return { adminId: p.id, adminName: p.name, roles: p.roles.map((r) => r.name).join(", "), actions: res.meta.total, avgDecisionMinutes: null, appealsOverturned: null };
+      }),
+    );
+    rows.sort((a, b) => b.actions - a.actions);
+    return { weekStart: start.toISOString().slice(0, 10), rows };
   },
 
   async add(input: AddAdminInput): Promise<AdminPerson> {
-    if (useMocks) {
-      if (admins.some((a) => a.email.toLowerCase() === input.email.toLowerCase() && a.state !== "removed")) {
-        return fail(409, "EMAIL_TAKEN", "An admin with this email already exists.");
-      }
-      if (input.roleIds.includes("super_admin") && activeSuperAdmins().length >= ADMIN_SUPER_MAX) {
-        return fail(409, "SUPER_MAX", `There can be at most ${ADMIN_SUPER_MAX} active Super Admins.`);
-      }
-      const person: AdminPerson = { id: nextId("adm"), name: input.name, email: input.email, roleIds: input.roleIds, state: "invited", lastLoginAt: null, twoFactorOn: false, createdAt: new Date().toISOString() };
-      admins.unshift(person);
-      recordAudit({ action: "Admin added", target: `Admin ${person.id}`, newValue: input.roleIds.join(", ") });
-      return delay(person);
-    }
-    return api.post<AdminPerson>("/admin/people", input);
+    return toPerson(await api.post<AdminPersonDto>("/admin/people", { name: input.name.trim(), email: input.email.trim(), roleIds: input.roleIds }));
   },
 
   async changeRoles(id: string, roleIds: string[]): Promise<AdminPerson> {
-    if (useMocks) {
-      const person = admins.find((a) => a.id === id);
-      if (!person) return fail(404, "NOT_FOUND", "Admin not found.");
-      const losingSuper = person.roleIds.includes("super_admin") && !roleIds.includes("super_admin");
-      if (losingSuper && person.state === "active" && activeSuperAdmins(id).length === 0) return fail(409, "LAST_SUPER", LAST_SUPER_REFUSAL);
-      const gainingSuper = !person.roleIds.includes("super_admin") && roleIds.includes("super_admin");
-      if (gainingSuper && person.state === "active" && activeSuperAdmins().length >= ADMIN_SUPER_MAX) {
-        return fail(409, "SUPER_MAX", `There can be at most ${ADMIN_SUPER_MAX} active Super Admins.`);
-      }
-      recordAudit({ action: "Admin roles changed", target: `Admin ${id}`, oldValue: person.roleIds.join(", "), newValue: roleIds.join(", "), note: "All sessions of this admin ended (AP 8.2)." });
-      person.roleIds = roleIds;
-      return delay(person);
-    }
-    return api.put<AdminPerson>(`/admin/people/${id}/roles`, { roleIds });
+    return toPerson(await api.put<AdminPersonDto>(`/admin/people/${id}/roles`, { roleIds }));
   },
 
-  async act(id: string, action: AdminPersonAction): Promise<AdminPerson> {
-    if (useMocks) {
-      const person = admins.find((a) => a.id === id);
-      if (!person) return fail(404, "NOT_FOUND", "Admin not found.");
-      const self = currentActor().id === id;
-      if ((action === "suspend" || action === "remove") && self) return fail(403, "SELF", SELF_REFUSAL);
-      if (action === "remove" && person.roleIds.includes("super_admin") && person.state === "active" && activeSuperAdmins(id).length === 0) {
-        return fail(409, "LAST_SUPER", LAST_SUPER_REFUSAL);
-      }
-      if (action === "suspend" && person.roleIds.includes("super_admin") && activeSuperAdmins(id).length === 0) {
-        return fail(409, "LAST_SUPER", LAST_SUPER_REFUSAL);
-      }
-      if (action === "unsuspend" && person.roleIds.includes("super_admin") && activeSuperAdmins().length >= ADMIN_SUPER_MAX) {
-        return fail(409, "SUPER_MAX", `There can be at most ${ADMIN_SUPER_MAX} active Super Admins.`);
-      }
-      const old = person.state;
-      if (action === "suspend") person.state = "suspended";
-      if (action === "unsuspend") person.state = "active";
-      if (action === "remove") person.state = "removed";
-      if (action === "reset_2fa") person.twoFactorOn = false;
-      if (action === "reinvite") person.state = "invited";
-      const labels: Record<AdminPersonAction, string> = {
-        suspend: "Admin suspended",
-        unsuspend: "Admin unsuspended",
-        remove: "Admin removed",
-        force_password_reset: "Password reset forced",
-        reset_2fa: "2FA reset",
-        reinvite: "Admin re-invited",
-      };
-      recordAudit({ action: labels[action], target: `Admin ${id}`, oldValue: old, newValue: person.state });
-      return delay(person);
-    }
-    return api.post<AdminPerson>(`/admin/people/${id}/${action}`);
+  /** The API answers with a small result object, not the person: callers refetch the list. */
+  async act(id: string, action: AdminPersonAction): Promise<void> {
+    await api.post<unknown>(`/admin/people/${id}/${ACTION_PATH[action]}`);
   },
 };

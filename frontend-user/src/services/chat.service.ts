@@ -1,5 +1,6 @@
 import { api } from "@/lib/api-client";
-import { useMocks } from "@/config/env";
+/** NO BACKEND YET: chat / inbox messaging has no API endpoints, so this service always serves its demo data (it must not call missing routes). */
+const useMocks = true;
 import { delay, fail } from "./mock/delay";
 import { appNotifications, messages, threads } from "./mock/account.data";
 import type { ChatMessage, ChatThread, Review } from "@/types/engagement";
@@ -125,9 +126,8 @@ export const chatService = {
       }
       return delay(msg, 200);
     }
-    // Chat photos are saved private and shown through short-lived signed links (TS 4.5.1).
-    const uploaded = await Promise.all(files.map((f) => api.uploadFile<{ id: string }>(`/me/chats/${threadId}/images`, f)));
-    return api.post(`/me/chats/${threadId}/messages`, { text, imageIds: uploaded.map((u) => u.id) });
+    // NO BACKEND YET: unreachable while chat is demo-only (`useMocks` is pinned on above).
+    return api.post(`/me/chats/${threadId}/messages`, { text });
   },
   setArchived(threadId: string, archived: boolean): Promise<void> {
     if (useMocks) {

@@ -1,5 +1,6 @@
 import { api } from "@/lib/api-client";
-import { useMocks } from "@/config/env";
+/** NO BACKEND YET: legal content CMS has no API endpoints, so this service always serves its demo data (it must not call missing routes). */
+const useMocks = true;
 import { delay } from "./mock/delay";
 import type { LegalChange } from "@/features/legal/legal-change-notice";
 

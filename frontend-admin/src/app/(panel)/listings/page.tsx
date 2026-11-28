@@ -14,7 +14,7 @@ import { COUNTRY_NAME } from "@/constants/geo";
 import { formatDate } from "@/lib/format";
 import type { ListingState, ListingSummary } from "@/types/listing";
 
-const STATES: ListingState[] = ["Live", "Suspended", "Dormant", "Pending", "Closed"];
+const STATES: ListingState[] = ["Pending", "Live", "Suspended", "Rejected", "Dormant", "Deactivated", "Draft", "Deleted"];
 
 const columns: Column<ListingSummary>[] = [
   { key: "name", header: "Listing", primary: true, cell: (l) => (<div><p className="font-medium">{l.name}</p><p className="text-caption">{l.id}</p></div>) },
@@ -34,8 +34,8 @@ export default function ListingsPage() {
   const paging = useCursor();
   const query = useListingList({ q: debounced || undefined, state: state || undefined }, paging.cursor);
   return (
-    <RequirePermission permission="INVESTIGATE">
-      <PageHeader title="Listings" description="Admins never edit a listing's live words or images (Rulebook 14.9). Opening a listing is logged." />
+    <RequirePermission permission="business.read">
+      <PageHeader title="Listings" description="Businesses on NAAMPATA. Admins never edit a listing's live words or images (Rulebook 14.9)." />
       <DataTable
         columns={columns}
         rows={query.data?.items}
@@ -45,10 +45,10 @@ export default function ListingsPage() {
         onRetry={() => query.refetch()}
         onRowClick={(l) => router.push(`/listings/${l.id}`)}
         caption="Listings"
-        empty={{ title: "No listings match" }}
+        empty={{ title: "No listings match", description: "Try another search or status." }}
         toolbar={
           <>
-            <SearchBox label="listings" value={q} onChange={(v) => { setQ(v); paging.reset(); }} placeholder="Listing name, owner, city, category, ID" />
+            <SearchBox label="listings" value={q} onChange={(v) => { setQ(v); paging.reset(); }} placeholder="Business name, address name, code or owner email" />
             <Select aria-label="State" value={state} onChange={(e) => { setState(e.target.value as ListingState | ""); paging.reset(); }} className="w-40">
               <option value="">All states</option>
               {STATES.map((s) => <option key={s} value={s}>{s}</option>)}

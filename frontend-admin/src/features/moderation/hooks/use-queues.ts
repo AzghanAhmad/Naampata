@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { moderationService } from "@/services/moderation.service";
 import { ApiError, errorMessage } from "@/lib/api-client";
 import { toast } from "@/components/ui";
@@ -21,7 +21,8 @@ export const queueKeys = {
   watch: ["queues", "watch"] as const,
 };
 
-export const useReviewQueue = (f: ReviewFilters) => useQuery({ queryKey: queueKeys.review(f), queryFn: () => moderationService.reviewQueue(f) });
+export const useReviewQueue = (f: ReviewFilters) =>
+  useQuery({ queryKey: queueKeys.review(f), queryFn: () => moderationService.reviewQueue(f), placeholderData: keepPreviousData });
 export const useAppeals = () => useQuery({ queryKey: queueKeys.appeals, queryFn: moderationService.appeals });
 export const useAppeal = (id: string) => useQuery({ queryKey: queueKeys.appeal(id), queryFn: () => moderationService.appeal(id) });
 export const useHeld = () => useQuery({ queryKey: queueKeys.held, queryFn: moderationService.held });
@@ -49,6 +50,20 @@ export function useDecide(onDone?: () => void) {
         toast.error("Decision not saved", errorMessage(err));
       }
     },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: queueKeys.all });
+      qc.invalidateQueries({ queryKey: queueCountsKey });
+    },
+  });
+}
+
+/** Take a report or an appeal: assigns it to me and starts the review. */
+export function useStartReview(kind: "report" | "appeal") {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => (kind === "report" ? moderationService.startReport(id) : moderationService.startAppeal(id)),
+    onSuccess: () => toast.success("Assigned to you", "The review has started."),
+    onError: (err) => toast.error("Not assigned", errorMessage(err)),
     onSettled: () => {
       qc.invalidateQueries({ queryKey: queueKeys.all });
       qc.invalidateQueries({ queryKey: queueCountsKey });

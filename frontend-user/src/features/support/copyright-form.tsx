@@ -9,7 +9,6 @@ import { Button, Checkbox, Field, Input, Notice, Textarea } from "@/components/u
 import { CodeInput } from "@/features/auth/code-input";
 import { copyrightSchema, type CopyrightForm as Values } from "@/schemas/support.schema";
 import { supportService } from "@/services/support.service";
-import { authService } from "@/services/auth.service";
 import { errorMessage } from "@/lib/api-client";
 import { LIMITS } from "@/constants/limits";
 import { COPYRIGHT_COMPLAINT_TICK } from "@/constants/policy";
@@ -45,7 +44,7 @@ export function CopyrightForm() {
         <h2 className="text-section-title">Confirm your email</h2>
         <p className="mt-1 text-meta">Enter the 6-digit code we just emailed you.</p>
         {confirm.isError && <Notice tone="danger" className="mt-3">{errorMessage(confirm.error)}</Notice>}
-        <CodeInput className="mt-5" onComplete={(code) => confirm.mutate(code)} onResend={() => authService.resendCode(challenge)} />
+        <CodeInput className="mt-5" onComplete={(code) => confirm.mutate(code)} onResend={() => supportService.resendCopyrightCode()} />
       </div>
     );
   }

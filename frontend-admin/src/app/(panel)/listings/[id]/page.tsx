@@ -16,6 +16,7 @@ import { ListingActions } from "@/features/listings/components/listing-actions";
 import { HistoryList } from "@/features/accounts/components/account-records";
 import { COUNTRY_NAME } from "@/constants/geo";
 import { formatDate } from "@/lib/format";
+import { useMocks } from "@/config/env";
 
 type Tab = "overview" | "details" | "history" | "reports" | "analytics" | "actions";
 
@@ -25,7 +26,7 @@ export default function ListingDetailPage() {
   const query = useListing(id);
 
   return (
-    <RequirePermission permission="INVESTIGATE">
+    <RequirePermission permission="business.read">
       <QueryBoundary query={query}>
         {(l) => (
           <>
@@ -43,7 +44,8 @@ export default function ListingDetailPage() {
                 { value: "details", label: "Details" },
                 { value: "history", label: "History" },
                 { value: "reports", label: "Reports", count: l.reports.length },
-                { value: "analytics", label: "Analytics" },
+                // NO BACKEND YET: per-business analytics exist only in mock mode.
+                ...(useMocks ? [{ value: "analytics" as const, label: "Analytics" }] : []),
                 { value: "actions", label: "Actions" },
               ]}
             />
@@ -55,9 +57,10 @@ export default function ListingDetailPage() {
                     rows={[
                       { label: "State", value: <StateBadge state={l.state} /> },
                       { label: "Suspension reason", value: l.suspensionReason ?? "—" },
+                      { label: "Rejection reason", value: l.rejectionReason ?? "—" },
                       { label: "Plan", value: l.plan },
                       { label: "City", value: `${l.city}, ${COUNTRY_NAME[l.countryCode] ?? l.countryCode}` },
-                      { label: "Map pin", value: `${l.pin.lat.toFixed(5)}, ${l.pin.lng.toFixed(5)}` },
+                      { label: "Map pin", value: l.pin ? `${l.pin.lat.toFixed(5)}, ${l.pin.lng.toFixed(5)}` : "Not set" },
                       { label: "Created", value: formatDate(l.createdAt) },
                     ]}
                   />
@@ -82,7 +85,7 @@ export default function ListingDetailPage() {
             {tab === "analytics" && <ListingAnalytics listingId={l.id} listingName={l.name} />}
             {tab === "actions" && (
               <div className="space-y-4">
-                <Notice tone="info">There is no “edit listing” action. Only the corrections below exist (AP 6.4).</Notice>
+                <Notice tone="info">There is no “edit listing” action. Only the moves below exist (AP 6.4).</Notice>
                 <ListingActions listing={l} />
               </div>
             )}

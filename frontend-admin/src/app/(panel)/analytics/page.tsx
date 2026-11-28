@@ -16,7 +16,7 @@ import type { AnalyticsFilters } from "@/types/analytics";
 function AnalyticsScreen() {
   const router = useRouter();
   const params = useSearchParams();
-  const canMoney = usePermission("VIEW_MONEY_REPORTS");
+  const canMoney = usePermission("settings.manage");
   const current = ANALYTICS_SECTIONS.find((s) => s.id === params.get("section")) ?? ANALYTICS_SECTIONS[1];
   const [filters, setFilters] = useState<AnalyticsFilters>({ window: "30d" });
   const go = (id: string) => router.replace(`/analytics?section=${id}`, { scroll: false });
@@ -59,7 +59,7 @@ function AnalyticsScreen() {
 
 export default function AnalyticsPage() {
   return (
-    <RequirePermission permission="VIEW_REPORTS">
+    <RequirePermission permission="analytics.read">
       <Suspense>
         <AnalyticsScreen />
       </Suspense>

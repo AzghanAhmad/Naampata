@@ -30,7 +30,7 @@ const ROW_ACTION: Record<ReportRowAction["kind"], { label: string; key: Permissi
 function PassiveReportView({ slug, filters }: { slug: string; filters: AnalyticsFilters }) {
   const qc = useQueryClient();
   const held = usePermissions();
-  const query = useQuery({ queryKey: ["reports", slug, filters], queryFn: () => reportsService.get(slug, filters) });
+  const query = useQuery({ queryKey: ["reports", slug, filters], queryFn: () => reportsService.get(slug) });
   const act = useMutation({
     mutationFn: (a: ReportRowAction) => reportsService.rowAction(a),
     onSuccess: (_, a) => {

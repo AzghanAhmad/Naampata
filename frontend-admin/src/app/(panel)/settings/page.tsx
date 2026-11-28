@@ -20,10 +20,9 @@ function SettingsScreen() {
   const router = useRouter();
   const params = useSearchParams();
   const items: TabItem<Tab>[] = [
-    ...(held.includes("MANAGE_SETTINGS") ? [{ value: "settings" as const, label: "Settings" }, { value: "reasons" as const, label: "Reason lists" }] : []),
-    ...(held.includes("MANAGE_AFFILIATE_SETTINGS") ? [{ value: "affiliates" as const, label: "Affiliates" }] : []),
-    ...(held.includes("EDIT_TEMPLATES") ? [{ value: "templates" as const, label: "Templates" }] : []),
-    ...(held.includes("PUBLISH_LEGAL_PAGE") ? [{ value: "legal" as const, label: "Legal pages" }] : []),
+    ...(held.includes("settings.read") || held.includes("settings.manage") ? [{ value: "settings" as const, label: "Settings" }, { value: "affiliates" as const, label: "Affiliates" }] : []),
+    // NO BACKEND YET: reason lists, templates and legal pages show sample data.
+    ...(held.includes("settings.manage") ? [{ value: "reasons" as const, label: "Reason lists" }, { value: "templates" as const, label: "Templates" }, { value: "legal" as const, label: "Legal pages" }] : []),
   ];
   const requested = params.get("tab") as Tab | null;
   const active: Tab = requested && TABS.includes(requested) && items.some((i) => i.value === requested) ? requested : items[0]?.value ?? "settings";
@@ -45,7 +44,7 @@ function SettingsScreen() {
       )}
       {active === "affiliates" && (
         <div className="space-y-4">
-          <Notice tone="info">Every AFFILIATE_ setting. Super Admin only; each change is logged as a new version. A changed amount applies to commissions earned from that moment; a changed tax rate applies to payouts marked Paid from that day.</Notice>
+          <Notice tone="info">Every setting of the affiliate programme. Each change is logged as a new version.</Notice>
           <SettingsTable scope="affiliates" />
         </div>
       )}
@@ -58,7 +57,7 @@ function SettingsScreen() {
 
 export default function PlatformSettingsPage() {
   return (
-    <RequirePermission anyOf={["MANAGE_SETTINGS", "EDIT_TEMPLATES", "PUBLISH_LEGAL_PAGE", "MANAGE_AFFILIATE_SETTINGS"]}>
+    <RequirePermission anyOf={["settings.read", "settings.manage"]}>
       <Suspense>
         <SettingsScreen />
       </Suspense>

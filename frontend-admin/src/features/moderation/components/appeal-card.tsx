@@ -10,6 +10,7 @@ import { addWeekdays, weekdaysLeft } from "@/lib/weekdays";
 import { daysSince, formatDate, formatDateTime, hoursSince } from "@/lib/format";
 import { useSessionStore } from "@/stores/session.store";
 import type { AppealItem } from "@/types/moderation";
+import { ClaimButton } from "./claim-button";
 import { DecisionActions, type ActionSpec } from "./decision-actions";
 
 const COOLING_HOURS = 24;
@@ -86,6 +87,19 @@ export function AppealCard({ appeal, detailed = false, onDecided }: { appeal: Ap
           <p className="mb-2 text-label">Appeal text ({appeal.appealText.length}/1,000)</p>
           <blockquote className="rounded-xl border-l-4 border-brand-500 bg-brand-50/50 px-4 py-3 text-sm leading-6 whitespace-pre-wrap">{appeal.appealText}</blockquote>
         </div>
+        {appeal.evidence && appeal.evidence.length > 0 && (
+          <div>
+            <p className="mb-2 text-label">Evidence ({appeal.evidence.length})</p>
+            <ul className="divide-y divide-line rounded-xl border border-line text-sm">
+              {appeal.evidence.map((e) => (
+                <li key={e.id} className="px-3 py-2">
+                  <a href={e.url} target="_blank" rel="noopener noreferrer" className="break-all font-medium text-navy-700 hover:text-brand-700">{e.url}</a>
+                  {e.note && <p className="text-caption">{e.note}</p>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {cr && (
           <div className="rounded-xl bg-brand-50/60 p-4">
             <p className="mb-2 text-label">Copyright appeal (Rulebook 3.10.9)</p>
@@ -124,7 +138,7 @@ export function AppealCard({ appeal, detailed = false, onDecided }: { appeal: Ap
         ) : (
           <KeyValues
             rows={[
-              { label: "Original decision", value: `${appeal.originalAction === "remove" ? "Removed" : appeal.originalAction} by ${appeal.originalAdminName}` },
+              { label: "Original decision", value: appeal.originalAdminName === "—" ? "Removed" : `${appeal.originalAction === "remove" ? "Removed" : appeal.originalAction} by ${appeal.originalAdminName}` },
               { label: "Original reason", value: appeal.originalReason },
               { label: "Who decided", value: <DecisionSource automatic={appeal.originalAdminId === "system"} /> },
             ]}
@@ -141,7 +155,10 @@ export function AppealCard({ appeal, detailed = false, onDecided }: { appeal: Ap
           noteLabel={appeal.soloOperatorCase ? "One-line written reason" : undefined}
           onDecided={onDecided}
         />
-        <p className="mt-2 text-caption">The second decision is final (Rulebook 3.10.4).</p>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <p className="text-caption">The second decision is final (Rulebook 3.10.4).</p>
+          {appeal.status === "SUBMITTED" && <ClaimButton kind="appeal" id={appeal.id} permission="appeal.review" />}
+        </div>
       </div>
     </Card>
   );

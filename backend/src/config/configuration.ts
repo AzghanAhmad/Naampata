@@ -15,7 +15,7 @@ export interface AppConfig {
 
 export default (): AppConfig => ({
   nodeEnv: (process.env.NODE_ENV as AppConfig["nodeEnv"]) ?? "development",
-  port: Number(process.env.PORT ?? 3000),
+  port: Number(process.env.PORT ?? 4000),
   logLevel: process.env.LOG_LEVEL ?? "info",
   databaseUrl: process.env.DATABASE_URL ?? "",
   jwt: {

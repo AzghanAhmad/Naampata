@@ -32,7 +32,7 @@ export function RoleForm({
     <form onSubmit={handleSubmit((v) => (editing ? setConfirmValues(v) : onSubmit(v)))} className="space-y-6" noValidate>
       {editing && (
         <Notice tone="warning" title="This change affects every admin currently holding this role. Their sessions will end.">
-          {role && role.holderIds.length > 0 ? `${role.holderIds.length} admin(s) hold it now.` : "Nobody holds it right now."}
+          {role && role.holderCount > 0 ? `${role.holderCount} admin(s) hold it now.` : "Nobody holds it right now."}
         </Notice>
       )}
       <Card>
@@ -42,7 +42,7 @@ export function RoleForm({
             <Input id="role-name" maxLength={ROLE_NAME_MAX} invalid={!!formState.errors.name} {...register("name")} />
           </Field>
           <Field label="Description" htmlFor="role-desc" error={formState.errors.description?.message}>
-            <Textarea id="role-desc" rows={2} maxLength={200} {...register("description")} />
+            <Textarea id="role-desc" rows={2} maxLength={300} {...register("description")} />
           </Field>
         </CardBody>
       </Card>
@@ -54,7 +54,7 @@ export function RoleForm({
         </CardBody>
       </Card>
       <div className="flex justify-end">
-        <Button type="submit" variant="navy" size="lg" loading={pending && !editing}>{editing ? "Save role" : "Create role"}</Button>
+        <Button type="submit" variant="navy" size="lg" loading={pending && !editing} disabled={pending && editing}>{editing ? "Save role" : "Create role"}</Button>
       </div>
       <ConfirmDialog
         open={Boolean(confirmValues)}

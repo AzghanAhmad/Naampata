@@ -1,72 +1,87 @@
-import { api } from "@/lib/api-client";
-import { useMocks } from "@/config/env";
-import type { AdminAlert, DigestAction } from "@/types/alert";
-import type { PermissionKey } from "@/types/permission";
-import { delay, fail } from "./mock/delay";
-import { alerts, digestContent } from "./mock/alerts";
-import { lists } from "./mock/settings";
-import { recordAudit } from "./mock/audit";
-import { currentActor, nextId } from "./mock/helpers";
+import { api, ApiError, type Page } from "@/lib/api-client";
+import type { AdminAlert, AlertRule, AlertSeverity } from "@/types/alert";
+import type { CursorPage } from "@/types/common";
+import { pageOfCursor, toCursorPage } from "@/lib/paging";
 
-function listByName(id: string) {
-  return lists.find((l) => l.id === id);
+/** Wire shape of GET /alerts (backend/src/alerts). */
+interface AlertDto {
+  id: string;
+  type: string;
+  severity: "INFO" | "WARNING" | "DANGER" | "SUCCESS";
+  title: string;
+  description: string;
+  href: string | null;
+  status: "OPEN" | "ACKNOWLEDGED";
+  acknowledgedAt: string | null;
+  createdAt: string;
+  acknowledgedBy: { id: string; name: string } | null;
 }
 
-/** Alerts (AP 4.10). `digestOnly` serves List Managers, who see only the daily digest (AP 4.10.1). */
+interface AlertRuleDto {
+  id: string;
+  key: string;
+  name: string;
+  severity: AlertDto["severity"];
+  threshold: Record<string, number> | null;
+  enabled: boolean;
+  updatedAt: string;
+}
+
+const SEVERITY: Record<AlertDto["severity"], AlertSeverity> = { INFO: "info", WARNING: "warning", DANGER: "danger", SUCCESS: "success" };
+const SEVERITY_BACK: Record<AlertSeverity, AlertDto["severity"]> = { info: "INFO", warning: "WARNING", danger: "DANGER", success: "SUCCESS" };
+
+function toAlert(a: AlertDto): AdminAlert {
+  return {
+    id: a.id,
+    type: a.type,
+    severity: SEVERITY[a.severity] ?? "info",
+    title: a.title,
+    description: a.description,
+    createdAt: a.createdAt,
+    href: a.href ?? "/alerts",
+    kind: "general",
+    emailed: false,
+    acknowledgedBy: a.acknowledgedBy?.name ?? null,
+    acknowledgedAt: a.acknowledgedAt,
+  };
+}
+
+function toRule(r: AlertRuleDto): AlertRule {
+  return { id: r.id, key: r.key, name: r.name, severity: SEVERITY[r.severity] ?? "info", threshold: r.threshold ?? {}, enabled: r.enabled, updatedAt: r.updatedAt };
+}
+
+export interface AlertFilters {
+  status?: "OPEN" | "ACKNOWLEDGED";
+}
+
+/** Alerts (AP 4.10). */
 export const alertsService = {
-  async list(digestOnly: boolean, held: PermissionKey[]): Promise<AdminAlert[]> {
-    if (useMocks) {
-      const rows = alerts
-        .filter((a) => !digestOnly || a.kind === "digest" || a.audience === "VIEW_AFFILIATES")
-        .filter((a) => !a.audience || held.includes(a.audience))
-        // An Affiliate Manager sees only the alerts addressed to them (AF 10), not the whole feed.
-        .filter((a) => held.includes("ACK_ALERTS") || held.includes("VIEW_DIGEST") || a.audience === "VIEW_AFFILIATES")
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-      return delay(rows);
-    }
-    return api.get<AdminAlert[]>("/admin/alerts", { query: { digestOnly } });
+  /** One page, newest first. Paging and the status filter are done by the API. */
+  async list(filters: AlertFilters, cursor?: string, limit = 20): Promise<CursorPage<AdminAlert>> {
+    const page: Page<AlertDto> = await api.page<AlertDto>("/alerts", { query: { page: pageOfCursor(cursor), limit, status: filters.status, sortBy: "createdAt", sortOrder: "desc" } });
+    return toCursorPage(page, toAlert);
   },
 
+  /** Acknowledging is logged by the API and cannot be undone. */
   async acknowledge(id: string): Promise<AdminAlert> {
-    if (useMocks) {
-      const alert = alerts.find((a) => a.id === id);
-      if (!alert) return fail(404, "NOT_FOUND", "Alert not found.");
-      alert.acknowledgedBy = currentActor().name;
-      alert.acknowledgedAt = new Date().toISOString();
-      recordAudit({ action: "Alert acknowledged", target: alert.title });
-      return delay(alert);
-    }
-    return api.post<AdminAlert>(`/admin/alerts/${id}/acknowledge`);
+    return toAlert(await api.patch<AlertDto>(`/alerts/${id}/acknowledge`));
   },
 
-  /** AP 4.10.1: one line, one action, one log entry — Remove a suggestion, Rename a system category, Add a photo exception. */
-  async digestAction(alertId: string, action: DigestAction): Promise<AdminAlert> {
-    if (useMocks) {
-      const alert = alerts.find((a) => a.id === alertId);
-      if (!alert?.digest) return fail(404, "NOT_FOUND", "Digest not found.");
-      const actor = currentActor().name;
-      const now = new Date().toISOString();
-      if (action.kind === "remove_suggestion") {
-        const pool = listByName("product-suggestions");
-        if (pool) pool.entries = pool.entries.filter((e) => e.value.toLowerCase() !== action.name.toLowerCase());
-        alert.digest.newSuggestions = alert.digest.newSuggestions.filter((n) => n.name !== action.name);
-        recordAudit({ action: "Product suggestion removed", target: "Product suggestion pool", oldValue: action.name, note: "From the daily digest" });
-      } else if (action.kind === "rename_category") {
-        const categories = listByName("business-categories");
-        const entry = categories?.entries.find((e) => e.value === action.name);
-        if (entry) entry.value = action.newName;
-        alert.digest.systemCategories = alert.digest.systemCategories.map((c) => (c.name === action.name ? { ...c, name: action.newName } : c));
-        recordAudit({ action: "Category renamed", target: "Business categories", oldValue: action.name, newValue: action.newName, note: "From the daily digest" });
-      } else {
-        const value = `${action.category} · ${action.label}`;
-        const exceptions = listByName("photo-exceptions");
-        if (exceptions && !exceptions.entries.some((e) => e.value === value)) exceptions.entries.unshift({ id: nextId("photo-exceptions"), value, addedBy: actor, addedAt: now });
-        alert.digest.photoExceptions = alert.digest.photoExceptions.filter((p) => !(p.category === action.category && p.label === action.label));
-        recordAudit({ action: "List entry added", target: "Photo exceptions", newValue: value, note: "From the daily digest" });
-      }
-      Object.assign(digestContent, alert.digest);
-      return delay(alert);
-    }
-    return api.post<AdminAlert>(`/admin/alerts/${alertId}/digest`, action);
+  async rules(): Promise<AlertRule[]> {
+    return (await api.get<AlertRuleDto[]>("/alerts/rules")).map(toRule);
+  },
+
+  /** Needs settings.manage. A threshold value must be a number of zero or more. */
+  async updateRule(id: string, patch: { enabled?: boolean; severity?: AlertSeverity; threshold?: Record<string, number> }): Promise<AlertRule> {
+    const body = { enabled: patch.enabled, threshold: patch.threshold, severity: patch.severity ? SEVERITY_BACK[patch.severity] : undefined };
+    return toRule(await api.patch<AlertRuleDto>(`/alerts/rules/${id}`, body));
+  },
+
+  /**
+   * NO BACKEND YET: the daily category/product digest (AP 4.10.1) has no endpoint, so the API never sends a digest
+   * alert and this is never reached from a real alert.
+   */
+  async digestAction(): Promise<AdminAlert> {
+    throw new ApiError(501, "NOT_AVAILABLE", "The daily digest is not available yet.");
   },
 };

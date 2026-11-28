@@ -1,4 +1,5 @@
 import type { ID, ISODate } from "./common";
+import type { NotificationCategory } from "./user";
 
 /** S3: who decided a hide, removal or rejection; a stored value from the Safety Gate log (SF 3.9). */
 export type DecidedBy = "AUTO" | "PERSON";
@@ -142,7 +143,7 @@ export interface MyReview {
 /** In-app message (Rulebook 8.3). `category` ties it to the switch that can mute it; null = cannot be muted (8.3.1.2). */
 export interface AppNotification {
   id: ID;
-  category: "CHAT" | "REQUESTS" | "REVIEWS" | "OFFERS" | "EVENTS" | "AUCTIONS" | "BUSINESS_OPPORTUNITIES" | null;
+  category: NotificationCategory | null;
   title: string;
   body: string;
   href: string;

@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import type { OwnerListing } from "@/services/business.service";
 import { useItems, useListingLifecycle, useMyListing } from "../hooks/use-business";
 import { QueryBoundary } from "../components/primitives";
+import { TeamCard } from "./team-card";
 
 function DeleteListing({ l }: { l: OwnerListing }) {
   const router = useRouter();
@@ -74,6 +75,7 @@ export function SettingsView() {
           <div className="space-y-5">
             <Card><CardHeader title="Edit your listing" description="Change any of the 20 steps." action={l.state === "SUSPENDED" ? undefined : <ButtonLink href="/account/business/listing/edit" size="sm">Edit</ButtonLink>} /></Card>
             <Card><CardHeader title="Plan" description={l.plan === "PAID" ? "Paid plan" : "Free plan"} action={<ButtonLink href="/account/business/plan" size="sm" variant="outline">Plans</ButtonLink>} /></Card>
+            <TeamCard l={l} />
             <Activation l={l} />
             <DeleteListing l={l} />
           </div>

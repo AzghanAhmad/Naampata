@@ -1,98 +1,246 @@
 import { api } from "@/lib/api-client";
-import { useMocks } from "@/config/env";
 import type { CursorPage } from "@/types/common";
-import type { DaysAdjustInput, ItemDetail, ItemFilters, ItemSummary } from "@/types/item";
+import type { ItemDetail, ItemFilters, ItemReview, ItemSummary, ItemVisibility } from "@/types/item";
 import type { DecisionInput } from "@/types/moderation";
-import type { PersonListRow } from "@/types/listing";
-import { ACTION_LABELS } from "@/constants/reasons";
-import { delay, fail, paginate } from "./mock/delay";
-import { accounts, findItem, items } from "./mock/catalog";
-import { csamFlags } from "./mock/moderation";
-import { recordAudit } from "./mock/audit";
-import { currentActor, int, matches, nextId, seeded } from "./mock/helpers";
+import {
+  KIND_TO_TYPE,
+  PAGE_SIZE,
+  TYPE_TO_KIND,
+  isReviewItemId,
+  pageFromCursor,
+  rawReviewId,
+  reviewItemId,
+  row,
+  toCursorPage,
+  type ListingKind,
+  type ListingStatus,
+  type ReviewStatus,
+} from "./admin-mappers";
+import { auditHistory } from "./listings.service";
 
-function summary(i: ItemDetail): ItemSummary {
-  const { id, type, title, listingId, listingName, accountId, state, visibility, daysLeft, createdAt } = i;
-  return { id, type, title, listingId, listingName, accountId, state, visibility, daysLeft, createdAt };
+/* ------------------------------------------------------------------------------------------------
+ * The panel's "item" is two things in the API: a business post (offer, event, auction, opportunity = a listing)
+ * and a review. Review items carry the id prefix "review-" so one route opens both.
+ * ---------------------------------------------------------------------------------------------- */
+
+interface AdminListingRow {
+  id: string;
+  title: string;
+  kind: ListingKind;
+  status: ListingStatus;
+  createdAt: string;
+  business: { id: string; name: string };
+}
+
+interface ListingRecord {
+  id: string;
+  kind: ListingKind;
+  title: string;
+  description: string;
+  status: ListingStatus;
+  reachLevel: string | null;
+  reachPlace: string | null;
+  visibleFrom: string | null;
+  visibleUntil: string | null;
+  startsAt: string | null;
+  endsAt: string | null;
+  daysBought: number;
+  daysUsed: number;
+  searchTerms: string[];
+  details: Record<string, unknown> | null;
+  removedReason: string | null;
+  createdAt: string;
+  category: { id: string; name: string } | null;
+  business: { id: string; name: string; ownerId: string; location: { countryCode: string; cityName: string } | null };
+}
+
+interface AdminReviewRow {
+  id: string;
+  rating: number;
+  body: string | null;
+  status: ReviewStatus;
+  createdAt: string;
+  author: { id: string; displayName: string };
+  business: { id: string; name: string } | null;
+  listing: { id: string; title: string } | null;
+}
+
+interface ReviewRecord {
+  id: string;
+  rating: number;
+  body: string | null;
+  status: ReviewStatus;
+  editedAt: string | null;
+  removedReason: string | null;
+  createdAt: string;
+  businessId: string | null;
+  listingId: string | null;
+  author: { id: string; displayName: string };
+  photos: { url: string }[];
+  reply: { body: string } | null;
+  helpfulCount: number;
+}
+
+const title = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
+
+function listingVisibility(status: ListingStatus): ItemVisibility {
+  if (status === "LIVE" || status === "SCHEDULED") return "visible";
+  if (status === "REMOVED") return "removed";
+  return "hidden";
+}
+
+function reviewVisibility(status: ReviewStatus): ItemVisibility {
+  if (status === "PUBLISHED") return "visible";
+  if (status === "REMOVED") return "removed";
+  if (status === "CHECKING") return "rule_hidden";
+  return "hidden";
+}
+
+const reviewTitle = (r: { rating: number; body: string | null }) => `${r.rating} star review${r.body ? `: ${r.body.slice(0, 80)}` : ""}`;
+
+function listingSummary(l: AdminListingRow): ItemSummary {
+  return {
+    id: l.id,
+    type: KIND_TO_TYPE[l.kind],
+    title: l.title,
+    listingId: l.business.id,
+    listingName: l.business.name,
+    accountId: "",
+    state: title(l.status),
+    visibility: listingVisibility(l.status),
+    daysLeft: 0,
+    createdAt: l.createdAt,
+    backendStatus: l.status,
+  };
+}
+
+function reviewSummary(r: AdminReviewRow): ItemSummary {
+  return {
+    id: reviewItemId(r.id),
+    type: "review",
+    title: reviewTitle(r),
+    listingId: r.business?.id ?? null,
+    listingName: r.business?.name ?? r.listing?.title ?? null,
+    accountId: r.author.id,
+    state: title(r.status),
+    visibility: reviewVisibility(r.status),
+    daysLeft: 0,
+    createdAt: r.createdAt,
+    backendStatus: r.status,
+  };
+}
+
+async function actionsTaken(resourceType: string, id: string) {
+  const history = await auditHistory(resourceType, id);
+  return { history, actions: history.filter((h) => h.text.includes("·")).map((h) => ({ at: h.at, action: h.text.split(" · ")[0], adminName: h.adminName ?? "Admin", reason: h.text.split(" · ").slice(1).join(" · ") })) };
+}
+
+async function listingDetail(id: string): Promise<ItemDetail> {
+  const [l, trail, reviews] = await Promise.all([
+    api.get<ListingRecord>(`/listings/${id}`),
+    actionsTaken("Listing", id),
+    api
+      .page<AdminReviewRow>("/admin/reviews", { query: { listingId: id, limit: 20, sortOrder: "desc" } })
+      .then((p) => p.items.map<ItemReview>((r) => ({ id: r.id, author: r.author.displayName, rating: r.rating, text: r.body ?? "", at: r.createdAt })))
+      .catch(() => [] as ItemReview[]),
+  ]);
+  return {
+    id: l.id,
+    type: KIND_TO_TYPE[l.kind],
+    title: l.title,
+    listingId: l.business.id,
+    listingName: l.business.name,
+    accountId: l.business.ownerId,
+    state: title(l.status),
+    visibility: listingVisibility(l.status),
+    daysLeft: Math.max(0, l.daysBought - l.daysUsed),
+    createdAt: l.createdAt,
+    backendStatus: l.status,
+    fields: [
+      row("Kind", title(l.kind)),
+      row("Description", l.description),
+      row("Category", l.category?.name),
+      row("Business", l.business.name),
+      row("Reach", [l.reachLevel, l.reachPlace].filter(Boolean).join(" · ")),
+      row("Visible from", l.visibleFrom),
+      row("Visible until", l.visibleUntil),
+      row("Starts", l.startsAt),
+      row("Ends", l.endsAt),
+      row("Search words", l.searchTerms),
+      row("Days bought", l.daysBought),
+      row("Days used", l.daysUsed),
+      row("Removal reason", l.removedReason),
+      row("Details", l.details && Object.keys(l.details).length ? l.details : null),
+    ],
+    // NO BACKEND YET: versions, the days ledger, per-item numbers and saved-by lists are not in the API.
+    versions: [],
+    history: trail.history,
+    ledger: [],
+    reports: [],
+    actionsTaken: trail.actions,
+    numbers: { views: 0, saves: 0, shares: 0, contacts: 0, impressions: 0 },
+    savedByCount: 0,
+    reviews,
+  };
+}
+
+async function reviewDetail(rawId: string): Promise<ItemDetail> {
+  const [r, trail] = await Promise.all([api.get<ReviewRecord>(`/reviews/${rawId}`), actionsTaken("Review", rawId)]);
+  return {
+    id: reviewItemId(r.id),
+    type: "review",
+    title: reviewTitle(r),
+    listingId: r.businessId,
+    listingName: null,
+    accountId: r.author.id,
+    state: title(r.status),
+    visibility: reviewVisibility(r.status),
+    daysLeft: 0,
+    createdAt: r.createdAt,
+    backendStatus: r.status,
+    fields: [
+      row("Rating", `${r.rating} of 5`),
+      row("Text", r.body),
+      row("Author", r.author.displayName),
+      row("Photos", r.photos.map((p) => p.url)),
+      row("Owner reply", r.reply?.body),
+      row("Helpful votes", r.helpfulCount),
+      row("Edited", r.editedAt),
+      row("Removal reason", r.removedReason),
+    ],
+    versions: [],
+    history: trail.history,
+    ledger: [],
+    reports: [],
+    actionsTaken: trail.actions,
+    numbers: { views: 0, saves: 0, shares: 0, contacts: 0, impressions: 0 },
+    savedByCount: 0,
+  };
 }
 
 export const itemsService = {
+  /** Business posts by default; "Review" lists reviews. */
   async list(filters: ItemFilters, cursor?: string): Promise<CursorPage<ItemSummary>> {
-    if (useMocks) {
-      const rows = items
-        .filter((i) => matches([i.title, i.id, i.listingName], filters.q))
-        .filter((i) => !filters.type || i.type === filters.type)
-        .map(summary);
-      return delay(paginate(rows, cursor, 12));
-    }
-    return api.get<CursorPage<ItemSummary>>("/admin/items", { query: { ...filters, cursor } });
+    const base = { page: pageFromCursor(cursor), limit: PAGE_SIZE, search: filters.q, sortBy: "createdAt", sortOrder: "desc" } as const;
+    if (filters.type === "review") return toCursorPage(await api.page<AdminReviewRow>("/admin/reviews", { query: { ...base } }), reviewSummary);
+    if (filters.type === "request") return { items: [], nextCursor: null, total: 0 };
+    return toCursorPage(await api.page<AdminListingRow>("/admin/listings", { query: { ...base, kind: filters.type ? TYPE_TO_KIND[filters.type] : undefined } }), listingSummary);
   },
 
   async get(id: string): Promise<ItemDetail> {
-    if (useMocks) {
-      const item = findItem(id);
-      if (!item) return fail(404, "NOT_FOUND", "Item not found.");
-      recordAudit({ action: "Investigation access", target: `Item ${id}` });
-      return delay(item);
-    }
-    return api.get<ItemDetail>(`/admin/items/${id}`);
+    return isReviewItemId(id) ? reviewDetail(rawReviewId(id)) : listingDetail(id);
   },
 
-  /** AP 4.4 actions taken from the item's own detail page (e.g. after the Watch List). */
+  /** Remove or restore from the item's own page. Reasons come from the fixed server lists. */
   async decide(input: Omit<DecisionInput, "queue">): Promise<ItemDetail> {
-    if (useMocks) {
-      const item = findItem(input.itemId);
-      if (!item) return fail(404, "NOT_FOUND", "Item not found.");
-      const old = item.visibility;
-      if (input.action === "remove") item.visibility = "removed";
-      if (input.action === "restore" || input.action === "clear") item.visibility = "visible";
-      if (input.action === "escalate_csam") {
-        // Rulebook 14.7: moves to the CSAM queue and is hidden from every other role.
-        item.visibility = "emergency_hidden";
-        csamFlags.push({ id: nextId("cs"), flaggedAt: new Date().toISOString(), provider: "Escalated by moderator", matchScore: 0, accountId: item.accountId });
-      }
-      item.state = item.visibility === "visible" ? "Live" : item.visibility === "removed" ? "Removed" : "Hidden";
-      item.actionsTaken.unshift({ at: new Date().toISOString(), action: ACTION_LABELS[input.action], adminName: currentActor().name, reason: input.reason });
-      item.history.unshift({ id: nextId("h"), at: new Date().toISOString(), text: ACTION_LABELS[input.action], adminName: currentActor().name });
-      recordAudit({ action: ACTION_LABELS[input.action], target: `Item ${item.id}`, oldValue: old, newValue: item.visibility, reason: input.reason, note: input.note });
-      return delay(item);
+    const note = input.note?.trim() || undefined;
+    if (isReviewItemId(input.itemId)) {
+      const raw = rawReviewId(input.itemId);
+      await api.post(`/reviews/${raw}/moderate`, { action: input.action === "restore" ? "RESTORE" : "REMOVE", reason: input.reason, note });
+      return reviewDetail(raw);
     }
-    return api.post<ItemDetail>(`/admin/items/${input.itemId}/decision`, input);
-  },
-
-  /** AP 12.6.3 / AP 4.8: the item's Saved by list, 50 per page, newest first; opening writes one audit row. */
-  async savedBy(id: string, cursor?: string): Promise<{ items: PersonListRow[]; nextCursor: string | null; total: number }> {
-    if (useMocks) {
-      const item = findItem(id);
-      if (!item) return fail(404, "NOT_FOUND", "Item not found.");
-      if (!cursor) recordAudit({ action: "Saved by list opened", target: `Item ${id}` });
-      const rand = seeded(Number(id.replace(/\D/g, "")) * 7);
-      const rows = Array.from({ length: item.savedByCount }, (_, i) => {
-        const a = accounts[int(rand, 0, accounts.length - 1)];
-        return { id: String(i), accountId: a.id, displayName: a.displayName, at: new Date(Date.now() - (i + 1) * 3_600_000 * int(rand, 1, 30)).toISOString() };
-      });
-      const start = cursor ? Number(cursor) : 0;
-      const page = rows.slice(start, start + 50);
-      return delay({ items: page, nextCursor: start + 50 < rows.length ? String(start + 50) : null, total: rows.length });
-    }
-    return api.get(`/admin/items/${id}/saved-by`, { query: { cursor } });
-  },
-
-  /** Rulebook 2.5.10: correct an error only; never below zero, never a grant. */
-  async adjustDays(input: DaysAdjustInput): Promise<ItemDetail> {
-    if (useMocks) {
-      const item = findItem(input.itemId);
-      if (!item) return fail(404, "NOT_FOUND", "Item not found.");
-      if (input.direction === "remove" && input.quantity > item.daysLeft) {
-        return fail(422, "BELOW_ZERO", `Refused: days stop at zero. This item has ${item.daysLeft} days left.`);
-      }
-      const old = item.daysLeft;
-      item.daysLeft += input.direction === "add" ? input.quantity : -input.quantity;
-      item.ledger.unshift({ id: nextId("ld"), at: new Date().toISOString(), kind: input.direction === "add" ? "admin_added" : "admin_removed", days: input.quantity, note: input.reason });
-      item.history.unshift({ id: nextId("h"), at: new Date().toISOString(), text: `Days ${input.direction === "add" ? "added" : "removed"}: ${input.quantity}`, adminName: currentActor().name });
-      recordAudit({ action: input.direction === "add" ? "Days added" : "Days removed", target: `Item ${item.id}`, oldValue: String(old), newValue: String(item.daysLeft), reason: input.reason, note: input.note });
-      return delay(item);
-    }
-    return api.post<ItemDetail>(`/admin/items/${input.itemId}/days`, input);
+    const reason = [input.reason, note].filter(Boolean).join(": ").slice(0, 500);
+    await api.post(`/listings/${input.itemId}/${input.action === "restore" ? "restore" : "remove"}`, input.action === "restore" ? { note: reason } : { reason });
+    return listingDetail(input.itemId);
   },
 };

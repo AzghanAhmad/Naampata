@@ -5,7 +5,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bookmark, CalendarPlus, Flag, Mail, MessageCircle, MessageSquare, Phone, Share2, Smartphone } from "lucide-react";
 import { Button, ConfirmDialog, Field, Select, Textarea, buttonClasses, toast } from "@/components/ui";
-import { useMocks } from "@/config/env";
 import { errorMessage } from "@/lib/api-client";
 import { useAuthStore } from "@/stores/auth.store";
 import { itemService, type ContactChannel, type PublicAuction } from "@/services/item.service";
@@ -66,9 +65,8 @@ export function AuctionActions({ data, inert }: { data: PublicAuction; inert?: b
     }
   }
 
-  /** AU 4.3.1: a standard .ics file from our server; nothing is recorded when it is tapped. */
+  /** AU 4.3.1: a standard .ics file; nothing is recorded when it is tapped. NO BACKEND YET: the API has no .ics endpoint, so the file is built here. */
   function addToCalendar() {
-    if (!useMocks) return window.location.assign(itemService.calendarFileUrl(item.id, item.kind));
     const blob = new Blob([item.kind === "EVENT" ? buildEventIcs(item, window.location.href) : buildAuctionIcs(item, window.location.href)], { type: "text/calendar;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);

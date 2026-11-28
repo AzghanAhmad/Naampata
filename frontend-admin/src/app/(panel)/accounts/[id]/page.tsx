@@ -1,21 +1,51 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { RequirePermission } from "@/components/auth/require-permission";
 import { QueryBoundary } from "@/components/admin/query-boundary";
 import { StateBadge } from "@/components/admin/state-badge";
-import { Card, CardHeader, Notice, Tabs } from "@/components/ui";
-import { useAccount } from "@/features/accounts/hooks/use-accounts";
+import { Card, CardHeader, CursorPagination, ErrorState, Notice, Skeleton, Tabs } from "@/components/ui";
+import { useAccount, useAccountActivity } from "@/features/accounts/hooks/use-accounts";
 import { AccountOverview } from "@/features/accounts/components/account-overview";
-import { HistoryList, PurchaseLog, SafetyRecords } from "@/features/accounts/components/account-records";
-import { AccountChats } from "@/features/accounts/components/account-chats";
-import { AccountNotes } from "@/features/accounts/components/account-notes";
+import { HistoryList } from "@/features/accounts/components/account-records";
 import { AccountActions } from "@/features/accounts/components/account-actions";
+import { useCursor } from "@/hooks/use-cursor";
+import { errorMessage } from "@/lib/api-client";
 
-type Tab = "overview" | "safety" | "purchases" | "chats" | "notes" | "history";
+type Tab = "overview" | "history";
+
+function History({ accountId }: { accountId: string }) {
+  const paging = useCursor();
+  const query = useAccountActivity(accountId, paging.cursor);
+  return (
+    <Card>
+      <CardHeader title="History" description="Every audit row that mentions this account, newest first." />
+      {query.isPending ? (
+        <div className="space-y-3 p-5"><Skeleton className="h-4 w-2/3" /><Skeleton className="h-4 w-1/2" /></div>
+      ) : query.isError ? (
+        <ErrorState description={errorMessage(query.error)} onRetry={() => query.refetch()} />
+      ) : (
+        <>
+          <HistoryList rows={query.data.history} />
+          {(paging.hasPrevious || query.data.nextCursor) && (
+            <div className="border-t border-line">
+              <CursorPagination
+                hasPrevious={paging.hasPrevious}
+                hasNext={Boolean(query.data.nextCursor)}
+                onPrevious={paging.previous}
+                onNext={() => paging.next(query.data.nextCursor)}
+                loading={query.isFetching}
+                summary={`${query.data.total} rows · page ${paging.page}`}
+              />
+            </div>
+          )}
+        </>
+      )}
+    </Card>
+  );
+}
 
 export default function AccountDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -23,48 +53,21 @@ export default function AccountDetailPage() {
   const query = useAccount(id);
 
   return (
-    <RequirePermission permission="INVESTIGATE">
+    <RequirePermission permission="user.read">
       <QueryBoundary query={query}>
         {(account) => (
           <>
             <PageHeader
               back={{ href: "/accounts", label: "Accounts" }}
               title={<span className="flex flex-wrap items-center gap-3">{account.displayName} <StateBadge state={account.state} /></span>}
-              description={
-                <>
-                  {account.id} · {account.plan}
-                  {account.listingId && (
-                    <> · <Link href={`/listings/${account.listingId}`} className="font-medium text-navy-700 hover:text-brand-700">{account.listingName}</Link></>
-                  )}
-                </>
-              }
+              description={account.id}
             />
-            <Notice tone="info" className="mb-5">This open was logged as investigation access. It does not appear in the person&rsquo;s History.</Notice>
+            <Notice tone="info" className="mb-5">This open is logged as investigation access. It does not appear in the person&rsquo;s History.</Notice>
             <div className="grid gap-6 xl:grid-cols-[1fr_280px]">
               <div className="min-w-0 space-y-6">
-                <Tabs<Tab>
-                  value={tab}
-                  onChange={setTab}
-                  items={[
-                    { value: "overview", label: "Overview" },
-                    { value: "safety", label: "Violations & appeals", count: account.violations.length },
-                    { value: "purchases", label: "Purchase log" },
-                    { value: "chats", label: "Chats" },
-                    { value: "notes", label: "Admin notes", count: account.notes.length },
-                    { value: "history", label: "History" },
-                  ]}
-                />
+                <Tabs<Tab> value={tab} onChange={setTab} items={[{ value: "overview", label: "Overview" }, { value: "history", label: "History" }]} />
                 {tab === "overview" && <AccountOverview account={account} />}
-                {tab === "safety" && <SafetyRecords account={account} />}
-                {tab === "purchases" && <PurchaseLog account={account} />}
-                {tab === "chats" && <AccountChats account={account} />}
-                {tab === "notes" && <AccountNotes account={account} />}
-                {tab === "history" && (
-                  <Card>
-                    <CardHeader title="History" description="The rows the person sees, with the admin's name in place of “NAAMPATA team”." />
-                    <HistoryList rows={account.history} />
-                  </Card>
-                )}
+                {tab === "history" && <History accountId={account.id} />}
               </div>
               <div className="space-y-4">
                 <AccountActions account={account} />

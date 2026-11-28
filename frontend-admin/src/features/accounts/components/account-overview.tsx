@@ -1,17 +1,41 @@
 import Link from "next/link";
+import { Mail, Monitor } from "lucide-react";
 import { Can } from "@/components/auth/can";
-import { Apple, Globe, Mail, Monitor } from "lucide-react";
-import { Badge, Card, CardBody, CardHeader } from "@/components/ui";
+import { Badge, Card, CardBody, CardHeader, EmptyState, ErrorState, Skeleton } from "@/components/ui";
 import { KeyValues } from "@/components/admin/key-values";
 import { StateBadge } from "@/components/admin/state-badge";
 import { COUNTRY_NAME } from "@/constants/geo";
+import { errorMessage } from "@/lib/api-client";
 import { formatDate, formatDateTime, formatNumber } from "@/lib/format";
 import type { AccountDetail } from "@/types/account";
+import { useAccountActivity } from "../hooks/use-accounts";
 
-const RUNGS = ["No violations", "Warning", "7-day restriction", "30-day suspension", "Permanent removal"];
+function Sessions({ accountId }: { accountId: string }) {
+  const activity = useAccountActivity(accountId);
+  if (activity.isPending) return <Skeleton className="h-16 w-full rounded-xl" />;
+  if (activity.isError) return <ErrorState className="py-6" description={errorMessage(activity.error)} onRetry={() => activity.refetch()} />;
+  const sessions = activity.data.sessions;
+  if (sessions.length === 0) return <p className="text-meta">No sessions recorded.</p>;
+  return (
+    <ul className="divide-y divide-line rounded-xl border border-line text-sm">
+      {sessions.map((s) => {
+        const live = s.revokedAt === null && new Date(s.expiresAt).getTime() > Date.now();
+        return (
+          <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+            <span className="flex min-w-0 items-center gap-2"><Monitor className="h-4 w-4 shrink-0 text-muted" aria-hidden /><span className="truncate">{s.device}</span></span>
+            <span className="flex items-center gap-2 text-caption">
+              {s.ipAddress ?? "—"} · {formatDateTime(s.lastUsedAt ?? s.createdAt)}
+              <Badge tone={live ? "success" : "neutral"}>{live ? "Active" : s.revokedAt ? "Ended" : "Expired"}</Badge>
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 export function AccountOverview({ account }: { account: AccountDetail }) {
-  const t = account.totals;
+  const c = account.counts;
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <Card>
@@ -20,106 +44,66 @@ export function AccountOverview({ account }: { account: AccountDetail }) {
           <KeyValues
             rows={[
               { label: "Display name", value: account.displayName },
+              { label: "Full name", value: [account.firstName, account.lastName].filter(Boolean).join(" ") || "—" },
               { label: "Account ID", value: <span className="font-mono">{account.id}</span> },
-              { label: "Phone", value: account.phone },
+              { label: "Phone", value: account.phone ?? "—" },
               { label: "Email", value: `${account.email} (${account.emailVerified ? "verified" : "unverified"})` },
-              { label: "City", value: `${account.city}, ${COUNTRY_NAME[account.countryCode] ?? account.countryCode}` },
-              { label: "Joined", value: `${formatDate(account.createdAt)} on the ${account.joinPlatform.toLowerCase()}` },
-              { label: "18+ confirmed", value: formatDate(account.adultConfirmedAt) },
-              { label: "Plan", value: account.plan },
+              { label: "Country", value: account.countryCode ? (COUNTRY_NAME[account.countryCode] ?? account.countryCode) : "—" },
+              { label: "Joined", value: formatDate(account.createdAt) },
+              { label: "Last sign-in", value: formatDateTime(account.lastLoginAt) },
               { label: "State", value: <StateBadge state={account.state} /> },
-              { label: "Listing", value: account.listingName ? `${account.listingName} (${account.listingState})` : "None" },
-              { label: "Suspension reason", value: account.suspensionReason ?? "—" },
-              {
-                label: "Affiliate",
-                value: account.affiliate ? (
-                  <Can permission="VIEW_AFFILIATES" fallback="Yes">
-                    <Link href={`/affiliates/${account.affiliate.id}`} className="font-medium text-navy-700 hover:text-brand-700">{account.affiliate.code} ({account.affiliate.state})</Link>
-                  </Can>
-                ) : "No",
-              },
-              { label: "Referred by affiliate code", value: account.referredByCode ?? "None" },
+              { label: "Roles in the app", value: account.roles.map((r) => r.name).join(", ") || "—" },
+              { label: "Deletion requested", value: account.deletionRequestedAt ? formatDateTime(account.deletionRequestedAt) : "No" },
             ]}
           />
         </CardBody>
       </Card>
 
       <Card>
-        <CardHeader title="Trust and ladder position" description="Violations count over a rolling 12 months (Rulebook 3.11.1)." />
-        <CardBody className="space-y-4">
-          <div className="flex items-end gap-6">
-            <div>
-              <p className="text-caption">Trust score</p>
-              <p className="text-3xl font-semibold tabular-nums">{account.trustScore}</p>
-            </div>
-            <div>
-              <p className="text-caption">Ladder position</p>
-              <p className="text-sm font-medium">{RUNGS[account.ladderRung] ?? `Rung ${account.ladderRung}`}</p>
-            </div>
-          </div>
-          <ol className="grid grid-cols-4 gap-1.5" aria-label="Penalty ladder">
-            {RUNGS.slice(1).map((r, i) => (
-              <li key={r} className={`rounded-lg px-2 py-1.5 text-center text-[11px] font-medium ${i < account.ladderRung ? "bg-red-50 text-red-700 ring-1 ring-red-200" : "bg-canvas text-muted"}`}>
-                {r}
-              </li>
-            ))}
-          </ol>
-          <div className="flex flex-wrap gap-2">
-            {account.requestsRestricted && <Badge tone="warning">Requests restricted</Badge>}
-            {account.purchaseBlocked && <Badge tone="danger">Purchase block</Badge>}
-          </div>
+        <CardHeader title="Business" description="The business this account owns, if any." />
+        <CardBody>
+          {account.business ? (
+            <KeyValues
+              rows={[
+                { label: "Name", value: <Can permission="business.read" fallback={account.business.name}><Link href={`/listings?business=${account.business.id}`} className="font-medium text-navy-700 hover:text-brand-700">{account.business.name}</Link></Can> },
+                { label: "Code", value: <span className="font-mono">{account.business.code}</span> },
+                { label: "Status", value: <StateBadge state={account.business.status.toLowerCase()} /> },
+                { label: "Plan", value: account.business.plan },
+                { label: "Created", value: formatDate(account.business.createdAt) },
+              ]}
+            />
+          ) : (
+            <EmptyState className="py-6" title="No business" />
+          )}
         </CardBody>
       </Card>
 
       <Card>
-        <CardHeader title="Sign-in and marketing" description="Read-only (AL 11.1)." />
-        <CardBody className="space-y-4">
-          <KeyValues
-            rows={[
-              { label: "Marketing email", value: <span className="inline-flex items-center gap-1.5"><Mail className="h-4 w-4 text-muted" aria-hidden />{account.marketingEmail.optedIn ? "Yes" : "No"} · since {formatDate(account.marketingEmail.changedAt)}</span> },
-              {
-                label: "Connected sign-in",
-                value: (
-                  <span className="flex flex-wrap gap-1.5">
-                    <Badge tone={account.linkedProviders.google ? "info" : "neutral"}><Globe className="h-3 w-3" aria-hidden /> Google {account.linkedProviders.google ? "linked" : "not linked"}</Badge>
-                    <Badge tone={account.linkedProviders.apple ? "info" : "neutral"}><Apple className="h-3 w-3" aria-hidden /> Apple {account.linkedProviders.apple ? "linked" : "not linked"}</Badge>
-                  </span>
-                ),
-              },
-            ]}
-          />
-          <div>
-            <p className="mb-2 text-label">Active sessions</p>
-            {account.sessions.length === 0 ? (
-              <p className="text-meta">No active sessions.</p>
-            ) : (
-              <ul className="divide-y divide-line rounded-xl border border-line text-sm">
-                {account.sessions.map((s) => (
-                  <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-                    <span className="flex items-center gap-2"><Monitor className="h-4 w-4 text-muted" aria-hidden />{s.device} · {s.platform}</span>
-                    <span className="text-caption">{s.city} · {formatDateTime(s.lastActiveAt)}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </CardBody>
-      </Card>
-
-      <Card>
-        <CardHeader title="Analytics totals" description="Sum across every listing the account has held; each listing counts once (AP 12.7)." />
+        <CardHeader title="Activity counts" description="What the account has done on NAAMPATA." />
         <CardBody>
           <KeyValues
             columns={3}
             rows={[
-              { label: "Views", value: formatNumber(t.views) },
-              { label: "Saves", value: formatNumber(t.saves) },
-              { label: "Shares", value: formatNumber(t.shares) },
-              { label: "Contacts", value: formatNumber(t.contacts) },
-              { label: "Followers", value: formatNumber(t.followers) },
-              { label: "Requests received", value: formatNumber(t.requestsReceived) },
+              { label: "Reviews written", value: formatNumber(c.reviews) },
+              { label: "Reports filed", value: formatNumber(c.reportsFiled) },
+              { label: "Reports against", value: formatNumber(c.reportsAgainst) },
+              { label: "Appeals", value: formatNumber(c.appeals) },
+              { label: "Active sessions", value: formatNumber(c.activeSessions) },
             ]}
           />
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardHeader title="Sign-in and marketing" description="Read-only." />
+        <CardBody className="space-y-4">
+          <KeyValues
+            rows={[{ label: "Marketing email", value: <span className="inline-flex items-center gap-1.5"><Mail className="h-4 w-4 text-muted" aria-hidden />{account.marketingOptIn ? "Opted in" : "Not opted in"}</span> }]}
+          />
+          <div>
+            <p className="mb-2 text-label">Recent sessions</p>
+            <Sessions accountId={account.id} />
+          </div>
         </CardBody>
       </Card>
     </div>

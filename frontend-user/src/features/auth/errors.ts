@@ -27,6 +27,8 @@ const TEXT: Record<string, string> = {
   LINK_EXPIRED: AL_TEXT.undoExpired,
   SESSION_EXPIRED: AL_TEXT.pleaseSignIn,
   PROVIDER_DOWN: AL_TEXT.providerDown,
+  EMAIL_TAKEN: "An account with this email already exists. Sign in instead, or use Forgot password.",
+  NOT_AVAILABLE: "This isn't available yet.",
 };
 
 export function errorCode(err: unknown) {
@@ -43,7 +45,7 @@ export function authErrorText(err: unknown, fallback?: string) {
 /** Which form field an API error belongs under (AL 4: error text shows under the field). */
 export function fieldForError(err: unknown): "email" | "password" | null {
   const code = errorCode(err);
-  if (code === "EMAIL_NOT_ALLOWED" || code === "EMAIL_INVALID") return "email";
+  if (code === "EMAIL_NOT_ALLOWED" || code === "EMAIL_INVALID" || code === "EMAIL_TAKEN") return "email";
   if (code === "PASSWORD_TOO_COMMON" || code === "PASSWORD_IS_EMAIL" || code === "PASSWORD_TOO_SHORT") return "password";
   return null;
 }

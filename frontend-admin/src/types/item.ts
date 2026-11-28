@@ -3,7 +3,7 @@ import type { LabeledValue, ReportEntry } from "./moderation";
 
 export type ItemType = "offer" | "event" | "auction" | "request" | "opportunity" | "review";
 
-export type ItemVisibility = "visible" | "emergency_hidden" | "rule_hidden" | "removed";
+export type ItemVisibility = "visible" | "emergency_hidden" | "rule_hidden" | "removed" | "hidden";
 
 export interface ItemSummary {
   id: string;
@@ -16,6 +16,8 @@ export interface ItemSummary {
   visibility: ItemVisibility;
   daysLeft: number;
   createdAt: string;
+  /** The status the API holds (LIVE, PENDING, REMOVED, CHECKING ...), used to offer only the moves it allows. */
+  backendStatus?: string;
 }
 
 export type DaysLedgerKind = "bought" | "used" | "paused" | "admin_added" | "admin_removed" | "added_back";

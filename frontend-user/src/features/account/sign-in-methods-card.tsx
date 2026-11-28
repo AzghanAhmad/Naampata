@@ -30,7 +30,8 @@ export function SignInMethodsCard({ user }: { user: User }) {
     // TODO(spec): AL 3.9A implies adding Google/Apple from Settings ("Add another way to sign in
     // first") but does not describe it; it uses the provider's own login like AL 3.2.
     if (!useMocks) {
-      window.location.href = authService.providerSignInUrl(provider, "/account/security", "link");
+      // NO BACKEND YET: the API has no Google/Apple sign-in to link.
+      toast.info(`${PROVIDER_LABEL[provider]} sign-in isn't available yet.`);
       return;
     }
     setLinking(provider);

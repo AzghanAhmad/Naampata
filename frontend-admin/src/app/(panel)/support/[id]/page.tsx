@@ -8,8 +8,11 @@ import { Can } from "@/components/auth/can";
 import { QueryBoundary } from "@/components/admin/query-boundary";
 import { StateBadge } from "@/components/admin/state-badge";
 import { KeyValues } from "@/components/admin/key-values";
-import { ButtonLink, Card, CardBody, CardHeader, Notice } from "@/components/ui";
-import { useTicket } from "@/features/support/hooks/use-support";
+import { Button, ButtonLink, Card, CardBody, CardHeader, Notice } from "@/components/ui";
+import { useAssignTicket, useCloseTicket, useTicket } from "@/features/support/hooks/use-support";
+import { usePermission } from "@/hooks/use-permission";
+import { useSessionStore } from "@/stores/session.store";
+
 import { ReplyComposer } from "@/features/support/components/reply-composer";
 import { cn } from "@/lib/cn";
 import { formatDateTime, timeAgo } from "@/lib/format";
@@ -18,8 +21,13 @@ import { SUPPORT_AUTO_CLOSE_DAYS } from "@/constants/reasons";
 export default function TicketDetailPage() {
   const { id } = useParams<{ id: string }>();
   const query = useTicket(id);
+  const canReply = usePermission("support.reply");
+  const canManage = usePermission("support.manage");
+  const adminId = useSessionStore((s) => s.session?.adminId);
+  const close = useCloseTicket(id);
+  const assign = useAssignTicket(id);
   return (
-    <RequirePermission permission="MANAGE_SUPPORT">
+    <RequirePermission permission="support.read">
       <QueryBoundary query={query}>
         {(t) => (
           <>
@@ -74,8 +82,10 @@ export default function TicketDetailPage() {
                   <CardBody>
                     {t.state === "Closed" ? (
                       <Notice tone="info">This ticket is closed. A new message from the person opens a new ticket. It is purged 12 months after it closed (Rulebook 11.3).</Notice>
-                    ) : (
+                    ) : canReply ? (
                       <ReplyComposer ticketId={t.id} ticketNumber={t.number} />
+                    ) : (
+                      <Notice tone="info">Your roles can read this ticket but not answer it.</Notice>
                     )}
                   </CardBody>
                 </Card>
@@ -98,6 +108,17 @@ export default function TicketDetailPage() {
                         : []),
                     ]}
                   />
+                  {canManage && t.state !== "Closed" && (
+                    <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
+                      {adminId && t.assignedAdminId !== adminId && (
+                        <Button size="sm" variant="outline" loading={assign.isPending} onClick={() => assign.mutate(adminId)}>Assign to me</Button>
+                      )}
+                      {t.assignedAdminId && (
+                        <Button size="sm" variant="ghost" loading={assign.isPending} onClick={() => assign.mutate(null)}>Unassign</Button>
+                      )}
+                      <Button size="sm" variant="danger" loading={close.isPending} onClick={() => close.mutate()}>Close ticket</Button>
+                    </div>
+                  )}
                 </CardBody>
               </Card>
             </div>

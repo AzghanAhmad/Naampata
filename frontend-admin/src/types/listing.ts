@@ -2,7 +2,7 @@ import type { HistoryRow } from "./account";
 import type { LabeledValue, ReportEntry } from "./moderation";
 import type { SeriesPoint } from "./analytics";
 
-export type ListingState = "Live" | "Suspended" | "Dormant" | "Pending" | "Closed";
+export type ListingState = "Live" | "Suspended" | "Dormant" | "Pending" | "Closed" | "Rejected" | "Draft" | "Deactivated" | "Deleted";
 
 export interface ListingSummary {
   id: string;
@@ -18,7 +18,10 @@ export interface ListingSummary {
 }
 
 export interface ListingDetail extends ListingSummary {
-  pin: { lat: number; lng: number };
+  /** Absent when the owner never set a map pin. */
+  pin?: { lat: number; lng: number };
+  /** The reason the API holds for a rejection. */
+  rejectionReason?: string;
   fields: LabeledValue[];
   history: HistoryRow[];
   reports: ReportEntry[];
@@ -65,7 +68,7 @@ export interface ListingAnalytics {
   comparisonGeneratedAt: string;
 }
 
-export type ListingActionKind = "suspend" | "restore" | "suspend_duplicate" | "move_pin" | "correct_category";
+export type ListingActionKind = "suspend" | "restore" | "suspend_duplicate" | "move_pin" | "correct_category" | "approve" | "reject";
 
 export interface ListingActionInput {
   listingId: string;

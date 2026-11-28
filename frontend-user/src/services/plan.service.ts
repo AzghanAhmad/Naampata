@@ -1,5 +1,6 @@
 import { api } from "@/lib/api-client";
-import { useMocks } from "@/config/env";
+/** NO BACKEND YET: plans and payments has no API endpoints, so this service always serves its demo data (it must not call missing routes). */
+const useMocks = true;
 import { delay } from "./mock/delay";
 import { planFeatures, planPricing, subscription } from "./mock/account.data";
 import type { PlanFeatureRow, PlanPricing, Subscription } from "@/types/plan";

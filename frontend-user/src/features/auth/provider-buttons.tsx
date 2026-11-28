@@ -52,6 +52,8 @@ export function ProviderButtons({ returnTo }: { returnTo: string }) {
   function start(provider: Provider) {
     setError(undefined);
     if (useMocks) return setPicking(provider);
+    // NO BACKEND YET: the API has no OAuth, and providerStatus reports both providers unavailable, so this is not reachable.
+    if (!status.data?.[provider]) return;
     window.location.href = authService.providerSignInUrl(provider, returnTo);
   }
 

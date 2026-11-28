@@ -50,8 +50,8 @@ export function AfterPublish({ result }: { result: SubmitResult }) {
           {pending ? <Clock className="h-7 w-7" aria-hidden /> : <CheckCircle2 className="h-7 w-7" aria-hidden />}
         </span>
         {/* BL 13.21: while the check cannot run, the business is told it is being checked, never that it failed. */}
-        <h1 className="mt-4 text-page-title">{pending ? "Your listing is being checked" : "Your listing is live"}</h1>
-        <p className="mt-2 text-meta">{pending ? "It goes live as soon as the check finishes. You can keep improving your profile meanwhile." : "Customers can find you now. Everything below is optional."}</p>
+        <h1 className="mt-4 text-page-title">{pending ? "Your listing is waiting for review" : "Your listing is live"}</h1>
+        <p className="mt-2 text-meta">{pending ? "It goes live once our team has reviewed and approved it. You can keep improving your profile meanwhile." : "Customers can find you now. Everything below is optional."}</p>
       </div>
       <Card>
         <CardBody className="space-y-4">

@@ -2,9 +2,10 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PageHeader } from "@/components/layout/page-header";
-import { Card, ErrorState, TableSkeleton, toast } from "@/components/ui";
+import { Button, Card, ErrorState, TableSkeleton, toast } from "@/components/ui";
 import { Switch } from "@/features/account/switch";
 import { userService } from "@/services/user.service";
+import { notificationsService } from "@/services/notifications.service";
 import { useAuthStore } from "@/stores/auth.store";
 import { authErrorText } from "@/features/auth/errors";
 import { AL_TEXT } from "@/constants/auth";
@@ -30,7 +31,13 @@ export default function NotificationsPage() {
     onSuccess: (_, v) => patchUser({ marketingOptIn: v }),
     onError: (e) => toast.error("Couldn't save that change", authErrorText(e)),
   });
-  const recent = useQuery({ queryKey: ["notifications"], queryFn: userService.listNotifications });
+  const recent = useQuery({ queryKey: ["notifications", "recent"], queryFn: () => notificationsService.list({ limit: 20 }) });
+  const readAll = useMutation({
+    mutationFn: notificationsService.markAllRead,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["notifications"] }),
+    onError: (e) => toast.error("Couldn't mark them as read", authErrorText(e)),
+  });
+  const messages = recent.data?.items ?? [];
   // Rulebook 8.12.3: Unverified, Restricted, Suspended and Deletion-pending accounts never get it.
   // TODO(spec): neither AL nor Rulebook 8.12 words the hint shown for that case; the line below is ours.
   const marketingHeld = user && (!user.emailVerified || user.state !== "ACTIVE");
@@ -51,7 +58,7 @@ export default function NotificationsPage() {
                   <p className="text-sm font-medium">{p.label}</p>
                   <p className="text-caption">{p.description}</p>
                 </div>
-                <Switch label={p.label} checked={p.enabled} disabled={update.isPending && update.variables?.key === p.key} onChange={(v) => update.mutate({ key: p.key, enabled: v })} />
+                <Switch label={p.label} checked={p.enabled} disabled={!!p.locked || (update.isPending && update.variables?.key === p.key)} onChange={(v) => update.mutate({ key: p.key, enabled: v })} />
               </li>
             ))}
             <li className="flex items-center justify-between gap-4 px-5 py-4">
@@ -67,18 +74,31 @@ export default function NotificationsPage() {
         )}
       </Card>
       <p className="mt-4 text-caption">{AL_TEXT.notificationsLocked}</p>
-      <h2 className="mt-8 mb-2 text-sm font-semibold">Recent messages</h2>
+      <div className="mt-8 mb-2 flex items-center justify-between gap-3">
+        <h2 className="text-sm font-semibold">Recent messages</h2>
+        {messages.some((n) => !n.read) && (
+          <Button variant="ghost" size="sm" loading={readAll.isPending} onClick={() => readAll.mutate()}>
+            Mark all as read
+          </Button>
+        )}
+      </div>
       <Card className="overflow-hidden">
+        {recent.isLoading ? (
+          <TableSkeleton rows={3} cols={1} />
+        ) : recent.isError ? (
+          <ErrorState onRetry={() => recent.refetch()} />
+        ) : (
         <ul className="divide-y divide-line">
-          {recent.data?.map((n) => (
+          {messages.map((n) => (
             <li key={n.id} className="px-5 py-3">
               <p className={n.read ? "text-sm" : "text-sm font-medium"}>{n.title}</p>
               <p className="text-caption">{n.body}{n.category === null ? " (can't be turned off)" : ""}</p>
               <DecidedByLine decidedBy={n.decidedBy} />
             </li>
           ))}
-          {!recent.isLoading && !recent.data?.length && <li className="px-5 py-4 text-caption">No messages yet.</li>}
+          {messages.length === 0 && <li className="px-5 py-4 text-caption">No messages yet.</li>}
         </ul>
+        )}
       </Card>
     </>
   );

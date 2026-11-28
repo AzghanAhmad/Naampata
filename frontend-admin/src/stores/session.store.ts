@@ -1,55 +1,39 @@
 "use client";
 
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
-import type { AdminSession, RolePreview } from "@/types/admin";
+import type { AdminSession } from "@/types/admin";
 import type { PermissionKey } from "@/types/permission";
 
 interface SessionStore {
   session: AdminSession | null;
-  preview: RolePreview | null;
+  /** True once the session was restored from the API (or found missing) after a page load. */
   hydrated: boolean;
   setHydrated: () => void;
   setSession: (session: AdminSession) => void;
-  setPreview: (preview: RolePreview | null) => void;
   clear: () => void;
 }
 
 /**
- * Who is signed in. The real API keeps the session in an HttpOnly cookie (TS 6.10);
- * this store only mirrors the identity and keys so the UI can render.
+ * Who is signed in, for the UI to render. It is deliberately NOT persisted: the tokens held by `authTokens`
+ * are the proof of login, and the shell restores this store from GET /auth/admin/me on every load, so a stale or
+ * hand-edited browser store can never make the panel look signed in. The API checks every call regardless.
  */
-export const useSessionStore = create<SessionStore>()(
-  persist(
-    (set) => ({
-      session: null,
-      preview: null,
-      hydrated: false,
-      setHydrated: () => set({ hydrated: true }),
-      setSession: (session) => set({ session, preview: null }),
-      setPreview: (preview) => set({ preview }),
-      clear: () => set({ session: null, preview: null }),
-    }),
-    {
-      name: "naampata-admin-session",
-      storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ session: s.session, preview: s.preview }),
-      // Runs synchronously inside create(), so it must not reference useSessionStore itself.
-      onRehydrateStorage: () => (state) => state?.setHydrated(),
-    },
-  ),
-);
+export const useSessionStore = create<SessionStore>()((set) => ({
+  session: null,
+  hydrated: false,
+  setHydrated: () => set({ hydrated: true }),
+  setSession: (session) => set({ session, hydrated: true }),
+  clear: () => set({ session: null }),
+}));
 
 /** One shared instance: a selector must return a stable value or React re-renders forever. */
 const NO_PERMISSIONS: PermissionKey[] = [];
 
-export function effectivePermissions(state: Pick<SessionStore, "session" | "preview">): PermissionKey[] {
-  if (!state.session) return NO_PERMISSIONS;
-  return state.preview ? state.preview.permissions : state.session.permissions;
+export function effectivePermissions(state: Pick<SessionStore, "session">): PermissionKey[] {
+  return state.session?.permissions ?? NO_PERMISSIONS;
 }
 
 /** Name of the role whose key is used, for the audit log's "role used" column (AP 2.4). */
-export function roleUsedFor(state: Pick<SessionStore, "session" | "preview">): string {
-  if (!state.session) return "—";
-  return state.preview ? state.preview.roleName : state.session.roleNames[0] ?? "—";
+export function roleUsedFor(state: Pick<SessionStore, "session">): string {
+  return state.session?.roleNames[0] ?? "—";
 }

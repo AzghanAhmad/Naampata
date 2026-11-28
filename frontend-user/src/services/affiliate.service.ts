@@ -1,5 +1,6 @@
 import { api } from "@/lib/api-client";
-import { useMocks } from "@/config/env";
+/** NO BACKEND YET: affiliate programme has no API endpoints, so this service always serves its demo data (it must not call missing routes). */
+const useMocks = true;
 import { delay, fail, paginate } from "./mock/delay";
 import { AFFILIATE_DEMOS, affiliateTriggers, demoPayouts, demoProfile, demoReferrals, type AffiliateDemo } from "./mock/affiliate.data";
 import { AF, AF_MESSAGES, DEFAULT_AFFILIATE_SETTINGS, type AffiliateSettings } from "@/constants/affiliate";

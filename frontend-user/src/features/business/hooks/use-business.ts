@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { OFFLINE_MESSAGE, businessService, type LeadTab, type ListingConsent, type ListingDraft, type OwnerItemInput, type OwnerListing } from "@/services/business.service";
-import { ApiError } from "@/lib/api-client";
+import { ApiError, errorMessage } from "@/lib/api-client";
 import { planService } from "@/services/plan.service";
 import { chatService } from "@/services/chat.service";
 import { categoryService } from "@/services/category.service";
@@ -32,7 +32,7 @@ export const businessKeys = {
 /** Offline saves always show the BL 4.21.3 "Any" message; otherwise the server's plain reason (BL 3.8A.5). */
 const errMsg = (e: unknown) => {
   if ((typeof navigator !== "undefined" && !navigator.onLine) || (e instanceof ApiError && e.status === 0)) return OFFLINE_MESSAGE;
-  return e instanceof Error ? e.message : "Please try again.";
+  return errorMessage(e, "Please try again.");
 };
 
 /** The signed-in account's listing ID; null for a USER with no listing. */

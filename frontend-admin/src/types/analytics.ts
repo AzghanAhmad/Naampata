@@ -39,16 +39,23 @@ export interface AnalyticsFilters {
 
 export type FilterKey = "country" | "city" | "category" | "plan" | "platform";
 
+/** The API privacy floor (AP 12.3): a split below 5 comes back as this text, never as a number. Never cast it. */
+export const FLOOR_TEXT = "fewer than 5";
+export type Floored = number | typeof FLOOR_TEXT;
+
 export interface Tile {
   label: string;
-  value: number;
+  value: Floored;
   format?: "number" | "usd" | "percent" | "private";
   hint?: string;
 }
 
 export interface SeriesPoint {
   date: string;
+  /** What the chart plots. A privacy-floored day is plotted as 0 and flagged below. */
   value: number;
+  /** True when the API reported "fewer than 5" for this day: the tooltip says so instead of showing 0. */
+  floored?: boolean;
 }
 
 export interface TableBlock {
@@ -68,11 +75,19 @@ export interface AnalyticsSection {
   tables?: TableBlock[];
   /** AP 13: the last nightly run failed; the screen shows this, the last good version, with its date. */
   stale?: { failedAt: string };
+  /** NO BACKEND YET: sample data for a report the API does not serve; the screen says so. */
+  demo?: boolean;
+  /** A short explanation shown under the numbers (what the figures are, what the chart omits). */
+  note?: string;
 }
 
 export interface DemandSupplyCell {
-  searches: number;
+  searches: Floored;
   listings: number;
+  /** Searches per Live listing; null when the searches are below the floor or there is no listing. */
+  ratio: number | null;
+  /** No search and no listing was recorded for this city and category. */
+  empty?: boolean;
 }
 
 export interface DemandSupplyTable {
@@ -82,11 +97,16 @@ export interface DemandSupplyTable {
   cells: DemandSupplyCell[][];
 }
 
+/** GET /admin/dashboard: counters only, no chart data (AP 4.1). */
 export interface HomeSummary {
-  openReview: number;
+  openReports: number;
   openAppeals: number;
-  pendingBans: number;
-  csamFlags: number;
-  openTickets: number;
-  valve: { raised: boolean; raisedAt: string | null; queueSize: number; lastRaisedAt: string | null };
+  openSupportTickets: number;
+  businessesPendingApproval: number;
+  reviewsChecking: number;
+  openAlerts: number;
+  users: number;
+  businesses: number;
+  listings: number;
+  generatedAt: string;
 }

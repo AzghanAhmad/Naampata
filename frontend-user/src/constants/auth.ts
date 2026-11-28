@@ -9,7 +9,7 @@ export const AUTH_ROUTES = ["/login", "/register"];
  * Steps reachable with or without a session. Forgot password stays open while signed in because a
  * Google/Apple-only account sets its first password through it (AL 3.8, AL 13).
  */
-export const AUTH_FLOW_ROUTES = ["/forgot-password", "/reset-password", "/verify", "/join/consent", "/link-account", "/password-required", "/recover", "/provider-callback", "/undo-email"];
+export const AUTH_FLOW_ROUTES = ["/forgot-password", "/reset-password", "/verify", "/verify-email", "/join/consent", "/link-account", "/password-required", "/recover", "/provider-callback", "/undo-email"];
 
 /**
  * AL constants (AL 11.3). They are Platform Settings values the API owns; the copies here only drive

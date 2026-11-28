@@ -40,7 +40,7 @@ export default function MarketingPage() {
   const emails = useNewsEmails();
   const status = useMarketingStatus();
   return (
-    <RequirePermission permission="MANAGE_MARKETING_EMAIL">
+    <RequirePermission permission="marketing.manage">
       <PageHeader
         title="Marketing Email"
         description="Only to people who said yes. Links may only go to naampata.com. Every send is logged and copied to the other Super Admins."

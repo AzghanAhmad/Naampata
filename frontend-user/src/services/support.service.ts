@@ -1,5 +1,4 @@
-import { api } from "@/lib/api-client";
-import { useMocks } from "@/config/env";
+import { api, type Page } from "@/lib/api-client";
 import { delay, fail } from "./mock/delay";
 import { SUPPORT_TOPICS_FALLBACK } from "@/constants/policy";
 import type { DecidedBy } from "@/types/engagement";
@@ -20,6 +19,33 @@ export interface ContactResult {
   joinedExisting: boolean;
 }
 
+export type TicketState = "OPEN" | "ANSWERED" | "CLOSED";
+
+/** One row of "my tickets" (`GET /support/tickets`). */
+export interface SupportTicketSummary {
+  id: string;
+  number: number;
+  topic: string;
+  subject: string;
+  state: TicketState;
+  lastActivityAt: string;
+  createdAt: string;
+  messageCount: number;
+}
+
+export interface SupportMessage {
+  id: string;
+  authorType: "USER" | "ADMIN";
+  body: string;
+  createdAt: string;
+  attachments: { id: string; url: string; mimeType: string }[];
+}
+
+/** `GET /support/tickets/:id`: the ticket with its messages, oldest first. */
+export interface SupportTicket extends SupportTicketSummary {
+  messages: SupportMessage[];
+}
+
 export interface CopyrightInput {
   name: string;
   email: string;
@@ -36,73 +62,69 @@ export interface AppealContext {
   decidedBy: DecidedBy;
 }
 
-/** Mock-only: the open ticket per email address. */
-const openTickets = new Map<string, string>();
-let recentContacts: number[] = [];
-
 /** Mock: complaints that are filed and not yet decided, one per email per item (W19). */
 const openComplaints = new Map<string, number>();
 const COMPLAINT_MOCK_DECIDED_MS = 120_000;
 
 export const supportService = {
-  /** AL 3.12 / AP 4.14: the topic list is admin data, so it is fetched; the fallback keeps the form usable. */
+  /**
+   * AL 3.12 / AP 4.14: the topic list is the admin setting SUPPORT_TOPICS, which the API only exposes to admins.
+   * The built-in list equals the backend default; the API still rejects a topic it does not know (400), which the form shows.
+   */
   async topics(): Promise<string[]> {
-    if (useMocks) return delay(SUPPORT_TOPICS_FALLBACK, 100);
-    try {
-      return await api.get<string[]>("/support/topics");
-    } catch {
-      return SUPPORT_TOPICS_FALLBACK;
-    }
+    return SUPPORT_TOPICS_FALLBACK;
   },
-  /** Rulebook 3.10.8/3.10.9: the decision being appealed and whether it was a copyright removal. */
+  /** Rulebook 3.10.8/3.10.9: the decision being appealed. NO BACKEND YET: appeals need a typed target (`POST /appeals`), not this item link. */
   appealContext(item: string): Promise<AppealContext> {
-    if (useMocks) {
-      const copyright = item.includes("copyright");
-      return delay({ title: copyright ? "Photo on your listing" : "Your Request", reason: copyright ? "COPYRIGHT" : "OTHER", reasonLabel: copyright ? "Stolen photo or text (copyright)" : "Broke the posting rules", decidedBy: "PERSON" }, 200);
-    }
-    return api.get(`/me/appeals/context`, { query: { item } });
+    const copyright = item.includes("copyright");
+    return delay({ title: copyright ? "Photo on your listing" : "Your Request", reason: copyright ? "COPYRIGHT" : "OTHER", reasonLabel: copyright ? "Stolen photo or text (copyright)" : "Broke the posting rules", decidedBy: "PERSON" }, 200);
   },
+  /** NO BACKEND YET (see appealContext). */
   sendAppeal(input: { item: string; text: string; address?: string; phone?: string; goodFaith?: boolean }): Promise<void> {
-    if (useMocks) return delay(undefined, 500);
-    return api.post("/me/appeals", input);
+    void input;
+    return delay(undefined, 500);
   },
   /**
-   * Contact Us (AL 3.12, AP 4.14). For a signed-in person the API attaches the account ID from the
-   * session, never from the request body.
+   * Contact Us (AL 3.12, AP 4.14). For a signed-in person the API attaches the account from the session.
+   * A second message from the same email joins the open ticket.
    */
-  contact(input: ContactInput): Promise<ContactResult> {
-    if (useMocks) {
-      const now = Date.now();
-      recentContacts = [...recentContacts.filter((t) => now - t < 20_000), now];
-      // AL 6.5: the bot check appears after rapid-fire attempts, never on the first.
-      if (recentContacts.length > 3 && !input.botToken) return fail(429, "BOT_CHALLENGE_REQUIRED", "Confirm you're not a robot.");
-      const key = input.email.trim().toLowerCase();
-      const existing = openTickets.get(key);
-      if (existing) return delay({ ticketNumber: existing, joinedExisting: true }, 600);
-      const ticketNumber = `NP-${Math.floor(100000 + Math.random() * 900000)}`;
-      openTickets.set(key, ticketNumber);
-      return delay({ ticketNumber, joinedExisting: false }, 600);
-    }
-    return api.post("/support/tickets", input);
+  async contact(input: ContactInput): Promise<ContactResult> {
+    const res = await api.post<{ ticketNumber: number; joined: boolean }>("/support/tickets", {
+      name: input.name,
+      email: input.email,
+      topic: input.topic,
+      subject: input.subject,
+      message: input.message,
+    });
+    return { ticketNumber: String(res.ticketNumber), joinedExisting: res.joined };
   },
-  /** /copyright complaint; the email is confirmed by code before filing (PRD-02 4.8). */
+  /** The signed-in person's own tickets, newest activity first as the API orders them. */
+  myTickets(opts: { page?: number; limit?: number; state?: TicketState } = {}): Promise<Page<SupportTicketSummary>> {
+    return api.page<SupportTicketSummary>("/support/tickets", { query: { page: opts.page ?? 1, limit: opts.limit ?? 20, state: opts.state } });
+  },
+  ticket(id: string): Promise<SupportTicket> {
+    return api.get<SupportTicket>(`/support/tickets/${id}`);
+  },
+  /** Reply on an own ticket (up to 2,000 characters); a closed ticket answers 409. */
+  reply(id: string, body: string): Promise<SupportMessage> {
+    return api.post<SupportMessage>(`/support/tickets/${id}/messages`, { body });
+  },
+  /** /copyright complaint. NO BACKEND YET: no copyright endpoint; the mock keeps the form working. */
   copyright(input: CopyrightInput): Promise<{ challengeId: string }> {
-    if (useMocks) {
-      if (!input.goodFaith) return fail(422, "TICK", "Tick the box to continue.");
-      // W19: one OPEN complaint per email per item; a new one is allowed once the first is decided.
-      const key = `${input.email.trim().toLowerCase()}|${input.link.trim()}`;
-      const since = openComplaints.get(key);
-      if (since && Date.now() - since < COMPLAINT_MOCK_DECIDED_MS) return fail(409, "COMPLAINT_OPEN", "You already have an open complaint about this content. We will email you once when it is decided.");
-      return delay({ challengeId: key }, 500);
-    }
-    return api.post("/support/copyright", input);
+    if (!input.goodFaith) return fail(422, "TICK", "Tick the box to continue.");
+    const key = `${input.email.trim().toLowerCase()}|${input.link.trim()}`;
+    const since = openComplaints.get(key);
+    if (since && Date.now() - since < COMPLAINT_MOCK_DECIDED_MS) return fail(409, "COMPLAINT_OPEN", "You already have an open complaint about this content. We will email you once when it is decided.");
+    return delay({ challengeId: key }, 500);
   },
-  /** After the 6-digit code: files the complaint. */
+  /** NO BACKEND YET: resend of the copyright confirmation code. */
+  resendCopyrightCode(): Promise<void> {
+    return delay(undefined, 300);
+  },
+  /** After the 6-digit code: files the complaint. NO BACKEND YET. */
   confirmCopyright(challengeId: string, code: string): Promise<{ link: string }> {
-    if (useMocks) {
-      openComplaints.set(challengeId, Date.now());
-      return delay({ link: challengeId.split("|")[1] ?? "" }, 400);
-    }
-    return api.post("/support/copyright/confirm", { challengeId, code });
+    void code;
+    openComplaints.set(challengeId, Date.now());
+    return delay({ link: challengeId.split("|")[1] ?? "" }, 400);
   },
 };

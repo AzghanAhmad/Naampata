@@ -21,11 +21,8 @@ export function VerifyView() {
   const setUser = useAuthStore((s) => s.setUser);
   const { flow, setFlow, hydrated } = useAuthFlow();
 
-  // AL 3.1 step 6: an Unverified account can ask for a code at any time.
-  const start = useMutation({
-    mutationFn: authService.startEmailVerification,
-    onSuccess: (challenge) => setFlow({ kind: "CODE", purpose: "VERIFY_EMAIL", challenge, returnTo: "/account" }),
-  });
+  // AL 3.1 step 6: an Unverified account can ask for a new verification link at any time.
+  const start = useMutation({ mutationFn: () => authService.resendVerification() });
 
   if (!hydrated) return <Skeleton className="h-64 rounded-2xl" />;
 
@@ -33,11 +30,12 @@ export function VerifyView() {
     if (user && !user.emailVerified) {
       return (
         <div className="text-center">
-          <Header />
-          <p className="mt-2 text-meta">We&apos;ll email a 6-digit code to finish verifying your account.</p>
+          <Header title="Verify your email" />
+          <p className="mt-2 text-meta">We&apos;ll email you a link to finish verifying your account.</p>
           {start.isError && <Notice tone="danger" className="mt-4">{authErrorText(start.error)}</Notice>}
+          {start.isSuccess && <Notice tone="success" className="mt-4">Verification email sent. Check your inbox and spam.</Notice>}
           <Button className="mt-6" loading={start.isPending} onClick={() => start.mutate()}>
-            Send code
+            {start.isSuccess ? "Send again" : "Send link"}
           </Button>
         </div>
       );
@@ -77,7 +75,7 @@ export function VerifyView() {
 
   return (
     <div className="text-center">
-      <Header />
+      <Header title="Enter your code" />
       <CodeStep
         className="mt-2"
         challenge={challenge}
@@ -89,13 +87,13 @@ export function VerifyView() {
   );
 }
 
-function Header() {
+function Header({ title }: { title: string }) {
   return (
     <>
       <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">
         <MailCheck className="h-6 w-6" aria-hidden />
       </div>
-      <h1 className="mt-4 text-page-title">Enter your code</h1>
+      <h1 className="mt-4 text-page-title">{title}</h1>
     </>
   );
 }

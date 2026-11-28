@@ -1,4 +1,4 @@
-import type { AnalyticsFilters, AnalyticsSection, AnalyticsSectionId, DemandSupplyTable, SeriesPoint } from "@/types/analytics";
+import type { AnalyticsFilters, AnalyticsSection, AnalyticsSectionId, SeriesPoint } from "@/types/analytics";
 import { BUSINESS_CATEGORIES } from "@/constants/geo";
 import { hoursAgo, int, seeded } from "./helpers";
 
@@ -38,27 +38,6 @@ export function buildSection(id: AnalyticsSectionId, filters: AnalyticsFilters):
           { label: "Free accounts", value: 9200 + int(rand, 0, 900) },
         ],
         series: { title: "Revenue per day (USD)", points: series(seed, days, 180, 80) },
-      };
-    case "user-growth":
-      return {
-        id, generatedAt,
-        tiles: [
-          { label: "New accounts", value: 210 * scale + int(rand, 0, 100) },
-          { label: "Total accounts", value: 48210 },
-          { label: "Deleted accounts", value: 12 * scale },
-        ],
-        series: { title: "New accounts per day", points: series(seed, days, 200, 90) },
-      };
-    case "business-growth":
-      return {
-        id, generatedAt,
-        tiles: [
-          { label: "New listings", value: 40 * scale + int(rand, 0, 30) },
-          { label: "Live listings", value: 6120 },
-          { label: "Dormant listings", value: 410 },
-        ],
-        series: { title: "New listings per day", points: series(seed, days, 38, 20) },
-        bars: { title: "New listings by category", points: BUSINESS_CATEGORIES.map((c) => ({ label: c, value: int(rand, 0, 60) * scale })) },
       };
     case "queue-health":
       return {
@@ -101,23 +80,6 @@ export function buildSection(id: AnalyticsSectionId, filters: AnalyticsFilters):
         ],
         series: { title: "Reversals per day", points: series(seed, days, 2, 3) },
       };
-    case "supply-gaps":
-      return {
-        id, generatedAt,
-        tiles: [{ label: "Searches with no result", value: 800 * scale }],
-        tables: [{ title: "Most-searched with no Live listing", columns: ["Search words", "City", "Searches"], rows: [["vegan bakery", "Manchester", int(rand, 2, 90)], ["laptop repair", "San Antonio", int(rand, 2, 90)], ["tailor", "Toronto", int(rand, 2, 90)], ["vet clinic", "Boston", int(rand, 0, 9)]], privateColumns: [2] }],
-      };
-    case "search":
-      return {
-        id, generatedAt,
-        tiles: [
-          { label: "Searches", value: 9000 * scale },
-          { label: "Searches with a contact after", value: 1200 * scale },
-          { label: "No-result rate", value: 6.4, format: "percent" },
-        ],
-        series: { title: "Searches per day", points: series(seed, days, 9000, 3000) },
-        tables: [{ title: "Top search words", columns: ["Words", "Searches"], rows: [["pizza", 4200], ["mobile repair", 2900], ["bakery", 2500], ["tailor", 1800], ["pharmacy", 1300]], privateColumns: [1] }],
-      };
     case "provider-health":
       return {
         id, generatedAt,
@@ -159,17 +121,6 @@ export function buildSection(id: AnalyticsSectionId, filters: AnalyticsFilters):
         ],
       };
     }
-    case "reviews":
-      return {
-        id, generatedAt,
-        tiles: [
-          { label: "Removal rate (rolling 30 days)", value: 2.1, format: "percent" },
-          { label: "False-report rate on reviews", value: 38, format: "percent" },
-          { label: "Oldest item in queue (hours)", value: 41 },
-        ],
-        series: { title: "Reviews per day", points: series(seed, days, 160, 60) },
-        tables: [{ title: "Flag rate per fraud signal (RV 8.3)", columns: ["Signal", "Flags"], rows: [["SPIKE_REVIEWS_24H", int(rand, 0, 30)], ["REVIEWS_SAME_IP_PER_LISTING", int(rand, 0, 30)], ["COMPETITOR_ATTACK_MAX_STARS", int(rand, 0, 30)], ["HELPFUL_STUFFING_VOTES", int(rand, 0, 30)]], privateColumns: [1] }],
-      };
     case "requests":
       return {
         id, generatedAt,
@@ -285,21 +236,8 @@ export function buildSection(id: AnalyticsSectionId, filters: AnalyticsFilters):
           { title: "Owner activity — not signed in", columns: ["City", "Category", "30 days", "90 days", "180 days"], rows: [["Austin", "Restaurants", 41, 12, 3], ["Chicago", "Clothing", 33, 9, 2], ["Toronto", "Salons", 4, 1, 0]], privateColumns: [2, 3, 4] },
         ],
       };
-    case "demand-supply":
+    default:
       return { id, generatedAt, tiles: [] };
   }
 }
 
-export function buildDemandSupply(filters: AnalyticsFilters): DemandSupplyTable {
-  const rand = seeded(hash(`ds-${JSON.stringify(filters)}`));
-  const cities = filters.city ? [filters.city] : ["Austin", "Chicago", "Denver", "San Antonio", "Boston", "Toronto", "Manchester"];
-  const categories = filters.category ? [filters.category] : BUSINESS_CATEGORIES.slice(0, 6);
-  // A narrow filter (one city or one category, plus a platform) leaves every search count under 5 — AP 13.
-  const narrow = Boolean((filters.city || filters.category) && filters.platform);
-  return {
-    generatedAt: hoursAgo(5),
-    cities,
-    categories: [...categories],
-    cells: cities.map(() => categories.map(() => ({ searches: narrow ? int(rand, 0, 4) : int(rand, 0, 400), listings: rand() > 0.15 ? int(rand, 1, 60) : 0 }))),
-  };
-}

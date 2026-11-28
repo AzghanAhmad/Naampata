@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Star } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { AttachButton, AttachmentStrip, Badge, Button, Card, EmptyState, ErrorState, Field, Modal, Select, TableSkeleton, Tabs, Textarea, toast, useImageAttachments, type BadgeTone } from "@/components/ui";
-import { userService } from "@/services/user.service";
+import { reviewService } from "@/services/review.service";
 import { errorMessage } from "@/lib/api-client";
 import { useCanPost } from "@/features/account/use-can-post";
 import { usePostGuard } from "@/features/account/use-post-guard";
@@ -34,7 +34,7 @@ export default function MyReviewsPage() {
   const qc = useQueryClient();
   const { canPost } = useCanPost();
   const { guard } = usePostGuard();
-  const list = useQuery({ queryKey: ["my-reviews"], queryFn: userService.listMyReviews });
+  const list = useQuery({ queryKey: ["my-reviews"], queryFn: reviewService.mine });
   const [filter, setFilter] = useState<Filter>("ALL");
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<MyReview | null>(null);
@@ -42,12 +42,12 @@ export default function MyReviewsPage() {
   const [text, setText] = useState("");
   const done = () => qc.invalidateQueries({ queryKey: ["my-reviews"] });
   const save = useMutation({
-    mutationFn: () => userService.editReview(editing!.id, { stars: Number(stars), text }),
+    mutationFn: () => reviewService.edit(editing!.id, { stars: Number(stars), text }),
     onSuccess: () => { toast.success("Review updated"); setEditing(null); void done(); },
     onError: (e) => toast.error("Couldn't save", errorMessage(e)),
   });
   const del = useMutation({
-    mutationFn: (id: string) => userService.deleteReview(id),
+    mutationFn: (id: string) => reviewService.remove(id),
     onSuccess: () => { toast.success("Review deleted"); void done(); },
     onError: (e) => toast.error("Couldn't delete", errorMessage(e)),
   });
@@ -135,10 +135,15 @@ function AddReviewModal({ onClose, onDone }: { onClose: () => void; onDone: () =
   const photos = useImageAttachments(LIMITS.review.photos);
   const noun = REVIEW_TARGETS.find((t) => t.value === target)!.noun;
 
-  const options = useQuery({ queryKey: ["review-targets", target], queryFn: () => userService.reviewTargets(target) });
+  const options = useQuery({ queryKey: ["review-targets", target], queryFn: () => reviewService.targets(target) });
   const create = useMutation({
-    mutationFn: () => userService.createReview({ target, targetId, stars, text: text.trim(), files: photos.files }),
-    onSuccess: () => { toast.success("Review sent", "It will appear once it has been checked."); onDone(); },
+    mutationFn: () => reviewService.create({ target, targetId, stars, text: text.trim(), files: photos.files }),
+    onSuccess: (r) => {
+      toast.success("Review sent", r.review.state === "CHECKING" ? "It will appear once it has been checked." : "Thank you for your review.");
+      // NO BACKEND YET: upload endpoint, so picked photos are not sent.
+      if (r.photosDropped) toast.info(reviewService.NO_UPLOAD);
+      onDone();
+    },
     onError: (e) => toast.error("Couldn't post", errorMessage(e)),
   });
 
@@ -164,7 +169,7 @@ function AddReviewModal({ onClose, onDone }: { onClose: () => void; onDone: () =
             {REVIEW_TARGETS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
           </Select>
         </Field>
-        <Field label={`Which ${noun}?`} htmlFor="rv-target-id" required error={tried && missingTarget ? `Choose the ${noun} you're reviewing.` : undefined} hint={options.data?.length === 0 ? `No ${noun} is open for reviews yet.` : undefined}>
+        <Field label={`Which ${noun}?`} htmlFor="rv-target-id" required error={tried && missingTarget ? `Choose the ${noun} you're reviewing.` : options.isError ? "Couldn't load this list. Close and try again." : undefined} hint={options.data?.length === 0 ? `No ${noun} is open for reviews yet.` : undefined}>
           <Select id="rv-target-id" value={targetId} disabled={options.isLoading} invalid={tried && missingTarget} onChange={(e) => setTargetId(e.target.value)}>
             <option value="">{options.isLoading ? "Loading…" : `Choose a ${noun}`}</option>
             {options.data?.map((o) => <option key={o.id} value={o.id}>{o.name} · {o.subtitle}</option>)}
@@ -194,6 +199,7 @@ function AddReviewModal({ onClose, onDone }: { onClose: () => void; onDone: () =
             <AttachmentStrip items={photos.items} onRemove={photos.remove} />
           </div>
           {photos.error && <p role="alert" className="text-xs font-medium text-danger">{photos.error}</p>}
+          {photos.items.length > 0 && <p className="text-caption">Photo upload is coming soon. Your review will be posted without these photos.</p>}
         </div>
 
         <p className="text-caption">Your review will be public with your name. You can edit it for {POLICY.REVIEW_EDIT_HOURS} hours after it is public.</p>

@@ -6,10 +6,10 @@ import { useRouter } from "next/navigation";
 import { Lock, Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { RequirePermission } from "@/components/auth/require-permission";
+import { Can } from "@/components/auth/can";
 import { QueryBoundary } from "@/components/admin/query-boundary";
-import { StateBadge } from "@/components/admin/state-badge";
 import { Badge, Button, ButtonLink, Card, ConfirmDialog } from "@/components/ui";
-import { useRoles, useSetRoleState } from "@/features/people/hooks/use-people";
+import { useRetireRole, useRoles } from "@/features/people/hooks/use-people";
 import { ADMIN_ROLES_MAX } from "@/constants/roles";
 import type { Role } from "@/types/role";
 
@@ -17,21 +17,23 @@ export default function RolesPage() {
   const router = useRouter();
   const query = useRoles();
   const [retiring, setRetiring] = useState<Role | null>(null);
-  const setState = useSetRoleState(() => setRetiring(null));
+  const retire = useRetireRole(() => setRetiring(null));
   const customCount = query.data?.filter((r) => !r.builtIn).length ?? 0;
   const atMax = customCount >= ADMIN_ROLES_MAX;
 
   return (
-    <RequirePermission permission="MANAGE_ROLES">
+    <RequirePermission permission="roles.read">
       <PageHeader
         title="Roles"
         description={`Permissions are keys; roles are keyrings. Custom roles: ${customCount} of ${ADMIN_ROLES_MAX}.`}
         actions={
-          atMax ? (
-            <Button disabled title={`At most ${ADMIN_ROLES_MAX} custom roles`}><Plus className="h-4 w-4" aria-hidden /> New custom role</Button>
-          ) : (
-            <ButtonLink href="/roles/new" variant="primary"><Plus className="h-4 w-4" aria-hidden /> New custom role</ButtonLink>
-          )
+          <Can permission="roles.manage">
+            {atMax ? (
+              <Button disabled title={`At most ${ADMIN_ROLES_MAX} custom roles`}><Plus className="h-4 w-4" aria-hidden /> New custom role</Button>
+            ) : (
+              <ButtonLink href="/roles/new" variant="primary"><Plus className="h-4 w-4" aria-hidden /> New custom role</ButtonLink>
+            )}
+          </Can>
         }
       />
       <QueryBoundary query={query}>
@@ -47,18 +49,16 @@ export default function RolesPage() {
                         <div className="min-w-0">
                           <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
                             <Link href={`/roles/${r.id}`} className="hover:text-brand-700">{r.name}</Link>
-                            {r.builtIn ? <Badge tone="navy"><Lock className="h-3 w-3" aria-hidden /> Built-in · Not editable</Badge> : <StateBadge state={r.state} />}
+                            {r.builtIn && <Badge tone="navy"><Lock className="h-3 w-3" aria-hidden /> Built-in · Not editable</Badge>}
                           </p>
                           <p className="text-caption">{r.description}</p>
-                          <p className="mt-0.5 text-xs text-muted">{r.permissions.length} permissions · {r.holderIds.length} holder(s)</p>
+                          <p className="mt-0.5 text-xs text-muted">{r.permissionCount} permissions · {r.holderCount} holder(s)</p>
                         </div>
                         <div className="flex gap-2">
-                          <Button size="sm" variant="outline" onClick={() => router.push(`/roles/${r.id}`)}>{r.builtIn ? "View" : "Edit"}</Button>
-                          {!r.builtIn && (r.state === "active" ? (
-                            <Button size="sm" variant="ghost" className="text-danger" onClick={() => setRetiring(r)}>Retire</Button>
-                          ) : (
-                            <Button size="sm" variant="ghost" onClick={() => setState.mutate({ id: r.id, state: "active" })}>Reactivate</Button>
-                          ))}
+                          <Can permission="roles.manage" fallback={<Button size="sm" variant="outline" onClick={() => router.push(`/roles/${r.id}`)}>View</Button>}>
+                            <Button size="sm" variant="outline" onClick={() => router.push(`/roles/${r.id}`)}>{r.builtIn ? "View" : "Edit"}</Button>
+                            {!r.builtIn && <Button size="sm" variant="ghost" className="text-danger" onClick={() => setRetiring(r)}>Retire</Button>}
+                          </Can>
                         </div>
                       </li>
                     ))}
@@ -73,11 +73,11 @@ export default function RolesPage() {
       <ConfirmDialog
         open={Boolean(retiring)}
         onClose={() => setRetiring(null)}
-        onConfirm={() => retiring && setState.mutate({ id: retiring.id, state: "retired" })}
-        loading={setState.isPending}
+        onConfirm={() => retiring && retire.mutate(retiring.id)}
+        loading={retire.isPending}
         tone="danger"
         title={`Retire ${retiring?.name ?? ""}?`}
-        description="Retiring is refused while any admin holds this role; you will see who holds it."
+        description="Retiring is refused while any admin holds this role; you will see who holds it. A retired role cannot be brought back."
         confirmLabel="Retire role"
       />
     </RequirePermission>

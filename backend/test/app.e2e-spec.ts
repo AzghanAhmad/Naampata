@@ -5,6 +5,7 @@
 import "reflect-metadata";
 import { INestApplication, ValidationPipe } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
+import * as argon2 from "argon2";
 import { authenticator } from "otplib";
 import request from "supertest";
 import { AppModule } from "../src/app.module";
@@ -29,6 +30,7 @@ describe("NAAMPATA API (e2e)", () => {
 
   afterAll(async () => {
     await prisma?.user.deleteMany({ where: { email } });
+    await prisma?.adminUser.deleteMany({ where: { email: { startsWith: "e2e-admin+" } } });
     await app?.close();
   });
 
@@ -97,8 +99,13 @@ describe("NAAMPATA API (e2e)", () => {
   });
 
   it("signs the seeded Super Admin in with first-time 2FA setup, then uses the dashboard and audit log", async () => {
-    const adminEmail = process.env.SEED_ADMIN_EMAIL!;
-    const adminPassword = process.env.SEED_ADMIN_PASSWORD!;
+    // The test owns its admin so it can be re-run: a fresh invited-style Super Admin without 2FA.
+    const adminEmail = `e2e-admin+${stamp}@example.com`;
+    const adminPassword = "Initial-Admin-Pass-123";
+    const role = await prisma.role.findUniqueOrThrow({ where: { key: "SUPER_ADMIN" } });
+    await prisma.adminUser.create({
+      data: { email: adminEmail, name: "E2E Admin", status: "ACTIVE", mustResetPassword: true, passwordHash: await argon2.hash(adminPassword, { type: argon2.argon2id }), roles: { create: [{ roleId: role.id }] } },
+    });
     const newPassword = "A-New-Long-Admin-Pass-42";
 
     const first = await request(app.getHttpServer()).post("/api/v1/auth/admin/login").send({ email: adminEmail, password: adminPassword }).expect(200);

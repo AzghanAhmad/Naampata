@@ -1,12 +1,16 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { settingsService } from "@/services/settings.service";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { settingsService, type SettingsFilters } from "@/services/settings.service";
 import { toast } from "@/components/ui";
 import { errorMessage } from "@/lib/api-client";
 import type { ListId } from "@/types/setting";
 
-export const useSettings = () => useQuery({ queryKey: ["settings"], queryFn: settingsService.list });
+/** Settings from the API, filtered and sorted there. */
+export const useSettings = (filters: SettingsFilters = {}) =>
+  useQuery({ queryKey: ["settings", "list", filters], queryFn: () => settingsService.list(filters), placeholderData: keepPreviousData });
+/** One setting with its version history, for the restore drawer. */
+export const useSettingDetail = (key: string) => useQuery({ queryKey: ["settings", "detail", key], queryFn: () => settingsService.get(key), refetchInterval: false });
 export const useLists = () => useQuery({ queryKey: ["lists"], queryFn: settingsService.lists });
 export const useList = (id: ListId) => useQuery({ queryKey: ["lists", id], queryFn: () => settingsService.getList(id) });
 export const useTemplates = () => useQuery({ queryKey: ["templates"], queryFn: settingsService.templates });
@@ -26,10 +30,15 @@ function useInvalidating<V, R>(fn: (v: V) => Promise<R>, keys: string[], success
   });
 }
 
+/** Asks the API what a change would do and whether the value is acceptable; saves nothing. */
+export function usePreviewSetting() {
+  return useMutation({ mutationFn: (v: { key: string; value: number | string[] }) => settingsService.preview(v.key, v.value) });
+}
+
 export const useUpdateSetting = (onDone?: () => void) =>
   useInvalidating(
-    (v: { key: string; value: string; confirmedLarge: boolean }) => settingsService.update(v.key, v.value, v.confirmedLarge),
-    ["settings", "affiliates", "support"],
+    (v: { key: string; value: number | string[] }) => settingsService.update(v.key, v.value),
+    ["settings", "support"],
     (s) => `${s.key} saved as version ${s.version}`,
     onDone,
   );

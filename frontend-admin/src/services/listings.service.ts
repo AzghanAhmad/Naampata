@@ -1,19 +1,16 @@
 import { api } from "@/lib/api-client";
 import { useMocks } from "@/config/env";
 import type { CursorPage } from "@/types/common";
+import type { HistoryRow } from "@/types/account";
 import type { ListingActionInput, ListingAnalytics, ListingDetail, ListingFilters, ListingSummary, PersonListRow } from "@/types/listing";
 import type { AnalyticsWindow } from "@/types/analytics";
 import { delay, fail, paginate } from "./mock/delay";
 import { accounts, findAccount, findListing, items, listings } from "./mock/catalog";
 import { recordAudit } from "./mock/audit";
-import { currentActor, int, nextId, seeded, matches } from "./mock/helpers";
+import { int, seeded } from "./mock/helpers";
+import { PAGE_SIZE, businessState, businessStatusOf, pageFromCursor, row, toCursorPage, type BackendUserRef, type BusinessStatus } from "./admin-mappers";
 
 const BENCHMARK_MIN_LISTINGS = 5;
-
-function summary(l: ListingDetail): ListingSummary {
-  const { id, name, ownerAccountId, ownerName, category, city, countryCode, state, plan, createdAt } = l;
-  return { id, name, ownerAccountId, ownerName, category, city, countryCode, state, plan, createdAt };
-}
 
 function personList(listingId: string, kind: "followers" | "saved"): PersonListRow[] {
   const rand = seeded(listingId.length * (kind === "followers" ? 31 : 17) + Number(listingId.replace(/\D/g, "")));
@@ -24,30 +21,170 @@ function personList(listingId: string, kind: "followers" | "saved"): PersonListR
   });
 }
 
+
+/* ------------------------------------------------------------------------------------------------
+ * The API's business (backend/src/businesses, admin lists). The panel calls a business a "listing".
+ * ---------------------------------------------------------------------------------------------- */
+
+interface AdminBusinessRow {
+  id: string;
+  name: string;
+  slug: string;
+  code: string;
+  status: BusinessStatus;
+  plan: "FREE" | "PAID";
+  createdAt: string;
+  category: { id: string; name: string } | null;
+  owner: BackendUserRef;
+  location: { countryCode: string; cityName: string } | null;
+}
+
+interface BusinessRecord {
+  id: string;
+  ownerId: string;
+  name: string;
+  slug: string;
+  tagline: string | null;
+  description: string | null;
+  status: BusinessStatus;
+  plan: "FREE" | "PAID";
+  contactEmail: string | null;
+  contactPhone: string | null;
+  whatsapp: string | null;
+  website: string | null;
+  languages: string[];
+  products: string[];
+  priceRange: string | null;
+  yearEstablished: number | null;
+  operatingModes: string[];
+  ratingAverage: number;
+  ratingCount: number;
+  rejectedReason: string | null;
+  suspendedReason: string | null;
+  createdAt: string;
+  publishedAt: string | null;
+  category: { id: string; name: string } | null;
+  location: { countryCode: string; cityName: string; area: string | null; street: string | null; landmark: string | null; latitude: number | null; longitude: number | null } | null;
+  hours: unknown[];
+  publicPath: string;
+}
+
+interface AuditRecord {
+  id: string;
+  roleUsed: string | null;
+  action: string;
+  reason: string | null;
+  note: string | null;
+  createdAt: string;
+}
+
+const planName = (p: "FREE" | "PAID") => (p === "PAID" ? "Paid" : "Free");
+
+function toSummary(b: AdminBusinessRow): ListingSummary {
+  return {
+    id: b.id,
+    name: b.name,
+    ownerAccountId: b.owner.id,
+    ownerName: b.owner.displayName,
+    category: b.category?.name ?? "Uncategorised",
+    city: b.location?.cityName ?? "—",
+    countryCode: b.location?.countryCode ?? "",
+    state: businessState(b.status),
+    plan: planName(b.plan),
+    createdAt: b.createdAt,
+  };
+}
+
+const humanize = (action: string) => {
+  const words = action.toLowerCase().replace(/_/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+/** The record's own audit trail, as History rows. Roles without audit access simply get an empty History. */
+export async function auditHistory(resourceType: string, resourceId: string): Promise<HistoryRow[]> {
+  try {
+    const page = await api.page<AuditRecord>("/audit-logs", { query: { resourceType, resourceId, limit: 50, sortOrder: "desc" } });
+    return page.items.map((a) => ({
+      id: a.id,
+      at: a.createdAt,
+      text: `${humanize(a.action)}${a.reason ? ` · ${a.reason}` : ""}${a.note ? ` · ${a.note}` : ""}`,
+      adminName: a.roleUsed ?? undefined,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+async function ownerName(ownerId: string): Promise<string> {
+  try {
+    return (await api.get<BackendUserRef>(`/admin/users/${ownerId}`)).displayName;
+  } catch {
+    return "Owner";
+  }
+}
+
+const joinNote = (reason: string, note?: string) => [reason, note?.trim()].filter(Boolean).join(": ").slice(0, 500);
+
+async function businessDetail(id: string): Promise<ListingDetail> {
+  const [b, history] = await Promise.all([api.get<BusinessRecord>(`/businesses/${id}`), auditHistory("Business", id)]);
+  const owner = await ownerName(b.ownerId);
+  const loc = b.location;
+  return {
+    id: b.id,
+    name: b.name,
+    ownerAccountId: b.ownerId,
+    ownerName: owner,
+    category: b.category?.name ?? "Uncategorised",
+    city: loc?.cityName ?? "—",
+    countryCode: loc?.countryCode ?? "",
+    state: businessState(b.status),
+    plan: planName(b.plan),
+    createdAt: b.createdAt,
+    pin: loc && loc.latitude !== null && loc.longitude !== null ? { lat: loc.latitude, lng: loc.longitude } : undefined,
+    suspensionReason: b.suspendedReason ?? undefined,
+    rejectionReason: b.rejectedReason ?? undefined,
+    fields: [
+      row("Name", b.name),
+      row("Tagline", b.tagline),
+      row("Description", b.description),
+      row("Category", b.category?.name),
+      row("Public address", b.publicPath),
+      row("Contact email", b.contactEmail),
+      row("Contact phone", b.contactPhone),
+      row("WhatsApp", b.whatsapp),
+      row("Website", b.website),
+      row("Languages", b.languages),
+      row("Products", b.products),
+      row("Price range", b.priceRange),
+      row("Year established", b.yearEstablished),
+      row("Operating modes", b.operatingModes),
+      row("Address", [loc?.street, loc?.landmark, loc?.area, loc?.cityName].filter(Boolean).join(", ")),
+      row("Opening hours rows", b.hours.length),
+      row("Rating", b.ratingCount ? `${b.ratingAverage.toFixed(1)} from ${b.ratingCount} reviews` : "No reviews yet"),
+      row("Published", b.publishedAt),
+    ],
+    history,
+    // NO BACKEND YET: the API cannot list the reports filed against one business; the Review Queue shows them all.
+    reports: [],
+  };
+}
+
 export const listingsService = {
   async list(filters: ListingFilters, cursor?: string): Promise<CursorPage<ListingSummary>> {
-    if (useMocks) {
-      const rows = listings
-        .filter((l) => matches([l.name, l.ownerName, l.city, l.id, l.category], filters.q))
-        .filter((l) => !filters.state || l.state === filters.state)
-        .map(summary);
-      return delay(paginate(rows, cursor, 10));
-    }
-    return api.get<CursorPage<ListingSummary>>("/admin/listings", { query: { ...filters, cursor } });
+    const page = await api.page<AdminBusinessRow>("/admin/businesses", {
+      query: { page: pageFromCursor(cursor), limit: PAGE_SIZE, search: filters.q, status: businessStatusOf(filters.state), sortBy: "createdAt", sortOrder: "desc" },
+    });
+    return toCursorPage(page, toSummary);
   },
 
   async get(id: string): Promise<ListingDetail> {
-    if (useMocks) {
-      const listing = findListing(id);
-      if (!listing) return fail(404, "NOT_FOUND", "Listing not found.");
-      recordAudit({ action: "Investigation access", target: `Listing ${id}` });
-      return delay(listing);
-    }
-    return api.get<ListingDetail>(`/admin/listings/${id}`);
+    return businessDetail(id);
   },
 
   async analytics(id: string, window: AnalyticsWindow): Promise<ListingAnalytics> {
-    if (useMocks) {
+    // NO BACKEND YET: per-business analytics (views, saves, comparison) are not in the API; the screen hides this tab outside mock mode.
+    if (!useMocks) return fail(501, "NOT_AVAILABLE", "Business analytics are not available yet.");
+    {
       const listing = findListing(id);
       if (!listing) return fail(404, "NOT_FOUND", "Listing not found.");
       const rand = seeded(Number(id.replace(/\D/g, "")) + window.length);
@@ -107,49 +244,51 @@ export const listingsService = {
         comparisonGeneratedAt: new Date(Date.now() - 6 * 3_600_000).toISOString(),
       });
     }
-    return api.get<ListingAnalytics>(`/admin/listings/${id}/analytics`, { query: { window } });
   },
 
   /** AP 12.6.3: 50 per page, newest first; opening the list writes one audit row. Never exported. */
   async people(id: string, kind: "followers" | "saved", cursor?: string): Promise<{ items: PersonListRow[]; nextCursor: string | null; total: number }> {
-    if (useMocks) {
+    // NO BACKEND YET: follower and saved-by lists are not in the API.
+    if (!useMocks) return fail(501, "NOT_AVAILABLE", "Follower lists are not available yet.");
+    {
       if (!cursor) recordAudit({ action: kind === "followers" ? "Follower list opened" : "Saved by list opened", target: `Listing ${id}` });
       const rows = personList(id, kind).map((r, i) => ({ ...r, id: String(i) }));
       const page = paginate(rows, cursor, 50);
       return delay({ items: page.items, nextCursor: page.nextCursor, total: rows.length });
     }
-    return api.get(`/admin/listings/${id}/${kind}`, { query: { cursor } });
   },
 
   /** AP 12.6.3: opening a person from a follower or Saved by list writes its own audit row. */
   async openPersonFromList(source: string, kind: "followers" | "saved", accountId: string): Promise<void> {
-    if (useMocks) {
+    // NO BACKEND YET: see people().
+    if (!useMocks) return fail(501, "NOT_AVAILABLE", "Follower lists are not available yet.");
+    {
       recordAudit({ action: kind === "followers" ? "Person opened from follower list" : "Person opened from Saved by list", target: `Account ${accountId}`, note: `From ${source}` });
       return delay(undefined, 100);
     }
-    return api.post<void>("/admin/people-lists/open", { source, kind, accountId });
   },
 
+  /** Approve, reject, suspend and restore are the only moves the API allows (BL 11); the screen offers only those valid for the status. */
   async act(input: ListingActionInput): Promise<ListingDetail> {
-    if (useMocks) {
-      const l = findListing(input.listingId);
-      if (!l) return fail(404, "NOT_FOUND", "Listing not found.");
-      const old = { state: l.state, pin: l.pin, category: l.category };
-      if (input.kind === "suspend" || input.kind === "suspend_duplicate") {
-        l.state = "Suspended";
-        l.suspensionReason = input.reason;
-      }
-      if (input.kind === "restore") {
-        l.state = "Live";
-        l.suspensionReason = undefined;
-      }
-      if (input.kind === "move_pin" && input.pin) l.pin = input.pin;
-      if (input.kind === "correct_category" && input.category) l.category = input.category;
-      const labels = { suspend: "Listing suspended", restore: "Listing restored", suspend_duplicate: "Duplicate listing suspended", move_pin: "Pin moved", correct_category: "Category corrected" } as const;
-      l.history.unshift({ id: nextId("h"), at: new Date().toISOString(), text: labels[input.kind], adminName: currentActor().name });
-      recordAudit({ action: labels[input.kind], target: `Listing ${l.id}`, oldValue: JSON.stringify(old), newValue: JSON.stringify({ state: l.state, pin: l.pin, category: l.category }), reason: input.reason, note: input.note });
-      return delay(l);
+    const id = input.listingId;
+    const note = input.note?.trim() || undefined;
+    switch (input.kind) {
+      case "approve":
+        await api.post(`/businesses/${id}/approve`, { note: joinNote(input.reason, note) });
+        break;
+      case "restore":
+        await api.post(`/businesses/${id}/restore`, { note: joinNote(input.reason, note) });
+        break;
+      case "reject":
+        await api.post(`/businesses/${id}/reject`, { reason: joinNote(input.reason, note) });
+        break;
+      case "suspend":
+        await api.post(`/businesses/${id}/suspend`, { reason: joinNote(input.reason, note) });
+        break;
+      default:
+        // NO BACKEND YET: moving a pin, correcting a category and suspending a duplicate have no admin endpoint.
+        return fail(422, "NOT_AVAILABLE", "This correction is not available yet.");
     }
-    return api.post<ListingDetail>(`/admin/listings/${input.listingId}/actions`, input);
+    return businessDetail(id);
   },
 };

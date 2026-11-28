@@ -128,7 +128,7 @@ function OwnerItemView({ item, listing }: { item: OwnerItem; listing: OwnerListi
       />
       <div className="mb-5 space-y-3">
         {item.state === "PENDING" && !item.checkFailure && (
-          <Notice tone="info" title="Checking…">It is being checked in the background. You don&apos;t need to wait here; we&apos;ll tell you the result.</Notice>
+          <Notice tone="info" title="Waiting for review">It has been sent and is waiting for review and for its days to be paid for. It is not public yet, and you don&apos;t need to wait here.</Notice>
         )}
         {item.checkFailure && <Notice tone="danger" title="Sent back to fix">{item.checkFailure.reason} Fix it and submit again, or appeal.</Notice>}
         {item.removal && <Notice tone="danger" title="Removed">{item.removal.reason}</Notice>}

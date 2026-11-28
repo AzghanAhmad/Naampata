@@ -4,7 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { itemsService } from "@/services/items.service";
 import { toast } from "@/components/ui";
 import { errorMessage } from "@/lib/api-client";
-import type { DaysAdjustInput, ItemDetail, ItemFilters } from "@/types/item";
+import type { ItemDetail, ItemFilters } from "@/types/item";
 import type { DecisionInput } from "@/types/moderation";
 
 export const itemKeys = {
@@ -33,5 +33,3 @@ function useItemMutation<V>(fn: (v: V) => Promise<ItemDetail>, success: string, 
 
 export const useItemDecision = (onDone?: () => void) =>
   useItemMutation((v: Omit<DecisionInput, "queue">) => itemsService.decide(v), "Decision saved", onDone);
-
-export const useAdjustDays = (onDone?: () => void) => useItemMutation((v: DaysAdjustInput) => itemsService.adjustDays(v), "Days changed", onDone);

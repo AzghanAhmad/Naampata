@@ -9,10 +9,16 @@ import { ReportsTable } from "@/components/admin/reports-table";
 import { FEATURE_LABELS, COUNTRY_NAME } from "@/constants/geo";
 import { formatDateTime, formatNumber, timeAgo } from "@/lib/format";
 import type { ReviewQueueItem } from "@/types/moderation";
+import { ClaimButton } from "./claim-button";
 import { DecisionActions, type ActionSpec } from "./decision-actions";
 
 /** AP 4.4: a card shows only the actions that fit its state. */
 function actionsFor(item: ReviewQueueItem): ActionSpec[] {
+  // A report from the API: a removed item can be cleared or restored; a live one removed, recorded or escalated.
+  if (item.report) {
+    if (item.visibility === "removed") return [{ action: "clear" }, { action: "restore" }];
+    return [{ action: "clear" }, { action: "remove" }, { action: "record_violation" }, { action: "escalate_csam" }];
+  }
   if (item.copyright) return [{ action: "clear" }, { action: "remove" }];
   if (item.lowPriority) return [{ action: "clear" }, { action: "record_violation" }];
   if (item.feature === "review") return [{ action: "clear" }, { action: "remove" }, { action: "remove_reply" }];
@@ -79,15 +85,16 @@ export function ReviewCard({ item }: { item: ReviewQueueItem }) {
               </Badge>
             )}
             <Badge tone="navy">{FEATURE_LABELS[item.feature]}</Badge>
-            <Badge tone={item.threshold === "A" ? "warning" : "neutral"}>Threshold {item.threshold}</Badge>
+            {!item.report && <Badge tone={item.threshold === "A" ? "warning" : "neutral"}>Threshold {item.threshold}</Badge>}
             {item.visibility === "emergency_hidden" && <Badge tone="danger" dot>Emergency-hidden</Badge>}
-            {item.visibility !== "visible" && <DecisionSource automatic />}
+            {(item.visibility === "emergency_hidden" || item.visibility === "rule_hidden") && <DecisionSource automatic />}
+            {item.visibility === "removed" && <Badge tone="neutral" dot>Item removed</Badge>}
             {item.lowPriority && <Badge tone="neutral">Low priority: poster already closed it</Badge>}
             {item.visibility === "rule_hidden" && <Badge tone="warning" dot>Rule-hidden</Badge>}
           </div>
           <h2 className="text-card-title">{item.title}</h2>
           <p className="mt-0.5 text-caption">
-            {item.city}, {COUNTRY_NAME[item.countryCode] ?? item.countryCode} · in queue {timeAgo(item.enteredAt)}
+            {item.countryCode ? `${item.city}, ${COUNTRY_NAME[item.countryCode] ?? item.countryCode} · ` : ""}in queue {timeAgo(item.enteredAt)}
           </p>
         </div>
         <Link href={item.targetHref} className="inline-flex items-center gap-1 text-sm font-medium text-navy-700 hover:text-brand-700">
@@ -131,18 +138,39 @@ export function ReviewCard({ item }: { item: ReviewQueueItem }) {
           )}
         </div>
         <aside className="space-y-3 rounded-xl bg-canvas p-4 text-sm">
-          <p className="text-label">Owner</p>
-          <Link href={`/accounts/${item.accountId}`} className="font-medium text-navy-700 hover:text-brand-700">
-            {item.accountName}
-          </Link>
-          <KeyValues
-            columns={1}
-            rows={[
-              { label: "Account age", value: `${item.accountAgeDays} days` },
-              { label: "Trust score", value: String(item.trustScore) },
-              { label: "Prior violations", value: String(item.priorViolations) },
-            ]}
-          />
+          {item.report ? (
+            <>
+              <p className="text-label">Report</p>
+              <KeyValues
+                columns={1}
+                rows={[
+                  { label: "Status", value: item.report.status.replace("_", " ").toLowerCase() },
+                  { label: "Reported by", value: item.report.reporter ?? "—" },
+                  { label: "Assigned to", value: item.report.assignedTo ?? "Unassigned" },
+                ]}
+              />
+              {item.accountId && (
+                <Link href={`/accounts/${item.accountId}`} className="inline-block font-medium text-navy-700 hover:text-brand-700">
+                  Open owner account
+                </Link>
+              )}
+            </>
+          ) : (
+            <>
+              <p className="text-label">Owner</p>
+              <Link href={`/accounts/${item.accountId}`} className="font-medium text-navy-700 hover:text-brand-700">
+                {item.accountName}
+              </Link>
+              <KeyValues
+                columns={1}
+                rows={[
+                  { label: "Account age", value: `${item.accountAgeDays} days` },
+                  { label: "Trust score", value: String(item.trustScore) },
+                  { label: "Prior violations", value: String(item.priorViolations) },
+                ]}
+              />
+            </>
+          )}
           {item.paidDaysPausedSince && (
             <p className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
               <PauseCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
@@ -156,7 +184,10 @@ export function ReviewCard({ item }: { item: ReviewQueueItem }) {
       </div>
 
       <div className="border-t border-line px-5 py-3.5">
-        <DecisionActions queue="review" itemId={item.id} itemLabel={item.title} actions={actionsFor(item)} />
+        <div className="flex flex-wrap items-center gap-3">
+          <DecisionActions queue="review" itemId={item.id} itemLabel={item.title} actions={actionsFor(item)} />
+          {item.report?.status === "OPEN" && <ClaimButton kind="report" id={item.id} permission="report.resolve" />}
+        </div>
       </div>
     </Card>
   );

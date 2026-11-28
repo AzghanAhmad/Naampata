@@ -5,7 +5,6 @@ import type {
   DeadLinkItem,
   HeldItem,
   ReviewQueueItem,
-  RuleHiddenItem,
   WatchEntry,
 } from "@/types/moderation";
 import { accounts, items, listings } from "./catalog";
@@ -364,17 +363,9 @@ export const deadLinks: DeadLinkItem[] = [
   { id: "dl-5002", feature: "opportunity", itemTitle: "Franchise partner wanted in San Antonio", url: "http://free-prizes.example/claim", brokenSince: daysAgo(8), unsafe: true, accountId: acc(12).id, targetHref: `/accounts/${acc(12).id}` },
 ];
 
-export const ruleHidden: RuleHiddenItem[] = [
-  { id: "rh-6001", feature: "offer", itemTitle: "Replica watches half price", matchedEntry: "replica", listName: "Banned words", hiddenAt: hoursAgo(20), accountId: acc(7).id, targetHref: `/items/${items.find((i) => i.accountId === acc(7).id)?.id ?? ""}` },
-  { id: "rh-6002", feature: "event", itemTitle: "Vape lounge night", matchedEntry: "vape", listName: "Regulated products", hiddenAt: hoursAgo(52), accountId: acc(15).id, targetHref: `/accounts/${acc(15).id}` },
-];
-
 export const watchList: WatchEntry[] = [
   { id: "wt-7001", pattern: "Review fraud-engine flag: 6 five-star reviews from new accounts in 2 hours", source: "RV 8.3", detectedAt: hoursAgo(5), targetLabel: listings[3].name, targetHref: `/listings/${listings[3].id}` },
   { id: "wt-7002", pattern: "Store subscription bought while purchases are blocked", source: "SP 11.5", detectedAt: hoursAgo(18), targetLabel: acc(2).displayName, targetHref: `/accounts/${acc(2).id}` },
   { id: "wt-7003", pattern: "Plan active on both stores", source: "SP 11.5", detectedAt: daysAgo(2), targetLabel: acc(14).displayName, targetHref: `/accounts/${acc(14).id}` },
   { id: "wt-7004", pattern: "Plan with more than one seat", source: "SP 11.5", detectedAt: daysAgo(4), targetLabel: acc(0).displayName, targetHref: `/accounts/${acc(0).id}` },
 ];
-
-/** AP 13: the item another admin decides first. Cleared after the first attempt. */
-export const raceItems = new Set(["rv-1004"]);

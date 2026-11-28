@@ -81,7 +81,7 @@ export function itemStateBadge(i: Pick<ItemBase, "state" | "daysExhausted">): { 
   if (i.daysExhausted && (i.state === "LIVE" || i.state === "SCHEDULED")) return { label: "Approved · not showing — buy days", tone: "warning" };
   const map: Record<ItemState, { label: string; tone: BadgeTone }> = {
     DRAFT: { label: "Draft", tone: "neutral" },
-    PENDING: { label: "Pending check", tone: "info" },
+    PENDING: { label: "Waiting for review", tone: "info" },
     SCHEDULED: { label: "Scheduled", tone: "navy" },
     LIVE: { label: "Live", tone: "success" },
     CANCELLED: { label: "Cancelled", tone: "neutral" },
