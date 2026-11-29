@@ -1,0 +1,135 @@
+# Deploying NAAMPATA on Railway
+
+Three services in one Railway project, plus a database:
+
+```
+Browser -> frontend-user  (Next.js)  --\
+Browser -> frontend-admin (Next.js)  ---+--> backend (NestJS API) --> PostgreSQL
+```
+
+Sign-in and refresh requests go through each frontend's own server (`/api/auth/*`), which keeps the refresh token in an
+HttpOnly cookie. Every other API call goes from the browser straight to the backend, so the backend must allow both
+frontend addresses (CORS).
+
+## 1. Database
+
+Project -> **New** -> **Database** -> **PostgreSQL**. Nothing else to configure. Its `DATABASE_URL=postgresql://postgres:nPNFwNlmFupbbEmVeiifciGVxItgyJKL@postgres-cc39.railway.internal:5432/railway` is referenced below.
+
+## 2. Backend service
+
+1. **New** -> **GitHub Repo** -> this repository. Name the service `backend`.
+2. Settings -> **Root Directory**: `backend`. Railway finds `backend/Dockerfile` and `backend/railway.json`
+   (start command `npm run start:railway`, health check `/health`).
+3. Settings -> **Networking** -> **Generate Domain**. Note the address, for example `https://backend-production-1234.up.railway.app`.
+4. **Variables** (Raw Editor). Generate each secret on your computer with
+   `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` (two different values):
+
+```
+NODE_ENV=production
+DATABASE_URL=${{Postgres.DATABASE_URL}}
+JWT_ACCESS_SECRET=<generated, 32+ characters>
+JWT_REFRESH_SECRET=<a different generated value>
+CORS_ORIGINS=https://<frontend-user-domain>,https://<frontend-admin-domain>
+FRONTEND_USER_URL=https://<frontend-user-domain>
+FRONTEND_ADMIN_URL=https://<frontend-admin-domain>
+LOG_LEVEL=info
+
+# First admin (created once by the seed; the password must be 16+ characters in production)
+SEED_ADMIN_EMAIL=admin@test.com
+SEED_ADMIN_PASSWORD=Admin1234
+SEED_ADMIN_NAME=Test Admin
+
+# Optional sample businesses so testers see a living directory
+SEED_DEMO_DATA=true
+SEED_DEMO_PASSWORD=<12+ characters, shared with testers>
+```
+
+   `${{Postgres.DATABASE_URL}}` assumes the database service is called `Postgres`; use its real name. Do not put
+   `PORT` in the variables: Railway sets it.
+
+5. Deploy. In the logs you should see the migration applied, `Seed complete.`, and `NAAMPATA API listening`.
+   Open `https://<backend-domain>/health` (expect `"status":"ok"`) and `https://<backend-domain>/api/docs` (Swagger).
+
+### What the deploy inserts
+
+Every deploy runs `prisma migrate deploy` (creates or updates tables) and then the seed. The seed is safe to repeat:
+it adds anything missing and never overwrites your data.
+
+- Roles and permissions (Super Admin, Content Moderator, List Manager, Support Agent, Business Owner and so on)
+- Business categories (8 groups with sub-categories)
+- Countries and cities (United States, Pakistan, United Kingdom; a few cities each)
+- Default alert rules
+- The Super Admin from `SEED_ADMIN_*` (only if that account does not exist yet)
+- With `SEED_DEMO_DATA=true`: three verified demo owners, each with one LIVE business (bakery in Austin, plumber in New
+  York, dentist in Lahore). Their emails are `owner.bakery@`, `owner.plumber@`, `owner.dental@` `demo.naampata.example`
+  and the password is `SEED_DEMO_PASSWORD`.
+
+Turn `SEED_DEMO_DATA` off (or delete it) for the real launch, and delete the demo accounts from the admin panel.
+
+## 3. Frontends
+
+Deploy the backend first: some public pages fetch data from the API while the frontend is being built. For **each** frontend service: root directory `frontend-user` / `frontend-admin`, generate a domain, then set variables.
+`NEXT_PUBLIC_*` values are baked in at build time, so **redeploy after changing them**.
+
+`frontend-user`:
+```
+NEXT_PUBLIC_API_URL=https://naampata-backend-production.up.railway.app/
+NEXT_PUBLIC_DATA_SOURCE=api
+NEXT_PUBLIC_SITE_URL=https://<frontend-user-domain>
+NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=            (leave empty until you have a valid key; see docs/google-maps-setup.md)
+```
+
+`frontend-admin`:
+```
+NEXT_PUBLIC_API_URL=https://naampata-backend-production.up.railway.app/
+NEXT_PUBLIC_DATA_SOURCE=api
+```
+
+Optional, both: `API_INTERNAL_URL=http://backend.railway.internal:<backend PORT>/api/v1` makes the server-side sign-in calls use
+Railway's private network. Skip it if unsure; the public address works.
+
+Then go back to the backend and make sure `CORS_ORIGINS`, `FRONTEND_USER_URL` and `FRONTEND_ADMIN_URL` hold the real frontend
+addresses (no trailing slash), and redeploy the backend.
+
+## 4. First sign-in (admin)
+
+1. Open the admin site, sign in with `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`.
+2. It asks for a new password (12+ characters) and shows a QR code. Scan it with an authenticator app, enter the 6-digit
+   code, and save the recovery code it shows once.
+3. After that, **delete `SEED_ADMIN_PASSWORD`** from the backend variables.
+
+## 5. Email
+
+Without SMTP the backend writes emails (verification links, password resets, admin invites) to its **log** instead of sending
+them. Fine for a first look, not for testers. Add an SMTP account (Brevo, Resend, Postmark, Gmail app password...):
+
+```
+EMAIL_HOST=smtp.example.com
+EMAIL_PORT=587
+EMAIL_SECURE=false
+EMAIL_USER=...
+EMAIL_PASSWORD=...
+EMAIL_FROM=NAAMPATA <no-reply@yourdomain.com>
+```
+
+## 6. Quick checks
+
+- User site -> Join -> create an account -> you land signed in; a verification email (or log line) appears.
+- Home page search shows the demo businesses (when demo data is on).
+- Admin site -> sign in with the code -> dashboard shows real counts.
+- If every data call returns 500 `DATABASE_ERROR` while `/health` says ok: the tables do not exist. The backend is running without
+  `prisma migrate deploy` (an old deploy, or the start command is not `npm run start:railway`). Redeploy the latest commit.
+- If the browser says "No 'Access-Control-Allow-Origin'": `CORS_ORIGINS` on the backend must contain the exact frontend origin
+  (`https://name.up.railway.app`, no path, no trailing slash). Check it with
+  `curl -i -H "Origin: https://<frontend>" https://<backend>/api/v1/categories` and look for `access-control-allow-origin`.
+- If a request goes to `https://<backend>/listings` (no `/api/v1`): `NEXT_PUBLIC_API_URL` is missing the suffix. The apps now add it
+  automatically, but the frontend must be rebuilt.
+- If sign-in says the service is unavailable: check the frontend variables (`NEXT_PUBLIC_API_URL` must end in `/api/v1`) and
+  that the frontend was redeployed after you set them.
+- If the browser console shows a CORS error: the frontend address is missing or has a trailing slash in `CORS_ORIGINS`.
+- If the first sign-in fails after repeated tries: login is rate limited (about 5 a minute per visitor); wait a minute.
+
+## 7. Not covered yet
+
+Backups (enable Railway database backups), your own domains, Google Maps key, and the features that have no backend yet
+(chat, saved, following, requests, affiliate, payments, photo upload). See the project report for the full list.

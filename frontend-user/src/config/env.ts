@@ -1,6 +1,13 @@
 /** Public, non-secret configuration only. Provider secrets live on the backend (Technical Stack 6.8). */
+/** Accepts the API address with or without /api/v1 (a missing suffix was the most common deployment mistake). */
+function normalizeApiUrl(raw: string): string {
+  const trimmed = raw.trim().replace(/\/+$/, "");
+  if (!trimmed) return "";
+  return /\/api\/v\d+$/.test(trimmed) ? trimmed : `${trimmed}/api/v1`;
+}
+
 export const env = {
-  apiUrl: process.env.NEXT_PUBLIC_API_URL ?? "",
+  apiUrl: normalizeApiUrl(process.env.NEXT_PUBLIC_API_URL ?? ""),
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "",
   /** "mock" serves data from services/mock until the NestJS API exists. */

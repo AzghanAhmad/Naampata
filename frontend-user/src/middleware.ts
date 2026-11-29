@@ -17,7 +17,8 @@ export function middleware(req: NextRequest) {
   if (LISTING_PATH.test(pathname) && deletedListingPaths.has(pathname)) {
     return new NextResponse(GONE_HTML, { status: 410, headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex" } });
   }
-  const hasSession =Boolean(req.cookies.get(SESSION_COOKIE)?.value);
+  // Only the flag written by the session proxy counts: a leftover demo cookie with another value must not trap a guest.
+  const hasSession = req.cookies.get(SESSION_COOKIE)?.value === "1";
 
   if (pathname.startsWith(PROTECTED_PREFIX) && !hasSession) {
     const url = req.nextUrl.clone();

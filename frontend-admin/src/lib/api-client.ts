@@ -85,6 +85,8 @@ export const authTokens = {
   clear() {
     accessToken = null;
     accessExpiresAt = 0;
+    // The flag cookie is readable on purpose, so it can be dropped here. The HttpOnly refresh cookie is cleared by the proxy.
+    if (typeof document !== "undefined") document.cookie = `${FLAG_COOKIE}=; path=/; max-age=0; SameSite=Strict`;
   },
   /** True when this browser holds a session that can be refreshed. */
   hasSession: () => typeof window !== "undefined" && (accessToken !== null || flagPresent()),

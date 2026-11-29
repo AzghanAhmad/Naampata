@@ -8,6 +8,7 @@ import { PrismaClient, RoleScope } from "@prisma/client";
 import * as argon2 from "argon2";
 import { PERMISSION_CATALOG, ROLE_DEFINITIONS } from "../src/common/constants/permissions";
 import { DEFAULT_ALERT_RULES } from "../src/alerts/alerts.constants";
+import { seedDemoData } from "./seed-demo";
 
 const prisma = new PrismaClient();
 
@@ -138,6 +139,7 @@ async function main() {
   await seedSuperAdmin();
   await seedCategories();
   await seedPlaces();
+  if (process.env.SEED_DEMO_DATA === "true") await seedDemoData(prisma);
   console.log("Seed complete.");
 }
 

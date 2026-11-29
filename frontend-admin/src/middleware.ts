@@ -6,7 +6,8 @@ import { SESSION_COOKIE } from "@/lib/session-cookie";
  * and the API enforces every key again server-side.
  */
 export function middleware(req: NextRequest) {
-  const hasSession = Boolean(req.cookies.get(SESSION_COOKIE)?.value);
+  // Only the flag written by the session proxy counts: a leftover demo cookie with another value must not trap a guest.
+  const hasSession = req.cookies.get(SESSION_COOKIE)?.value === "1";
   const { pathname, search } = req.nextUrl;
   const isLogin = pathname === "/login" || pathname.startsWith("/invite/");
 

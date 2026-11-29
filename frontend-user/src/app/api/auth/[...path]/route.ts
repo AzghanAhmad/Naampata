@@ -17,7 +17,13 @@ const COOKIE_PATH = "/api/auth";
 const MAX_AGE_SECONDS = 90 * 24 * 60 * 60; // user sessions expire after 90 idle days
 const SAME_SITE = "lax" as const;
 
-const upstreamBase = (process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/$/, "");
+function normalizeApiUrl(raw: string): string {
+  const trimmed = raw.trim().replace(/\/+$/, "");
+  if (!trimmed) return "";
+  return /\/api\/v\d+$/.test(trimmed) ? trimmed : `${trimmed}/api/v1`;
+}
+
+const upstreamBase = normalizeApiUrl(process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "");
 const secure = process.env.NODE_ENV === "production";
 
 function problem(status: number, code: string, message: string) {
@@ -34,10 +40,21 @@ function clearSession(res: NextResponse) {
   res.cookies.set(FLAG_COOKIE, "", { httpOnly: false, secure, sameSite: SAME_SITE, path: "/", maxAge: 0 });
 }
 
-/** Browsers always send Origin on cross-site POSTs: refuse any that is not this site. */
+/**
+ * Browsers always send Origin on cross-site POSTs: refuse any that is not this site. Behind a hosting proxy the
+ * request URL shows the container address, not the public one, so compare with the Host the visitor used.
+ */
 function sameOrigin(req: NextRequest) {
   const origin = req.headers.get("origin");
-  return !origin || origin === req.nextUrl.origin;
+  if (!origin) return true;
+  let originHost: string;
+  try {
+    originHost = new URL(origin).host;
+  } catch {
+    return false;
+  }
+  const host = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? req.nextUrl.host).split(",")[0].trim();
+  return originHost === host;
 }
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {

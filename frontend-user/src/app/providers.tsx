@@ -28,8 +28,14 @@ function AuthBootstrap() {
     });
     authService
       .me()
-      .then(setUser)
-      .catch(() => setUser(null));
+      .then((user) => {
+        if (!user) authTokens.clear(); // a stale session flag must not send a guest back to /account
+        setUser(user);
+      })
+      .catch(() => {
+        authTokens.clear();
+        setUser(null);
+      });
     return () => authTokens.onLost(null);
   }, [setUser, qc]);
   return null;
