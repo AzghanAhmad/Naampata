@@ -19,7 +19,7 @@ export function AddAdminDialog({ roles, onClose }: { roles: Role[]; onClose: () 
       open
       onClose={onClose}
       title="Add admin person"
-      description="They get an email link valid for 24 hours to set a password and 2FA."
+      description="They get an email link valid for 24 hours to set a password."
       size="lg"
       footer={
         <>

@@ -35,6 +35,8 @@ export function useLogin() {
   const [feedback, setFeedback] = useState<LoginFeedback>(NO_FEEDBACK);
   /** A recovery code to show once (after a recovery login, or on the very first sign-in of the first Super Admin). */
   const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
+  /** True when two-step sign-in is off: the new-password step then signs in directly. */
+  const [passwordOnly, setPasswordOnly] = useState(false);
   const [afterRecovery, setAfterRecovery] = useState<(() => void) | null>(null);
 
   const goHome = (session: AdminSession) => {
@@ -72,6 +74,16 @@ export function useLogin() {
   }
 
   async function route(result: PasswordStepResult): Promise<void> {
+    if (result.next === "signedIn") {
+      finish(result.result);
+      return;
+    }
+    if (result.next === "newPassword") {
+      setSetupToken(result.setupToken);
+      setPasswordOnly(true);
+      setStep("newPassword");
+      return;
+    }
     if (result.next === "code") {
       setChallengeToken(result.challengeToken);
       setStep("code");
@@ -119,14 +131,16 @@ export function useLogin() {
     submitRecovery: (code: string) => credentials && run(() => authService.useRecoveryCode(credentials.email, credentials.password, normalizeRecoveryCode(code)), route),
     submitNewPassword: (password: string) =>
       setupToken &&
-      run(
+      (passwordOnly
+        ? run(() => authService.resetPassword(setupToken, password), finish)
+        : run(
         () => authService.startSetup(setupToken, password),
         (s) => {
           setSetup(s);
           setSetupToken(s.setupToken);
           setStep("setup");
         },
-      ),
+      )),
     submitSetupCode: (code: string) => setup && run(() => authService.confirmSetup(setup.setupToken, code), finish),
     goTo: (s: LoginStep) => {
       setFeedback(NO_FEEDBACK);

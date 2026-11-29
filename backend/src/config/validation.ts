@@ -24,6 +24,7 @@ export const validationSchema = Joi.object({
   ADMIN_LOCK_WINDOW_MINUTES: Joi.number().integer().min(1).default(15),
   ADMIN_LOCK_MINUTES: Joi.number().integer().min(1).default(30),
   ADMIN_TOTP_ISSUER: Joi.string().default("NAAMPATA Admin"),
+  ADMIN_2FA_REQUIRED: Joi.boolean().truthy("true").falsy("false").default(false),
 
   SEARCH_PROVIDER: Joi.string().valid("database", "google", "opensearch").default("database"),
   GOOGLE_API_KEY: Joi.string().allow("").default(""),

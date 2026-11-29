@@ -93,7 +93,7 @@ export function SessionTimeout() {
       title={byMax ? "Your session reaches its 12-hour limit" : "You will be signed out soon"}
       description={
         byMax
-          ? "Admin sessions last at most 12 hours. Anything not yet confirmed will be lost; sign in again with your 2FA code to continue."
+          ? "Admin sessions last at most 12 hours. Anything not yet confirmed will be lost; sign in again to continue."
           : "Admin sessions end after 30 minutes without activity. Anything not yet confirmed will be lost."
       }
       footer={

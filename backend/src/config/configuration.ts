@@ -8,7 +8,7 @@ export interface AppConfig {
   cors: { origins: string[] };
   frontend: { userUrl: string; adminUrl: string };
   throttle: { ttlSeconds: number; limit: number };
-  adminLock: { attempts: number; windowMinutes: number; lockMinutes: number; totpIssuer: string };
+  adminLock: { attempts: number; windowMinutes: number; lockMinutes: number; totpIssuer: string; require2fa: boolean };
   search: { provider: "database" | "google" | "opensearch"; googleApiKey: string; googleEngineId: string; opensearchUrl: string };
   email: { provider: "" | "brevo" | "resend" | "smtp" | "console"; apiKey: string; host: string; port: number; secure: boolean; user: string; password: string; from: string };
 }
@@ -40,6 +40,8 @@ export default (): AppConfig => ({
     windowMinutes: Number(process.env.ADMIN_LOCK_WINDOW_MINUTES ?? 15),
     lockMinutes: Number(process.env.ADMIN_LOCK_MINUTES ?? 30),
     totpIssuer: process.env.ADMIN_TOTP_ISSUER ?? "NAAMPATA Admin",
+    /** Off by default: admins sign in with email and password only. Set ADMIN_2FA_REQUIRED=true to bring the authenticator step back. */
+    require2fa: process.env.ADMIN_2FA_REQUIRED === "true",
   },
   search: {
     provider: (process.env.SEARCH_PROVIDER as AppConfig["search"]["provider"]) ?? "database",

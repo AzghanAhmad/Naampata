@@ -39,7 +39,7 @@ function build() {
     verifyAsync: jest.fn(async (t: string) => JSON.parse(t.replace("signed:", ""))),
   };
   const config: any = {
-    get: jest.fn((k: string) => (k === "adminLock" ? { attempts: 5, windowMinutes: 15, lockMinutes: 30, totpIssuer: "NAAMPATA Admin" } : { refreshSecret: "rs" })),
+    get: jest.fn((k: string) => (k === "adminLock" ? { attempts: 5, windowMinutes: 15, lockMinutes: 30, totpIssuer: "NAAMPATA Admin", require2fa: true } : { refreshSecret: "rs" })),
   };
   const svc = new AdminAuthService(prisma, passwords, sessions, principals, audit, jwt, config);
   return { svc, prisma, tx, passwords, sessions, audit, jwt };

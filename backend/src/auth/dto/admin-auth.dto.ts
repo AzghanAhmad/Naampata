@@ -55,6 +55,20 @@ export class AdminInviteAcceptDto {
   password: string;
 }
 
+export class AdminPasswordResetDto {
+  @ApiProperty({ description: "setupToken from the login step (valid 15 minutes)." })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(2000)
+  setupToken: string;
+
+  @ApiProperty({ minLength: ADMIN_PASSWORD_MIN })
+  @IsString()
+  @MinLength(ADMIN_PASSWORD_MIN)
+  @MaxLength(PASSWORD_MAX)
+  newPassword: string;
+}
+
 export class AdminTwoFactorSetupDto {
   @ApiProperty({ description: "setupToken from the login, recovery or invite step (valid 15 minutes)." })
   @IsString()
@@ -111,6 +125,7 @@ export class AdminChallengeResponseDto {
   @ApiPropertyOptional() setupRequired?: boolean;
   @ApiPropertyOptional({ description: "Token for /auth/admin/2fa/setup and /confirm." }) setupToken?: string;
   @ApiPropertyOptional() mustResetPassword?: boolean;
+  @ApiPropertyOptional({ description: "Without 2FA: the account must choose a new password at /auth/admin/password/reset." }) passwordResetRequired?: boolean;
   @ApiPropertyOptional({ description: "Shown once after a recovery login." }) recoveryCode?: string;
 }
 

@@ -112,7 +112,7 @@ so nobody receives anything. Railway also blocks SMTP on its smaller plans, so u
 ```
 EMAIL_PROVIDER=brevo
 EMAIL_API_KEY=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
-EMAIL_FROM=NAAMPATA <the address you verified in step 2>
+EMAIL_FROM=NAAMPATA <fastnuces22@gmail.com>
 ```
 
 5. Redeploy the backend. The log should say `Email provider: brevo`. Then use **Send again** on the "Verify to post" banner.

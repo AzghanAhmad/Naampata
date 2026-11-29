@@ -28,7 +28,8 @@ interface AdminSessionResponse {
   recoveryCode?: string;
 }
 
-interface ChallengeResponse {
+interface ChallengeResponse extends Partial<AdminSessionResponse> {
+  passwordResetRequired?: boolean;
   twoFactorRequired?: boolean;
   challengeToken?: string;
   setupRequired?: boolean;
@@ -91,6 +92,8 @@ function startSession(res: AdminSessionResponse): SignInResult {
 }
 
 function nextStep(res: ChallengeResponse): PasswordStepResult {
+  if (res.accessToken && res.admin) return { next: "signedIn", result: startSession(res as AdminSessionResponse) };
+  if (res.passwordResetRequired && res.setupToken) return { next: "newPassword", setupToken: res.setupToken };
   if (res.twoFactorRequired && res.challengeToken) return { next: "code", challengeToken: res.challengeToken };
   if (res.setupRequired && res.setupToken) return { next: "setup", setupToken: res.setupToken, mustResetPassword: Boolean(res.mustResetPassword), recoveryCode: res.recoveryCode };
   throw new Error("The sign-in service answered in a way this screen does not understand.");
@@ -124,14 +127,21 @@ export const authService = {
     return api.post<TwoFactorSetup>("/auth/admin/2fa/setup", { setupToken, ...(newPassword ? { newPassword } : {}) }, { anonymous: true });
   },
 
+  /** Two-step sign-in off: replaces a temporary password and signs the admin in. */
+  async resetPassword(setupToken: string, newPassword: string): Promise<SignInResult> {
+    return startSession(await api.post<AdminSessionResponse>("/auth/admin/password/reset", { setupToken, newPassword }, { anonymous: true }));
+  },
+
   /** Confirms the first code; signs the admin in. */
   async confirmSetup(setupToken: string, code: string): Promise<SignInResult> {
     return startSession(await api.post<AdminSessionResponse>("/auth/admin/2fa/confirm", { setupToken, code }, { anonymous: true }));
   },
 
   /** AP 3.5: the emailed link (valid 24 hours) sets the password and returns the authenticator enrolment. */
-  async acceptInvite(token: string, password: string): Promise<TwoFactorSetup> {
-    return api.post<TwoFactorSetup>("/auth/admin/invite/accept", { token, password }, { anonymous: true });
+  async acceptInvite(token: string, password: string): Promise<TwoFactorSetup | SignInResult> {
+    const res = await api.post<TwoFactorSetup & Partial<AdminSessionResponse>>("/auth/admin/invite/accept", { token, password }, { anonymous: true });
+    if (res.accessToken && res.admin) return startSession(res as AdminSessionResponse);
+    return res;
   },
 
   /** Ends the session on the server (best effort), then forgets the tokens whatever the answer was. */

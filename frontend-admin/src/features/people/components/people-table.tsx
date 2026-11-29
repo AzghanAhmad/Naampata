@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MoreHorizontal, ShieldCheck, ShieldOff } from "lucide-react";
+import { MoreHorizontal } from "lucide-react";
 import { Button, ConfirmDialog, DataTable, Dropdown, Modal, type Column, type DropdownItem } from "@/components/ui";
 import { StateBadge } from "@/components/admin/state-badge";
 import { formatDateTime } from "@/lib/format";
@@ -26,10 +26,10 @@ function actionsFor(p: AdminPerson, isSelf: boolean): AdminPersonAction[] {
   const own: AdminPersonAction[] = isSelf ? [] : ["suspend", "remove"];
   switch (p.state) {
     case "active":
-      return [...own, "force_password_reset", "reset_2fa"];
+      return [...own, "force_password_reset"];
     case "locked":
       // A locked account is released with "Make active".
-      return ["unsuspend", ...(isSelf ? [] : ["remove" as const]), "force_password_reset", "reset_2fa"];
+      return ["unsuspend", ...(isSelf ? [] : ["remove" as const]), "force_password_reset"];
     case "suspended":
       return isSelf ? ["unsuspend"] : ["unsuspend", "remove"];
     case "invited":
@@ -52,7 +52,6 @@ export function PeopleTable({ people, roles, loading, error, onRetry }: { people
     { key: "roles", header: "Roles", cell: (p) => <span className="text-sm">{p.roles.map((r) => r.name).join(", ")}</span> },
     { key: "state", header: "State", cell: (p) => <StateBadge state={p.state} /> },
     { key: "login", header: "Last login", cell: (p) => formatDateTime(p.lastLoginAt), sortValue: (p) => p.lastLoginAt ?? "", hideable: true },
-    { key: "2fa", header: "2FA", cell: (p) => (p.twoFactorOn ? <span className="inline-flex items-center gap-1 text-success"><ShieldCheck className="h-4 w-4" aria-hidden /> On</span> : <span className="inline-flex items-center gap-1 text-muted"><ShieldOff className="h-4 w-4" aria-hidden /> Off</span>) },
   ];
 
   return (

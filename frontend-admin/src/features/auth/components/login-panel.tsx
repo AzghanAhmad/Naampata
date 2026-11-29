@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, KeyRound, Lock, Mail, ShieldCheck } from "lucide-react";
-import { Button, Field, Input, Notice } from "@/components/ui";
+import { Button, Field, Input, Notice, PasswordInput } from "@/components/ui";
 import { OtpInput } from "@/components/forms/otp-input";
 import { newPasswordSchema, passwordStepSchema, recoverySchema, type NewPasswordForm, type PasswordStepForm, type RecoveryForm } from "../schemas/login.schema";
 import { useLogin, type LoginFeedback } from "../hooks/use-login";
@@ -28,10 +28,10 @@ function PasswordStep({ onSubmit, pending, locked }: { onSubmit: (v: PasswordSte
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
       <Field label="Work email" htmlFor="email" error={formState.errors.email?.message}>
-        <Input id="email" type="email" autoComplete="username" leftIcon={<Mail className="h-4 w-4" />} invalid={!!formState.errors.email} {...register("email")} />
+        <Input id="email" type="email" autoComplete="username" placeholder="you@company.com" leftIcon={<Mail className="h-4 w-4" />} invalid={!!formState.errors.email} {...register("email")} />
       </Field>
       <Field label="Password" htmlFor="password" error={formState.errors.password?.message}>
-        <Input id="password" type="password" autoComplete="current-password" leftIcon={<Lock className="h-4 w-4" />} invalid={!!formState.errors.password} {...register("password")} />
+        <PasswordInput id="password" autoComplete="current-password" placeholder="Enter your password" leftIcon={<Lock className="h-4 w-4" />} invalid={!!formState.errors.password} {...register("password")} />
       </Field>
       <Button type="submit" variant="navy" size="lg" className="w-full" loading={pending} disabled={locked}>
         Continue
@@ -63,12 +63,12 @@ function NewPasswordStep({ onSubmit, pending }: { onSubmit: (password: string) =
   const { register, handleSubmit, formState } = useForm<NewPasswordForm>({ resolver: zodResolver(newPasswordSchema) });
   return (
     <form onSubmit={handleSubmit((v) => onSubmit(v.password))} className="space-y-4" noValidate>
-      <Notice tone="info">You must choose a new password before you set up your authenticator.</Notice>
+      <Notice tone="info">You must choose a new password before you continue.</Notice>
       <Field label="New password" htmlFor="new-password" error={formState.errors.password?.message} hint="At least 12 characters, checked against a list of leaked passwords.">
-        <Input id="new-password" type="password" autoComplete="new-password" maxLength={64} leftIcon={<Lock className="h-4 w-4" />} invalid={!!formState.errors.password} {...register("password")} />
+        <PasswordInput id="new-password" autoComplete="new-password" maxLength={64} placeholder="At least 12 characters" leftIcon={<Lock className="h-4 w-4" />} invalid={!!formState.errors.password} {...register("password")} />
       </Field>
       <Field label="Type it again" htmlFor="new-password-confirm" error={formState.errors.confirm?.message}>
-        <Input id="new-password-confirm" type="password" autoComplete="new-password" maxLength={64} leftIcon={<Lock className="h-4 w-4" />} invalid={!!formState.errors.confirm} {...register("confirm")} />
+        <PasswordInput id="new-password-confirm" autoComplete="new-password" maxLength={64} placeholder="Repeat the new password" leftIcon={<Lock className="h-4 w-4" />} invalid={!!formState.errors.confirm} {...register("confirm")} />
       </Field>
       <Button type="submit" variant="navy" size="lg" className="w-full" loading={pending}>
         Continue
@@ -99,7 +99,7 @@ function EndedNotice() {
   if (ended !== "idle" && ended !== "max") return null;
   return (
     <Notice tone="info" title={ended === "idle" ? "Signed out after 30 minutes idle" : "Signed out after 12 hours"}>
-      Your session ended and nothing unconfirmed was saved. Sign in again with your 2FA code.
+      Your session ended and nothing unconfirmed was saved. Sign in again to continue.
     </Notice>
   );
 }

@@ -62,7 +62,11 @@ export type LoginStep = "password" | "code" | "recovery" | "newPassword" | "setu
 /** Step 1 of sign-in: either the account has 2FA (enter the code) or it still has to set it up. */
 export type PasswordStepResult =
   | { next: "code"; challengeToken: string }
-  | { next: "setup"; setupToken: string; mustResetPassword: boolean; recoveryCode?: string };
+  | { next: "setup"; setupToken: string; mustResetPassword: boolean; recoveryCode?: string }
+  /** Two-step sign-in is off: the password alone signed the admin in. */
+  | { next: "signedIn"; result: SignInResult }
+  /** Two-step sign-in is off, but a temporary password must be replaced first. */
+  | { next: "newPassword"; setupToken: string };
 
 /** Shown to the person once and never stored: the authenticator enrolment details. */
 export interface TwoFactorSetup {

@@ -3,6 +3,8 @@
  * Needs: DATABASE_URL, JWT_*_SECRET, SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD in the environment.
  */
 import "reflect-metadata";
+// The suite covers the two-step sign-in, which is off by default.
+process.env.ADMIN_2FA_REQUIRED = "true";
 import { INestApplication, ValidationPipe } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import * as argon2 from "argon2";
