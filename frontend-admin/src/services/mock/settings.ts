@@ -375,3 +375,8 @@ export const reasonLists: ReasonList[] = [
   { id: "days", label: "Add or remove days", reasons: [...DAYS_REASONS] },
   { id: "chat_open", label: "Open a chat", reasons: [...CHAT_OPEN_REASONS] },
 ];
+
+/* ADMIN_LIVE_TRIM: the editable lists have no backend yet. Outside demo mode they start empty instead of sample words. */
+if (process.env.NEXT_PUBLIC_DATA_SOURCE === "api" && !!process.env.NEXT_PUBLIC_API_URL) {
+  for (const l of lists) l.entries = [];
+}

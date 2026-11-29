@@ -10,7 +10,7 @@ export interface AppConfig {
   throttle: { ttlSeconds: number; limit: number };
   adminLock: { attempts: number; windowMinutes: number; lockMinutes: number; totpIssuer: string };
   search: { provider: "database" | "google" | "opensearch"; googleApiKey: string; googleEngineId: string; opensearchUrl: string };
-  email: { host: string; port: number; secure: boolean; user: string; password: string; from: string };
+  email: { provider: "" | "brevo" | "resend" | "smtp" | "console"; apiKey: string; host: string; port: number; secure: boolean; user: string; password: string; from: string };
 }
 
 export default (): AppConfig => ({
@@ -48,6 +48,8 @@ export default (): AppConfig => ({
     opensearchUrl: process.env.OPENSEARCH_URL ?? "",
   },
   email: {
+    provider: (process.env.EMAIL_PROVIDER ?? "") as AppConfig["email"]["provider"],
+    apiKey: process.env.EMAIL_API_KEY ?? "",
     host: process.env.EMAIL_HOST ?? "",
     port: Number(process.env.EMAIL_PORT ?? 587),
     secure: process.env.EMAIL_SECURE === "true",

@@ -31,3 +31,14 @@ export const searchHealth: SearchHealth = {
   flaggedAccountSearches: [{ accountId: "acc-1009", searches30d: 412, flaggedFor: "Rate-limit abuse" }],
   categoryGaps: [{ words: "drone repair", searches: 37 }, { words: "notary", searches: 21 }],
 };
+
+/* ADMIN_LIVE_TRIM: no backend yet. Outside demo mode show no invented numbers, keys or overrides. */
+if (process.env.NEXT_PUBLIC_DATA_SOURCE === "api" && !!process.env.NEXT_PUBLIC_API_URL) {
+  for (const list of [cacheClears, rateOverrides, mapKeys] as unknown[][]) list.length = 0;
+  Object.assign(indexStatus, { lastRebuildAt: null, lastRebuildBy: null, mismatches: 0 });
+  Object.assign(searchHealth, {
+    indexed: 0, searchableInDatabase: 0, requestsPerMinute: 0, medianAnswerMs: 0, p95AnswerMs: 0, failures24h: 0, indexLagSeconds: 0,
+    cache: { hitRatePercent: 0, clearsFired: 0, warmJobsDone: 0 },
+    rateLimitHits: [], flaggedAccountSearches: [], categoryGaps: [],
+  });
+}

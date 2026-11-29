@@ -14,7 +14,10 @@ import { currentActor, nextId } from "./mock/helpers";
 export const reportsService = {
   async get(slug: string): Promise<PassiveReport> {
     const report = buildPassiveReport(slug);
-    return report ? delay(report) : fail(404, "NOT_FOUND", "Report not found.");
+    if (!report) return fail(404, "NOT_FOUND", "Report not found.");
+    // ADMIN_LIVE_TRIM: no backend yet, so outside demo mode the tables are shown without invented rows.
+    if (!useMocks) return delay({ ...report, tables: report.tables.map((t) => ({ ...t, rows: [] })), rowActions: undefined });
+    return delay(report);
   },
 
   /** BL 11.8: one tap adds one typed language; Remove takes one name out of the suggestion pool (BL 4.13.8). */

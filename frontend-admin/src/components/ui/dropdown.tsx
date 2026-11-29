@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 
@@ -26,14 +27,34 @@ export function Dropdown({
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  // The menu is drawn in the page body so a table or card with overflow hidden cannot clip it.
+  const [pos, setPos] = useState<{ top: number; left?: number; right?: number } | null>(null);
+
+  const toggle = () => {
+    if (!open && ref.current) {
+      const r = ref.current.getBoundingClientRect();
+      const flip = window.innerHeight - r.bottom < 280 && r.top > 280;
+      setPos({
+        top: flip ? Math.max(8, r.top - 8 - 40 * 6) : r.bottom + 8,
+        ...(align === "right" ? { right: Math.max(8, window.innerWidth - r.right) } : { left: Math.max(8, r.left) }),
+      });
+    }
+    setOpen((o) => !o);
+  };
 
   useEffect(() => {
     if (!open) return;
-    const onDoc = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const onDoc = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && !menuRef.current?.contains(e.target as Node) && setOpen(false);
+    const close = () => setOpen(false);
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("mousedown", onDoc);
     document.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
     return () => {
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
       document.removeEventListener("mousedown", onDoc);
       document.removeEventListener("keydown", onKey);
     };
@@ -47,16 +68,15 @@ export function Dropdown({
 
   return (
     <div ref={ref} className="relative">
-      <button type="button" aria-haspopup="menu" aria-expanded={open} aria-label={label} onClick={() => setOpen((o) => !o)} className="rounded-xl">
+      <button type="button" aria-haspopup="menu" aria-expanded={open} aria-label={label} onClick={toggle} className="rounded-xl">
         {trigger}
       </button>
-      {open && (
+      {open && pos && typeof document !== "undefined" && createPortal(
         <div
+          ref={menuRef}
           role="menu"
-          className={cn(
-            "absolute z-40 mt-2 min-w-52 animate-fade-in rounded-xl border border-line bg-surface p-1.5 shadow-raised",
-            align === "right" ? "right-0" : "left-0",
-          )}
+          style={{ position: "fixed", top: pos.top, left: pos.left, right: pos.right }}
+          className="z-[100] max-h-[70vh] min-w-52 animate-fade-in overflow-y-auto rounded-xl border border-line bg-surface p-1.5 shadow-raised"
         >
           {items.map((item, idx) =>
             item === "separator" ? (
@@ -83,7 +103,8 @@ export function Dropdown({
               </button>
             ),
           )}
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

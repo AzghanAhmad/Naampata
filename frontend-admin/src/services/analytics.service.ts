@@ -1,3 +1,4 @@
+import { useMocks } from "@/config/env";
 import { api } from "@/lib/api-client";
 import { FLOOR_TEXT } from "@/types/analytics";
 import type {
@@ -171,6 +172,9 @@ export const analyticsService = {
     // NO BACKEND YET: revenue, queue health, fraud, duplicates, store reversals, provider health, image-scan cost,
     // business reports, marketing email, offers, events, opportunities, requests, chat, plan money, deletions and
     // maps have no analytics endpoint. The screen shows sample data and says so.
+    if (!useMocks) {
+      return { id, generatedAt: new Date().toISOString(), tiles: [], note: "This report has no data source yet, so nothing is shown. No sample numbers are used." };
+    }
     return { ...buildSection(id, filters), demo: true };
   },
 

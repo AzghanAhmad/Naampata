@@ -30,6 +30,8 @@ export const validationSchema = Joi.object({
   GOOGLE_SEARCH_ENGINE_ID: Joi.string().allow("").default(""),
   OPENSEARCH_URL: Joi.string().allow("").default(""),
 
+  EMAIL_PROVIDER: Joi.string().valid("", "brevo", "resend", "smtp", "console").default(""),
+  EMAIL_API_KEY: Joi.string().allow("").default(""),
   EMAIL_HOST: Joi.string().allow("").default(""),
   EMAIL_PORT: Joi.number().port().default(587),
   EMAIL_SECURE: Joi.boolean().default(false),

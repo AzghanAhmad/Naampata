@@ -369,3 +369,8 @@ export const watchList: WatchEntry[] = [
   { id: "wt-7003", pattern: "Plan active on both stores", source: "SP 11.5", detectedAt: daysAgo(2), targetLabel: acc(14).displayName, targetHref: `/accounts/${acc(14).id}` },
   { id: "wt-7004", pattern: "Plan with more than one seat", source: "SP 11.5", detectedAt: daysAgo(4), targetLabel: acc(0).displayName, targetHref: `/accounts/${acc(0).id}` },
 ];
+
+/* ADMIN_LIVE_TRIM: these queues have no backend yet. Outside demo mode they start empty instead of showing sample rows. */
+if (process.env.NEXT_PUBLIC_DATA_SOURCE === "api" && !!process.env.NEXT_PUBLIC_API_URL) {
+  for (const list of [heldItems, banConfirmations, csamFlags, deadLinks, watchList] as unknown[][]) list.length = 0;
+}

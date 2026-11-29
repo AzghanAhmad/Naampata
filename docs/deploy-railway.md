@@ -98,19 +98,27 @@ addresses (no trailing slash), and redeploy the backend.
    code, and save the recovery code it shows once.
 3. After that, **delete `SEED_ADMIN_PASSWORD`** from the backend variables.
 
-## 5. Email
+## 5. Email (Brevo)
 
-Without SMTP the backend writes emails (verification links, password resets, admin invites) to its **log** instead of sending
-them. Fine for a first look, not for testers. Add an SMTP account (Brevo, Resend, Postmark, Gmail app password...):
+Until email is configured the backend only writes emails (verification links, password resets, admin invites) to its **log**,
+so nobody receives anything. Railway also blocks SMTP on its smaller plans, so use Brevo's HTTPS API:
+
+1. Create a free Brevo account (300 emails a day).
+2. Brevo -> **Senders, Domains & Dedicated IPs** -> **Senders** -> add the address you will send from and click the link Brevo
+   emails you. Only a verified address can send. (For real launch, authenticate your whole domain too, so mail does not land in spam.)
+3. Brevo -> your name (top right) -> **SMTP & API** -> **API Keys** -> **Generate a new API key**. Copy it (starts with `xkeysib-`).
+4. Railway -> backend -> Variables:
 
 ```
-EMAIL_HOST=smtp.example.com
-EMAIL_PORT=587
-EMAIL_SECURE=false
-EMAIL_USER=...
-EMAIL_PASSWORD=...
-EMAIL_FROM=NAAMPATA <no-reply@yourdomain.com>
+EMAIL_PROVIDER=brevo
+EMAIL_API_KEY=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
+EMAIL_FROM=NAAMPATA <the address you verified in step 2>
 ```
+
+5. Redeploy the backend. The log should say `Email provider: brevo`. Then use **Send again** on the "Verify to post" banner.
+
+If a mail does not arrive, the backend log shows `Sending "..." via brevo failed: brevo answered 400/401...`: 401 means a wrong key,
+400 usually means the sender address is not verified. Also check Brevo -> Transactional -> Logs and the spam folder.
 
 ## 6. Quick checks
 
