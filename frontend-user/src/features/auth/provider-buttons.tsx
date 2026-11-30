@@ -76,7 +76,7 @@ export function ProviderButtons({ returnTo }: { returnTo: string }) {
   goRef.current = go;
 
   useEffect(() => {
-    if (useMocks || !env.googleClientId) return;
+    if (!env.googleClientId) return;
     let alive = true;
     loadGoogleScript()
       .then(() => {
@@ -121,14 +121,10 @@ export function ProviderButtons({ returnTo }: { returnTo: string }) {
     }
   }
 
-  const notConfigured = !useMocks && !env.googleClientId;
+  const notConfigured = !env.googleClientId;
   return (
     <div className="space-y-2">
-      {useMocks ? (
-        <Button variant="outline" className="w-full" onClick={() => setPicking("GOOGLE")}>
-          <GoogleMark /> Continue with Google
-        </Button>
-      ) : notConfigured ? (
+      {notConfigured ? (
         <Button variant="outline" className="w-full" disabled>
           <GoogleMark /> Google sign-in is not set up yet
         </Button>
@@ -138,25 +134,6 @@ export function ProviderButtons({ returnTo }: { returnTo: string }) {
         </div>
       )}
       {error && <Notice tone="danger">{error}</Notice>}
-      {useMocks && (
-        <Modal open={!!picking} onClose={() => setPicking(null)} size="sm" title={`Continue with ${picking ? PROVIDER_LABEL[picking] : ""}`} description="Development mock: choose what the provider returns.">
-          <ul className="space-y-2">
-            {SCENARIOS.filter((sc) => !sc.only || sc.only === picking).map((sc) => (
-              <li key={sc.value}>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => runMock(sc.value)}
-                  className="w-full rounded-xl border border-line px-4 py-3 text-left hover:border-brand-500 hover:bg-brand-50 disabled:opacity-50"
-                >
-                  <span className="block text-sm font-medium text-ink">{sc.label}</span>
-                  <span className="block text-caption">{sc.hint}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Modal>
-      )}
     </div>
   );
 }
