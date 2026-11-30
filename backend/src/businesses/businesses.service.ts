@@ -224,6 +224,22 @@ export class BusinessesService {
     return { id, status: BusinessStatus.DELETED };
   }
 
+  /** Plan switch without payment (payments are not built yet): the owner moves the business between Free and Paid. */
+  async changePlan(id: string, user: Principal, plan: PlanTier, ip?: string) {
+    const business = await this.access.requireOwner(id, user.id);
+    if (business.status === BusinessStatus.DELETED) throw new ConflictException("This business was deleted.");
+    if (business.plan === plan) return { id, plan, changed: false };
+    if (plan === PlanTier.FREE) {
+      const gallery = await this.prisma.businessMedia.count({ where: { businessId: id } });
+      if (gallery > FREE_GALLERY_LIMIT) throw new ConflictException(`The Free plan holds ${FREE_GALLERY_LIMIT} gallery photos. Remove ${gallery - FREE_GALLERY_LIMIT} first, then switch.`);
+    }
+    await this.prisma.$transaction(async (tx) => {
+      await tx.business.update({ where: { id }, data: { plan } });
+      await this.audit.recordInTx(tx, { actorId: user.id, actorType: ActorType.USER, action: "BUSINESS_PLAN_CHANGED", resourceType: "Business", resourceId: id, oldValue: { plan: business.plan }, newValue: { plan }, ipAddress: ip });
+    });
+    return { id, plan, changed: true };
+  }
+
   async deactivate(id: string, user: Principal) {
     await this.access.requireManage(id, user.id);
     return this.moveOwnerState(id, [BusinessStatus.LIVE], BusinessStatus.DEACTIVATED, "Only a live business can be deactivated.");

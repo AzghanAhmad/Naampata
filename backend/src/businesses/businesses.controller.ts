@@ -3,13 +3,14 @@ import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagg
 import { Audience, ClientInfo, ClientInfoValue, CurrentUser, OptionalAuth, Permissions } from "../common/decorators";
 import { PERMISSIONS } from "../common/constants/permissions";
 import type { Principal } from "../common/interfaces/principal";
+import { PlanTier } from "@prisma/client";
 import { BusinessesService } from "./businesses.service";
 import { BusinessModerationService } from "./business-moderation.service";
 import { BusinessMembersService } from "./business-members.service";
 import { BusinessMediaService } from "./business-media.service";
 import { CreateBusinessDto } from "./dto/create-business.dto";
 import { UpdateBusinessDto } from "./dto/update-business.dto";
-import { AddMemberDto, DeleteBusinessDto, OptionalNoteDto, ReasonDto, UpdateMemberDto } from "./dto/misc.dto";
+import { AddMemberDto, ChangePlanDto, DeleteBusinessDto, OptionalNoteDto, ReasonDto, UpdateMemberDto } from "./dto/misc.dto";
 import { AddMediaDto } from "./dto/media.dto";
 import { ReplaceHoursDto } from "./dto/hours.dto";
 
@@ -73,6 +74,15 @@ export class BusinessesController {
   @ApiResponse({ status: 200, description: "Business soft-deleted" })
   remove(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() user: Principal, @Body() dto: DeleteBusinessDto, @ClientInfo() client: ClientInfoValue) {
     return this.businesses.remove(id, user, dto.confirmName, client.ipAddress);
+  }
+
+  @Post(":id/plan")
+  @HttpCode(200)
+  @Audience("USER")
+  @ApiOperation({ summary: "Switch the business between the Free and Paid plan (no payment yet; owner only)" })
+  @ApiResponse({ status: 200, description: "{ id, plan, changed }" })
+  changePlan(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() user: Principal, @Body() dto: ChangePlanDto, @ClientInfo() client: ClientInfoValue) {
+    return this.businesses.changePlan(id, user, dto.plan as PlanTier, client.ipAddress);
   }
 
   @Post(":id/deactivate")

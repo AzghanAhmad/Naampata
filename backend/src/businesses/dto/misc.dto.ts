@@ -2,6 +2,11 @@ import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { BusinessMemberRole } from "@prisma/client";
 import { IsEmail, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, Min, MaxLength, MinLength } from "class-validator";
 
+export class ChangePlanDto {
+  @IsIn(["FREE", "PAID"])
+  plan: "FREE" | "PAID";
+}
+
 export class DeleteBusinessDto {
   @ApiProperty({ description: "The business name typed exactly, to confirm deletion" })
   @IsString()

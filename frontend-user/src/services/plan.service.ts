@@ -15,6 +15,10 @@ export const planService = {
     if (useMocks) return delay(planFeatures, 0);
     return api.get(`/plans/features`, { next: { revalidate: 3600 } });
   },
+  /** Switches the business between Free and Paid. No payment is taken yet. */
+  async switchPlan(businessId: string, plan: "FREE" | "PAID"): Promise<{ id: string; plan: "FREE" | "PAID"; changed: boolean }> {
+    return api.post(`/businesses/${businessId}/plan`, { plan });
+  },
   subscription(): Promise<Subscription> {
     if (useMocks) return delay(subscription);
     return api.get(`/me/subscription`);

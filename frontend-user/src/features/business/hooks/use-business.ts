@@ -224,6 +224,20 @@ export function useDeleteDraft() {
   });
 }
 
+export function useSwitchPlan() {
+  const id = useListingId();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (plan: "FREE" | "PAID") => planService.switchPlan(id!, plan),
+    onSuccess: (r) => {
+      void qc.invalidateQueries({ queryKey: businessKeys.listing(r.id) });
+      void qc.invalidateQueries({ queryKey: businessKeys.plan });
+      toast.success(r.plan === "PAID" ? "You are now on the Paid plan" : "You are now on the Free plan");
+    },
+    onError: (e) => toast.error("Couldn't switch plan", errMsg(e)),
+  });
+}
+
 export function usePlanData(countryCode: string) {
   const pricing = useQuery({ queryKey: [...businessKeys.plan, "pricing", countryCode], queryFn: () => planService.pricing(countryCode) });
   const features = useQuery({ queryKey: [...businessKeys.plan, "features"], queryFn: planService.features });

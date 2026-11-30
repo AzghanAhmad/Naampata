@@ -2,13 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Badge, Card, CardBody, CardHeader, CardSkeleton, ErrorState, Notice, Tabs } from "@/components/ui";
+import { Badge, Button, Card, CardBody, CardHeader, CardSkeleton, ConfirmDialog, ErrorState, Notice, Tabs } from "@/components/ui";
 import { PageHeader } from "@/components/layout/page-header";
 import { formatDate, formatMoney } from "@/lib/format";
 import type { BillingPeriod, Subscription } from "@/types/plan";
 import { useAuthStore } from "@/stores/auth.store";
-import { useMyListing, usePlanData } from "../hooks/use-business";
-import { BuyInApp } from "../components/primitives";
+import { useMyListing, usePlanData, useSwitchPlan } from "../hooks/use-business";
 import { PlanComparison } from "@/components/business/plan-table";
 
 const STORE = { APPLE: "App Store", GOOGLE: "Google Play" } as const;
@@ -67,6 +66,9 @@ export function PlanView() {
   const listing = useMyListing();
   const { pricing, subscription } = usePlanData(country);
   const [period, setPeriod] = useState<BillingPeriod>("MONTHLY");
+  const [confirming, setConfirming] = useState(false);
+  const switchPlan = useSwitchPlan();
+  const target = listing.data?.plan === "PAID" ? "FREE" : "PAID";
   const price = pricing.data?.prices?.find((p) => p.period === period);
   const current = listing.data?.plan;
   const sub = subscription.data;
@@ -92,8 +94,24 @@ export function PlanView() {
               </div>
             )}
             <PlanComparison />
-            {subPeriod !== period && <BuyInApp />}
-            <p className="text-caption">The Paid Plan can only be bought in the NAAMPATA mobile app. Losing cover never takes your listing down: it drops to Free and stays Live.</p>
+            {listing.data && (
+              <div className="space-y-2">
+                <p className="text-sm">Your plan: <strong>{listing.data.plan === "PAID" ? "Paid" : "Free"}</strong></p>
+                <Button variant="navy" onClick={() => setConfirming(true)} loading={switchPlan.isPending}>
+                  {target === "PAID" ? "Switch to the Paid plan" : "Switch to the Free plan"}
+                </Button>
+                <p className="text-caption">Switching is free for now and takes effect at once. Your listing stays Live either way.</p>
+              </div>
+            )}
+            <ConfirmDialog
+              open={confirming}
+              onClose={() => setConfirming(false)}
+              loading={switchPlan.isPending}
+              title={target === "PAID" ? "Switch to the Paid plan?" : "Switch to the Free plan?"}
+              description={target === "PAID" ? "You will get the Paid plan features straight away. No payment is taken." : "Paid-only features stop at once. Your listing stays Live."}
+              confirmLabel={target === "PAID" ? "Yes, switch to Paid" : "Yes, switch to Free"}
+              onConfirm={() => switchPlan.mutate(target, { onSettled: () => setConfirming(false) })}
+            />
           </CardBody>
         </Card>
         <p className="text-caption"><Link href="/terms" className="underline">Terms of Service</Link> · <Link href="/privacy" className="underline">Privacy Policy</Link> · <Link href="/refunds" className="underline">Refunds</Link></p>
