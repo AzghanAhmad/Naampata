@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Download, Trash2 } from "lucide-react";
+import { Download, Mail, Trash2 } from "lucide-react";
 import { ApiError } from "@/lib/api-client";
 import { Button, Card, CardHeader, ConfirmDialog, Field, Notice, toast } from "@/components/ui";
 import { PasswordInput } from "@/features/auth/password-input";
@@ -29,7 +29,11 @@ export function DataCard({ user }: { user: User }) {
 
   const exportData = useMutation({
     mutationFn: userService.requestDataExport,
-    onSuccess: () => toast.success("Export requested", "We'll email you a link when your file is ready."),
+    onSuccess: () => toast.success("Check your email", "We sent you a link to download your data. It works for 24 hours."),
+  });
+  const saveData = useMutation({
+    mutationFn: userService.downloadDataExport,
+    onSuccess: () => toast.success("Download started", "Your data was saved as naampata-my-data.json."),
   });
   const cooldownUntil = errorCode(exportData.error) === "EXPORT_COOLDOWN" && exportData.error instanceof ApiError ? exportData.error.message : null;
 
@@ -51,15 +55,21 @@ export function DataCard({ user }: { user: User }) {
           <div>
             <p className="text-sm font-medium">Download my data</p>
             <p className="text-caption">
-              Everything on your account, including your History. We email a link; it opens a signed-in page. One export every {AL.DATA_EXPORT_COOLDOWN_DAYS} days.
+              Everything on your account as one file. Save it to this device now, or have us email you a download link (one emailed link every {AL.DATA_EXPORT_COOLDOWN_DAYS} days).
             </p>
           </div>
           {/* TODO(spec): Rulebook 11.8.5 sets the 7-day limit but not the message shown when it applies. */}
           {cooldownUntil && <Notice tone="info">You can request another export on {formatDate(cooldownUntil)}.</Notice>}
           {exportData.isError && !cooldownUntil && <Notice tone="danger">{authErrorText(exportData.error)}</Notice>}
-          <Button variant="outline" className="mt-auto w-fit" onClick={() => exportData.mutate()} loading={exportData.isPending}>
-            <Download className="h-4 w-4" aria-hidden /> Download my data
-          </Button>
+          {saveData.isError && <Notice tone="danger">{authErrorText(saveData.error)}</Notice>}
+          <div className="mt-auto flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => saveData.mutate()} loading={saveData.isPending}>
+              <Download className="h-4 w-4" aria-hidden /> Download to this device
+            </Button>
+            <Button variant="outline" onClick={() => exportData.mutate()} loading={exportData.isPending}>
+              <Mail className="h-4 w-4" aria-hidden /> Email me a link
+            </Button>
+          </div>
         </div>
         <div className="flex flex-col gap-3 bg-surface p-5">
           <div>

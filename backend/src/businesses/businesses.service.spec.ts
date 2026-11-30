@@ -58,11 +58,11 @@ describe("BusinessesService", () => {
       prisma.role.findUnique.mockResolvedValue({ id: "r1" });
     });
 
-    it("creates business, hours, owner member and role in one transaction as PENDING", async () => {
+    it("creates business, hours, owner member and role in one transaction as LIVE", async () => {
       await service.create(user, dto());
       expect(prisma.$transaction).toHaveBeenCalledTimes(1);
       const data = prisma.business.create.mock.calls[0][0].data;
-      expect(data.status).toBe(BusinessStatus.PENDING);
+      expect(data.status).toBe(BusinessStatus.LIVE);
       expect(data.ownerId).toBe("u1");
       expect(data.slug).toBe(`al-madina-bakery-${data.code}`);
       expect(data.code).toHaveLength(4);

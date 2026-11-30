@@ -60,6 +60,8 @@ export interface Payout {
 }
 
 export interface JoinDetails {
+  /** E.164, any country: +<code><digits>. */
+  whatsapp: string;
   cnic: string;
   iban: string;
   accountHolder: string;
@@ -68,4 +70,3 @@ export interface JoinDetails {
 }
 
 export interface CodeChallenge { challengeId: string; resendAfterSeconds: number }
-export interface WhatsappStatus { verified: boolean; phone?: string }

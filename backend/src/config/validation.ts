@@ -28,6 +28,7 @@ export const validationSchema = Joi.object({
 
   SEARCH_PROVIDER: Joi.string().valid("database", "google", "opensearch").default("database"),
   GOOGLE_API_KEY: Joi.string().allow("").default(""),
+  GOOGLE_CLIENT_ID: Joi.string().allow("").default(""),
   GOOGLE_SEARCH_ENGINE_ID: Joi.string().allow("").default(""),
   OPENSEARCH_URL: Joi.string().allow("").default(""),
 

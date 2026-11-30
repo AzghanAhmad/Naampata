@@ -5,3 +5,6 @@ dist/
 !.env.example
 coverage/
 *.log
+
+# uploaded images (local dev)
+/uploads

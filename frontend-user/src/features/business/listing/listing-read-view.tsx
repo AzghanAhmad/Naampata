@@ -70,10 +70,10 @@ export function ListingReadView() {
               ["How you serve other places", list(l.serviceDeclaration?.map((d) => (d === "ON_SITE" ? "On-site at the customer" : d === "DELIVERY" ? "Delivery" : "Online")))],
             ]} />
             <Section title="Contact" anchor="contact" rows={[
-              ["Phone", l.contact.primaryPhone && `${formatPhone(l.contact.primaryPhone.e164)}${l.contact.primaryPhone.verified ? "" : " · Not confirmed"}`],
+              ["Phone", l.contact.primaryPhone && `${formatPhone(l.contact.primaryPhone.e164)}`],
               ["Email", l.contact.email && `${l.contact.email.address}${l.contact.email.verified ? "" : " · Not confirmed"}`],
               ["WhatsApp", l.contact.whatsapp && formatPhone(l.contact.whatsapp)],
-              ["Extra numbers", list(l.contact.extraPhones?.map((p) => `${p.label}: ${formatPhone(p.e164)}${p.verified ? "" : " · Not confirmed"}`))],
+              ["Extra numbers", list(l.contact.extraPhones?.map((p) => `${p.label}: ${formatPhone(p.e164)}`))],
             ]} />
             <Section title="Products" anchor="products" rows={[["Products", list(l.products)]]} />
             <Section title="Hours" anchor="hours" rows={[["Opening hours", hoursText(l)]]} />

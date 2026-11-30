@@ -1,10 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { Button, Modal, Notice } from "@/components/ui";
 import { authService, type MockProviderScenario } from "@/services/auth.service";
-import { useMocks } from "@/config/env";
+import { env, useMocks } from "@/config/env";
 import { useAuthStep } from "./use-auth-step";
 import { authErrorText } from "./errors";
 import { AL_TEXT } from "@/constants/auth";
@@ -38,24 +37,74 @@ const SCENARIOS: { value: MockProviderScenario; label: string; hint: string; onl
   { value: "NEW_NO_NAME", label: "New account, no name sent", hint: "AL 3.2 step 5: also asks for first and last name.", only: "APPLE" },
 ];
 
+type GoogleId = {
+  initialize: (cfg: { client_id: string; callback: (r: { credential?: string }) => void; ux_mode?: string }) => void;
+  renderButton: (el: HTMLElement, opts: Record<string, unknown>) => void;
+};
+const gis = () => (window as unknown as { google?: { accounts?: { id?: GoogleId } } }).google?.accounts?.id;
+
+let gisLoading: Promise<void> | null = null;
+function loadGoogleScript(): Promise<void> {
+  if (gis()) return Promise.resolve();
+  if (!gisLoading) {
+    gisLoading = new Promise<void>((resolve, reject) => {
+      const el = document.createElement("script");
+      el.src = "https://accounts.google.com/gsi/client";
+      el.async = true;
+      el.onload = () => resolve();
+      el.onerror = () => {
+        gisLoading = null;
+        reject(new Error("Google did not load"));
+      };
+      document.head.appendChild(el);
+    });
+  }
+  return gisLoading;
+}
+
 /**
- * Web shows Email · Google · Apple (AL 3 platform table, AL 6.6). The OpenID Connect exchange runs on
- * the API; the browser returns to /provider-callback with a one-time ticket.
+ * Web shows Email and Google. With the API on, the official Google button (Google Identity Services) returns an ID token
+ * that the API checks before signing in or creating the account. Apple is not offered.
  */
 export function ProviderButtons({ returnTo }: { returnTo: string }) {
   const go = useAuthStep();
-  const status = useQuery({ queryKey: ["auth", "providers"], queryFn: authService.providerStatus, staleTime: 60_000 });
   const [picking, setPicking] = useState<Provider | null>(null);
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const slot = useRef<HTMLDivElement>(null);
+  const goRef = useRef(go);
+  goRef.current = go;
 
-  function start(provider: Provider) {
-    setError(undefined);
-    if (useMocks) return setPicking(provider);
-    // NO BACKEND YET: the API has no OAuth, and providerStatus reports both providers unavailable, so this is not reachable.
-    if (!status.data?.[provider]) return;
-    window.location.href = authService.providerSignInUrl(provider, returnTo);
-  }
+  useEffect(() => {
+    if (useMocks || !env.googleClientId) return;
+    let alive = true;
+    loadGoogleScript()
+      .then(() => {
+        const id = gis();
+        if (!alive || !slot.current || !id) return;
+        id.initialize({
+          client_id: env.googleClientId,
+          callback: async (r: { credential?: string }) => {
+            if (!r.credential) return;
+            setError(undefined);
+            setBusy(true);
+            try {
+              goRef.current(await authService.googleSignIn(r.credential), { returnTo });
+            } catch (e) {
+              setError(authErrorText(e));
+            } finally {
+              setBusy(false);
+            }
+          },
+        });
+        slot.current.innerHTML = "";
+        id.renderButton(slot.current, { type: "standard", theme: "outline", size: "large", text: "continue_with", shape: "rectangular", logo_alignment: "center", width: Math.min(400, slot.current.clientWidth || 320) });
+      })
+      .catch(() => alive && setError("Google sign-in could not load. Check your connection and try again."));
+    return () => {
+      alive = false;
+    };
+  }, [returnTo]);
 
   async function runMock(scenario: MockProviderScenario) {
     if (!picking) return;
@@ -72,34 +121,36 @@ export function ProviderButtons({ returnTo }: { returnTo: string }) {
     }
   }
 
+  const notConfigured = !useMocks && !env.googleClientId;
   return (
     <div className="space-y-2">
-      <div className="grid gap-2 sm:grid-cols-2">
-        {(["GOOGLE", "APPLE"] as const).map((p) => {
-          // AL 13: a provider outage disables only its button; email + password still works.
-          const down = status.data ? !status.data[p] : false;
-          return (
-            <Button key={p} variant="outline" disabled={down} onClick={() => start(p)} aria-label={down ? `${PROVIDER_LABEL[p]}: ${AL_TEXT.providerDown}` : undefined}>
-              {p === "GOOGLE" ? <GoogleMark /> : <AppleMark />}
-              {down ? AL_TEXT.providerDown : `Continue with ${PROVIDER_LABEL[p]}`}
-            </Button>
-          );
-        })}
-      </div>
+      {useMocks ? (
+        <Button variant="outline" className="w-full" onClick={() => setPicking("GOOGLE")}>
+          <GoogleMark /> Continue with Google
+        </Button>
+      ) : notConfigured ? (
+        <Button variant="outline" className="w-full" disabled>
+          <GoogleMark /> Google sign-in is not set up yet
+        </Button>
+      ) : (
+        <div className={busy ? "pointer-events-none opacity-60" : ""}>
+          <div ref={slot} className="flex min-h-10 w-full justify-center" />
+        </div>
+      )}
       {error && <Notice tone="danger">{error}</Notice>}
       {useMocks && (
         <Modal open={!!picking} onClose={() => setPicking(null)} size="sm" title={`Continue with ${picking ? PROVIDER_LABEL[picking] : ""}`} description="Development mock: choose what the provider returns.">
           <ul className="space-y-2">
-            {SCENARIOS.filter((s) => !s.only || s.only === picking).map((s) => (
-              <li key={s.value}>
+            {SCENARIOS.filter((sc) => !sc.only || sc.only === picking).map((sc) => (
+              <li key={sc.value}>
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => runMock(s.value)}
+                  onClick={() => runMock(sc.value)}
                   className="w-full rounded-xl border border-line px-4 py-3 text-left hover:border-brand-500 hover:bg-brand-50 disabled:opacity-50"
                 >
-                  <span className="block text-sm font-medium text-ink">{s.label}</span>
-                  <span className="block text-caption">{s.hint}</span>
+                  <span className="block text-sm font-medium text-ink">{sc.label}</span>
+                  <span className="block text-caption">{sc.hint}</span>
                 </button>
               </li>
             ))}

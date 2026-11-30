@@ -5,19 +5,17 @@ import { delay, fail, paginate } from "./mock/delay";
 import { AFFILIATE_DEMOS, affiliateTriggers, demoPayouts, demoProfile, demoReferrals, type AffiliateDemo } from "./mock/affiliate.data";
 import { AF, AF_MESSAGES, DEFAULT_AFFILIATE_SETTINGS, type AffiliateSettings } from "@/constants/affiliate";
 import type { CursorPage } from "@/types/common";
-import type { AffiliateProfile, CodeChallenge, JoinDetails, Payout, Referral, WhatsappStatus } from "@/types/affiliate";
+import type { AffiliateProfile, CodeChallenge, JoinDetails, Payout, Referral } from "@/types/affiliate";
 
 /* Mock state lives in memory only; `?demo=` (mock mode only) picks the starting record. */
 let mockProfile: AffiliateProfile | null = null;
 let mockDemo: AffiliateDemo | null = null;
-let mockWhatsapp = false;
 
 function seed(demo?: string | null) {
   const d = (AFFILIATE_DEMOS as string[]).includes(demo ?? "") ? (demo as AffiliateDemo) : null;
   if (d && d !== mockDemo) {
     mockDemo = d;
     mockProfile = demoProfile(d);
-    mockWhatsapp = d !== "new";
   }
 }
 
@@ -41,30 +39,6 @@ export const affiliateService = {
     return api.get<AffiliateProfile | null>("/affiliate/me");
   },
 
-  /** AF 3.1.1: screens 1-2 are skipped when a +92 number is already verified by WhatsApp. */
-  whatsappStatus(): Promise<WhatsappStatus> {
-    if (useMocks) return delay({ verified: mockWhatsapp, phone: mockWhatsapp ? "+923331234567" : undefined });
-    return api.get<WhatsappStatus>("/affiliate/whatsapp");
-  },
-
-  sendCode(phone10: string): Promise<CodeChallenge> {
-    if (useMocks) {
-      if (!/^3\d{9}$/.test(digits(phone10))) return fail(422, "BAD_PHONE", "Enter a Pakistani WhatsApp number.");
-      if (digits(phone10) === affiliateTriggers.usedPhone) return fail(409, "PHONE_USED", AF_MESSAGES.ALREADY_USED("phone number"));
-      return delay({ challengeId: "wa-1", resendAfterSeconds: AF.RESEND_SECONDS });
-    }
-    return api.post<CodeChallenge>("/affiliate/whatsapp/code", { phone: `+92${digits(phone10)}` });
-  },
-
-  verifyCode(challengeId: string, code: string): Promise<WhatsappStatus> {
-    if (useMocks) {
-      if (code === affiliateTriggers.wrongCode) return fail(400, "WRONG_CODE", WRONG_CODE);
-      mockWhatsapp = true;
-      return delay({ verified: true });
-    }
-    return api.post<WhatsappStatus>("/affiliate/whatsapp/verify", { challengeId, code });
-  },
-
   /** AF 2.1, 2.2: the "already used" checks run here, after the person's own fields are valid. */
   join(d: JoinDetails): Promise<AffiliateProfile> {
     if (useMocks) {
@@ -72,6 +46,7 @@ export const affiliateService = {
       if (cleanIban(d.iban) === affiliateTriggers.usedIban) return fail(409, "IBAN_USED", AF_MESSAGES.ALREADY_USED("bank account"));
       mockProfile = {
         ...demoProfile("active")!,
+        phone: d.whatsapp,
         cnic: digits(d.cnic),
         iban: cleanIban(d.iban),
         accountHolder: d.accountHolder.trim(),
@@ -94,9 +69,9 @@ export const affiliateService = {
     return api.get<Payout[]>("/affiliate/payouts");
   },
 
-  /** AF 6.6.1: a fresh WhatsApp code is required; payouts are held afterwards. */
+  /** AF 6.6.1: a fresh code by email is required; payouts are held afterwards. */
   requestBankChangeCode(): Promise<CodeChallenge> {
-    if (useMocks) return delay({ challengeId: "wa-bank", resendAfterSeconds: AF.RESEND_SECONDS });
+    if (useMocks) return delay({ challengeId: "em-bank", resendAfterSeconds: AF.RESEND_SECONDS });
     return api.post<CodeChallenge>("/affiliate/bank/code");
   },
 

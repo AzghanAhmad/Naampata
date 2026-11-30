@@ -34,6 +34,10 @@ type Query = Record<string, string | number | boolean | undefined | null | strin
 interface RequestOptions {
   query?: Query;
   body?: unknown;
+  /** A file upload (multipart). The browser sets the boundary, so no Content-Type is added. */
+  form?: FormData;
+  /** Extra request headers (for example the anonymous viewer key). */
+  headers?: Record<string, string>;
   signal?: AbortSignal;
   /** Public endpoint: never attach a token and never try to refresh on 401 (login, register, forgot password...). */
   anonymous?: boolean;
@@ -165,7 +169,7 @@ async function ensureAccessToken() {
 }
 
 async function send(method: string, path: string, opts: RequestOptions, isRetry = false): Promise<Response> {
-  const headers: Record<string, string> = { Accept: "application/json" };
+  const headers: Record<string, string> = { Accept: "application/json", ...opts.headers };
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
   if (!opts.anonymous) {
     await ensureAccessToken();
@@ -174,7 +178,7 @@ async function send(method: string, path: string, opts: RequestOptions, isRetry 
   const res = await fetch(buildUrl(path, opts.query, method), {
     method,
     headers,
-    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    body: opts.form ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined),
     signal: opts.signal,
     next: opts.next,
   });
@@ -204,11 +208,20 @@ async function requestPage<T>(path: string, opts: RequestOptions = {}): Promise<
   return { items: body.data, meta: body.meta };
 }
 
+/** Fetches a file with the signed-in token and returns it as a Blob (for a "save to this device" button). */
+async function download(path: string): Promise<Blob> {
+  const res = await send("GET", path, { headers: { Accept: "*/*" } });
+  if (!res.ok) throw await toError(res);
+  return res.blob();
+}
+
 export const api = {
+  download,
   get: <T>(path: string, opts?: RequestOptions) => request<T>("GET", path, opts),
   /** List endpoints: returns the items together with the server's pagination metadata. */
   page: <T>(path: string, opts?: RequestOptions) => requestPage<T>(path, opts),
   post: <T>(path: string, body?: unknown, opts?: RequestOptions) => request<T>("POST", path, { ...opts, body }),
+  upload: <T>(path: string, form: FormData, opts?: RequestOptions) => request<T>("POST", path, { ...opts, form }),
   put: <T>(path: string, body?: unknown, opts?: RequestOptions) => request<T>("PUT", path, { ...opts, body }),
   patch: <T>(path: string, body?: unknown, opts?: RequestOptions) => request<T>("PATCH", path, { ...opts, body }),
   delete: <T>(path: string, opts?: RequestOptions) => request<T>("DELETE", path, opts),

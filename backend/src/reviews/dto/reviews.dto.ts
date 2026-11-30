@@ -3,7 +3,7 @@ import { ReportReason } from "@prisma/client";
 import { ArrayMaxSize, IsArray, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, IsUrl, Max, MaxLength, Min, MinLength } from "class-validator";
 import { PaginationQueryDto } from "../../common/dto/pagination.dto";
 
-const URL_OPTS = { protocols: ["https", "http"], require_protocol: true };
+const URL_OPTS = { protocols: ["https", "http"], require_protocol: true, require_tld: false };
 
 export class CreateReviewDto {
   @ApiPropertyOptional({ format: "uuid", description: "Review a business. Send this or listingId, not both." })

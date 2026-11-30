@@ -1,8 +1,11 @@
 import { ApiError, api } from "@/lib/api-client";
 import { useAuthStore } from "@/stores/auth.store";
+import { useMocks } from "@/config/env";
+import { requestsService } from "./requests.service";
 import { delay, fail } from "./mock/delay";
 import { leadRows } from "./mock/account.data";
 import { categoryService } from "./category.service";
+import { uploadService } from "./upload.service";
 import { geoService } from "./geo.service";
 import { reviewService } from "./review.service";
 import {
@@ -57,7 +60,8 @@ export const OFFLINE_MESSAGE = "Couldn't save. Check your connection and try aga
 const NO_UPLOAD_MESSAGE = "Photo upload is coming soon. Photos can't be added yet.";
 const isOffline = () => typeof navigator !== "undefined" && !navigator.onLine;
 const has = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
-const isHttps = (u: string | undefined): u is string => !!u && /^https:\/\//i.test(u);
+/** A hosted image link: https, or http for local development uploads. */
+const isHttps = (u: string | undefined): u is string => !!u && /^https?:\/\//i.test(u);
 
 /* ------------------------------------------------------------------------------------------------
  * Business (the one profile per owner account) <-> Listing (the type the screens use)
@@ -103,7 +107,11 @@ function profileDto(patch: Partial<OwnerListing>): Record<string, unknown> {
   if (has(patch, "name") && patch.name !== undefined) dto.name = patch.name;
   if (has(patch, "tagline")) dto.tagline = patch.tagline ?? null;
   if (has(patch, "description")) dto.description = patch.description ?? null;
-  if (has(patch, "primaryCategory")) dto.categoryId = isUuid(patch.primaryCategory?.id) ? patch.primaryCategory!.id : undefined;
+  if (has(patch, "primaryCategory") && patch.primaryCategory) {
+    // The API stores the category row's id. Never drop a pick silently: a missing category is shown as "Uncategorised".
+    if (!isUuid(patch.primaryCategory.id)) throw new ApiError(422, "CATEGORY_INVALID", "That category is no longer available. Please choose your category again.");
+    dto.categoryId = patch.primaryCategory.id;
+  }
   if (has(patch, "contact")) {
     const c = patch.contact ?? {};
     dto.contactPhone = c.primaryPhone?.e164 || null;
@@ -235,9 +243,12 @@ export const businessService = {
     return ownerListing(await requireMine());
   },
 
-  /** NO BACKEND YET: owner statistics (the API has admin analytics only). Zero totals are shown. */
+  /** `GET /businesses/:id/stats`: page views for the business's own team. Saves, shares and contacts are not tracked yet (0). */
   async stats(window: TimeWindow): Promise<ListingStats> {
-    return ZERO_STATS(window);
+    const id = await businessService.mineId();
+    if (!id) return ZERO_STATS(window);
+    const s = await api.get<{ views: number; saves: number; shares: number; contacts: number }>(`/businesses/${id}/stats`, { query: { window } });
+    return { window, views: s.views, saves: s.saves, shares: s.shares, contacts: s.contacts };
   },
 
   updateListing(listingId: string, patch: Partial<Listing>): Promise<Listing> {
@@ -260,7 +271,7 @@ export const businessService = {
   },
 
   /**
-   * Creates the business (`POST /businesses`). It starts as PENDING: an admin approves it before it goes live.
+   * Creates the business (`POST /businesses`). It goes LIVE straight away (no approval step).
    * NO BACKEND YET: storing the accepted consents with date and version (BL 4.8.2).
    */
   async submitDraft(_consents: ListingConsent[]): Promise<SubmitResult> {
@@ -281,7 +292,7 @@ export const businessService = {
     const created = await api.post<ApiBusiness>("/businesses", body);
     writeDraft(null);
     lastBusinessName = created.name;
-    return { listingId: created.id, state: created.status === "LIVE" ? "LIVE" : "PENDING" };
+    return { listingId: created.id, state: "LIVE" };
   },
 
   /** BL 5.5: one tap, reversible, never asks why. */
@@ -366,6 +377,8 @@ export const businessService = {
   /* ---- NO BACKEND YET: consumer requests ("leads") are not in the API; the sample rows below are mock data. ---- */
 
   leads(tab: LeadTab): Promise<ConsumerRequest[]> {
+    // Real feed: open requests matching the business. Responded/dismissed/closed tabs have no backend yet.
+    if (!useMocks) return tab === "NEW" ? requestsService.feed() : Promise.resolve([]);
     const hidden = (r: ConsumerRequest) => r.flag === "HIDDEN" || r.flag === "RULE_HIDDEN";
     const rows = leadRows.filter((r) =>
       tab === "NEW" ? r.state === "LIVE" && !hidden(r) && !r.responded && !r.dismissed
@@ -398,6 +411,8 @@ export const businessService = {
     return delay(undefined);
   },
   respondToLead(id: string, message: string): Promise<{ threadId: string }> {
+    // NO BACKEND YET: requests carry no link to the poster's chat; customers reach the business from its page.
+    if (!useMocks) return fail(501, "NOT_AVAILABLE", "Responding to a request is not available yet.");
     return message.trim() ? delay({ threadId: leadRows.find((x) => x.id === id)?.threadId ?? "t-1" }) : fail(400, "EMPTY", "Write a message.");
   },
 
@@ -467,12 +482,9 @@ export const businessService = {
   async history(_listingId: string): Promise<ListingHistoryEntry[]> {
     return [];
   },
-  /**
-   * NO BACKEND YET: upload endpoint. The API stores photo URLs only; a picked file cannot become a URL, so the
-   * picker's file step is refused with a plain message instead of sending a blob.
-   */
-  uploadPhoto(_file: File): Promise<{ url: string }> {
-    return Promise.reject(new ApiError(422, "UPLOAD_NOT_AVAILABLE", NO_UPLOAD_MESSAGE));
+  /** `POST /uploads`: stores the picked image and returns the URL to attach (`POST /businesses/:id/media`, post images). */
+  uploadPhoto(file: File): Promise<{ url: string }> {
+    return uploadService.image(file);
   },
 
   /** NO BACKEND YET: paid albums (BL 4.11.7). */

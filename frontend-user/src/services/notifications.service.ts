@@ -17,7 +17,7 @@ interface ApiNotification {
 const LOCKED: readonly NotificationCategory[] = ["ACCOUNT", "SECURITY"];
 
 function map(n: ApiNotification): AppNotification {
-  return { id: n.id, category: LOCKED.includes(n.category) ? null : n.category, title: n.title, body: n.body, href: n.href ?? "", read: n.read, createdAt: n.createdAt };
+  return { id: n.id, category: LOCKED.includes(n.category) ? null : n.category, title: n.title, body: n.body, href: /^\/reviews\//.test(n.href ?? "") ? "/account/reviews" : (n.href ?? ""), read: n.read, createdAt: n.createdAt };
 }
 
 export const notificationsService = {

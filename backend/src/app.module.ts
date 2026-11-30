@@ -17,6 +17,7 @@ import { HealthModule } from "./health/health.module";
 import { AuthModule } from "./auth/auth.module";
 import { UsersModule } from "./users/users.module";
 import { BusinessesModule } from "./businesses/businesses.module";
+import { UploadsModule } from "./uploads/uploads.module";
 import { ListingsModule } from "./listings/listings.module";
 import { SearchModule } from "./search/search.module";
 import { ReviewsModule } from "./reviews/reviews.module";
@@ -31,6 +32,8 @@ import { MarketingModule } from "./marketing/marketing.module";
 import { PlacesModule } from "./places/places.module";
 import { SupportModule } from "./support/support.module";
 import { SettingsModule } from "./settings/settings.module";
+import { RequestsModule } from "./requests/requests.module";
+import { ChatsModule } from "./chats/chats.module";
 
 @Module({
   imports: [
@@ -63,6 +66,7 @@ import { SettingsModule } from "./settings/settings.module";
     AuthModule,
     UsersModule,
     BusinessesModule,
+    UploadsModule,
     ListingsModule,
     SearchModule,
     ReviewsModule,
@@ -77,6 +81,8 @@ import { SettingsModule } from "./settings/settings.module";
     PlacesModule,
     SupportModule,
     SettingsModule,
+    RequestsModule,
+    ChatsModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

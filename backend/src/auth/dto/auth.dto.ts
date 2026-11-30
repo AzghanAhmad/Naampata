@@ -38,6 +38,14 @@ export class RegisterDto {
   marketingOptIn: boolean;
 }
 
+export class GoogleLoginDto {
+  @ApiProperty({ description: "The Google ID token (credential) from Google Identity Services." })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(4000)
+  credential: string;
+}
+
 export class LoginDto {
   @ApiProperty()
   @Transform(lower)

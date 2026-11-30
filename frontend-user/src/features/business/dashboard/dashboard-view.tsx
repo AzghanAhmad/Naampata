@@ -78,8 +78,8 @@ function StateBanner({ l }: { l: OwnerListing }) {
   const appeal = useAppeal();
   if (l.state === "PENDING")
     return (
-      <Notice tone="warning" title={l.pendingReason ? `${l.pendingReason.field}: needs a fix` : "Your listing is being checked"} action={l.pendingReason && <ButtonLink href="/account/business/listing/edit" size="sm">Fix it</ButtonLink>}>
-        {l.pendingReason?.message ?? "It goes live as soon as the check finishes."}
+      <Notice tone="warning" title={l.pendingReason ? `${l.pendingReason.field}: needs a fix` : "Your listing needs attention"} action={l.pendingReason && <ButtonLink href="/account/business/listing/edit" size="sm">Fix it</ButtonLink>}>
+        {l.pendingReason?.message ?? "Edit your listing to fix it."}
       </Notice>
     );
   if (l.state === "DEACTIVATED")
@@ -148,10 +148,7 @@ function RecentActivity() {
 /** BL 5.2.1 Overview: state, Profile Strength, area card, pin banner, products prompt and Switch? cards. */
 function Overview({ l }: { l: OwnerListing }) {
   const unconfirmed = [
-    l.contact.primaryPhone && !l.contact.primaryPhone.verified && "primary phone",
     l.contact.email && !l.contact.email.verified && "business email",
-    l.contact.whatsapp && l.contact.whatsapp !== l.contact.primaryPhone?.e164 && !l.contact.whatsappVerified && "WhatsApp number",
-    ...(l.contact.extraPhones ?? []).filter((p) => !p.verified).map((p) => `${p.label} number`),
   ].filter(Boolean) as string[];
   const readOnly = l.state === "SUSPENDED";
   return (

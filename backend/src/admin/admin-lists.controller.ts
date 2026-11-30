@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swa
 import { Audience, Permissions } from "../common/decorators";
 import { PERMISSIONS } from "../common/constants/permissions";
 import { AdminListsService } from "./admin-lists.service";
+import { AdminWatchService } from "./admin-watch.service";
 import { ListAppealsQueryDto, ListBusinessesQueryDto, ListListingsQueryDto, ListReportsQueryDto, ListReviewsQueryDto } from "./dto/admin-lists.dto";
 
 @ApiTags("Admin lists")
@@ -10,7 +11,7 @@ import { ListAppealsQueryDto, ListBusinessesQueryDto, ListListingsQueryDto, List
 @Audience("ADMIN")
 @Controller("admin")
 export class AdminListsController {
-  constructor(private readonly lists: AdminListsService) {}
+  constructor(private readonly lists: AdminListsService, private readonly watch: AdminWatchService) {}
 
   @Get("dashboard")
   @ApiOperation({ summary: "Home counters (no chart data)" })
@@ -57,5 +58,13 @@ export class AdminListsController {
   @ApiOkResponse({ description: "Paginated appeals" })
   appeals(@Query() q: ListAppealsQueryDto) {
     return this.lists.appeals(q);
+  }
+
+  @Get("watch-list")
+  @Permissions(PERMISSIONS.REPORT_READ)
+  @ApiOperation({ summary: "Live fraud patterns: repeated reports, review bursts, duplicate business names, failed sign-ins" })
+  @ApiOkResponse({ description: "Array of { id, pattern, source, detectedAt, targetLabel, targetHref }, newest first" })
+  watchList() {
+    return this.watch.watchList();
   }
 }

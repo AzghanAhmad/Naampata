@@ -169,6 +169,61 @@ export class AuthService {
     };
   }
 
+  /** Google sign-in: the ID token is checked with Google, the address must be verified by Google, then the account is found or created. */
+  async loginWithGoogle(credential: string, client: ClientInfoValue) {
+    const clientId = this.config.get("google", { infer: true }).clientId;
+    if (!clientId) throw new HttpException({ code: "GOOGLE_NOT_CONFIGURED", message: "Google sign-in is not available right now." }, HttpStatus.SERVICE_UNAVAILABLE);
+    let info: { aud?: string; iss?: string; email?: string; email_verified?: string | boolean; given_name?: string; family_name?: string; name?: string; exp?: string };
+    try {
+      const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`, { signal: AbortSignal.timeout(8000) });
+      if (!res.ok) throw new Error(`tokeninfo ${res.status}`);
+      info = (await res.json()) as typeof info;
+    } catch {
+      throw new UnauthorizedException("Google sign-in failed. Try again.");
+    }
+    const issuerOk = info.iss === "https://accounts.google.com" || info.iss === "accounts.google.com";
+    const verified = info.email_verified === true || info.email_verified === "true";
+    if (info.aud !== clientId || !issuerOk || !verified || !info.email || Number(info.exp ?? 0) * 1000 < Date.now()) {
+      throw new UnauthorizedException("Google sign-in failed. Try again.");
+    }
+    const email = info.email.trim().toLowerCase();
+    const now = new Date();
+    let user = await this.prisma.user.findUnique({ where: { email } });
+    if (user && (user.status === "DELETED" || user.status === "DELETION_PENDING")) throw new UnauthorizedException("This account cannot sign in with Google right now.");
+    if (user && user.status === "SUSPENDED") throw new ForbiddenException("This account is suspended. Contact support if you think this is a mistake.");
+
+    if (!user) {
+      const first = (info.given_name || info.name?.split(" ")[0] || email.split("@")[0]).slice(0, 60);
+      const last = (info.family_name || info.name?.split(" ").slice(1).join(" ") || "").slice(0, 60);
+      const initial = last.charAt(0).toUpperCase();
+      user = await this.prisma.user.create({
+        data: {
+          email,
+          firstName: first,
+          lastName: last,
+          displayName: initial ? `${first} ${initial}.` : first,
+          status: UserStatus.ACTIVE,
+          emailVerifiedAt: now,
+          profile: { create: {} },
+          roles: { create: { role: { connect: { key: "USER" } } } },
+        },
+      });
+      await this.audit.record({ actorId: user.id, actorType: "USER", action: "ACCOUNT_CREATED", resourceType: "User", resourceId: user.id, metadata: { provider: "google" }, ipAddress: client.ipAddress, userAgent: client.userAgent });
+    } else if (!user.emailVerifiedAt) {
+      // Google has verified this address, so the account's email is confirmed too.
+      user = await this.prisma.user.update({ where: { id: user.id }, data: { emailVerifiedAt: now, status: UserStatus.ACTIVE } });
+    }
+    const account = user;
+    const { issued, principal } = await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({ where: { id: account.id }, data: { failedLoginCount: 0, lockedUntil: null, lastLoginAt: now } });
+      await tx.loginAttempt.create({ data: { email, subjectType: "USER", success: true, ipAddress: client.ipAddress, userAgent: client.userAgent?.slice(0, 300) } });
+      const tokens = await this.sessions.issue({ type: "USER", id: account.id }, client, { tx });
+      return { issued: tokens, principal: await this.principals.load("USER", account.id, tokens.sessionId) };
+    });
+    if (!principal) throw new ForbiddenException("This account cannot sign in right now.");
+    return { accessToken: issued.accessToken, refreshToken: issued.refreshToken, expiresIn: issued.expiresIn, user: this.summary(account, principal), accountRestored: false };
+  }
+
   async refresh(refreshToken: string, client: ClientInfoValue) {
     const { accessToken, refreshToken: next, expiresIn } = await this.sessions.rotate(refreshToken, "USER", client);
     return { accessToken, refreshToken: next, expiresIn };

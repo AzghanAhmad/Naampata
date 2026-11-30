@@ -45,6 +45,7 @@ export class UsersService {
         profile: { select: { avatarUrl: true, bio: true, timeZone: true, preferences: true } },
         roles: { select: { role: { select: { key: true } } } },
         business: { select: { id: true, name: true, slug: true, status: true } },
+        memberships: { where: { business: { status: { not: "DELETED" } } }, orderBy: { createdAt: "asc" }, take: 1, select: { role: true, business: { select: { id: true, name: true, slug: true, status: true } } } },
       },
     });
     if (!user) throw new NotFoundException("Account not found.");
@@ -57,7 +58,6 @@ export class UsersService {
       displayName: user.displayName,
       countryCode: user.countryCode,
       phone: user.phone,
-      phoneVerified: false,
       status: user.status,
       marketingOptIn: user.marketingOptIn,
       lastLoginAt: user.lastLoginAt,
@@ -65,7 +65,9 @@ export class UsersService {
       profile: user.profile ?? { avatarUrl: null, bio: null, timeZone: null, preferences: {} },
       roles: principal?.roles ?? user.roles.map((r) => r.role.key),
       permissions: principal?.permissions ?? [],
-      business: user.business,
+      // A manager or staff member sees the business they help run, just like its owner.
+      business: user.business ?? user.memberships?.[0]?.business ?? null,
+      businessRole: user.business ? "OWNER" : (user.memberships?.[0]?.role ?? null),
     };
   }
 

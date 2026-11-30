@@ -17,6 +17,8 @@ export class BusinessMediaService {
 
   async add(businessId: string, user: Principal, dto: AddMediaDto) {
     const business = await this.access.requireManage(businessId, user.id);
+    // Plain http is for local development only (http://localhost uploads); anything public must be https.
+    if (/^http:\/\//i.test(dto.url) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(dto.url)) throw new BadRequestException("Photo links must use https.");
     return this.prisma.$transaction(async (tx) => {
       if (dto.kind === MediaKind.GALLERY) {
         const count = await tx.businessMedia.count({ where: { businessId, kind: MediaKind.GALLERY } });

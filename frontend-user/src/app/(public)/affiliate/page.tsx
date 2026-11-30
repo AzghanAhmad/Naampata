@@ -40,7 +40,7 @@ export default async function AffiliatePage() {
 
       <section>
         <h2>Who can join</h2>
-        <p>You need a verified email, a Pakistani WhatsApp number (+92), a Pakistani CNIC number and a Pakistani IBAN, and you must be 18 or older. Consumers and business owners can both join.</p>
+        <p>You need a verified email, a WhatsApp number (any country code), a Pakistani CNIC number and a Pakistani IBAN, and you must be 18 or older. Consumers and business owners can both join.</p>
       </section>
 
       <section>

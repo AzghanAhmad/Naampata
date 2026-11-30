@@ -123,7 +123,7 @@ export class ReviewsService {
       throw e;
     }
     this.analytics.track({ type: "REVIEW", userId: user.id, businessId: ratedBusinessId ?? undefined, listingId: dto.listingId });
-    if (status === ReviewStatus.PUBLISHED) this.notifySafe(ownerId, "New review", `You received a ${dto.rating} star review.`, `/reviews/${created.id}`);
+    if (status === ReviewStatus.PUBLISHED) this.notifySafe(ownerId, "New review", `You received a ${dto.rating} star review.`, "/account/business/reviews");
     return this.view(created);
   }
 
@@ -222,7 +222,7 @@ export class ReviewsService {
     const reply = edit
       ? await this.prisma.reviewReply.update({ where: { reviewId: id }, data: { body: text } })
       : await this.prisma.reviewReply.create({ data: { reviewId: id, authorId: user.id, body: text } });
-    if (!edit) this.notifySafe(review.authorId, "The business replied to your review", text.slice(0, 120), `/reviews/${id}`);
+    if (!edit) this.notifySafe(review.authorId, "The business replied to your review", text.slice(0, 120), "/account/reviews");
     return reply;
   }
 
@@ -271,7 +271,7 @@ export class ReviewsService {
     });
     const verb = dto.action === "REMOVE" ? "removed" : "restored";
     for (const uid of new Set([review.authorId, ...(ownerId ? [ownerId] : [])])) {
-      this.notifySafe(uid, `A review was ${verb}`, `Reason: ${dto.reason}.`, `/reviews/${id}`);
+      this.notifySafe(uid, `A review was ${verb}`, `Reason: ${dto.reason}.`, uid === review.authorId ? "/account/reviews" : "/account/business/reviews");
     }
     return { id: result.id, status: result.status };
   }

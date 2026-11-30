@@ -14,3 +14,4 @@ export * from "./pagination";
 export * from "./data-table";
 export * from "./reveal";
 export * from "./image-attach";
+export * from "./phone-input";

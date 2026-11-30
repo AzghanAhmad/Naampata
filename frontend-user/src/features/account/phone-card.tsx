@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Badge, Button, Card, CardBody, CardHeader, ConfirmDialog, Field, Input, Notice, toast } from "@/components/ui";
+import { Button, Card, CardBody, CardHeader, ConfirmDialog, Field, Notice, PhoneInput, toast } from "@/components/ui";
 import { phoneSchema } from "@/schemas/auth.schema";
 import { userService } from "@/services/user.service";
 import { useAuthStore } from "@/stores/auth.store";
@@ -10,10 +10,8 @@ import { authErrorText } from "@/features/auth/errors";
 import { maskPhone } from "@/features/auth/mask";
 import type { User } from "@/types/user";
 
-const PHONE_MAX = 16;
-
 /**
- * AL 3.10 / AL 4.5 Phone (optional): add, change or remove; marked "not verified". Stored only — not a
+ * AL 3.10 / AL 4.5 Phone (optional): add, change or remove; number kept as a contact detail only. Stored only — not a
  * login, never shown publicly, never an identity (AL 6.4). Listing phones are separate (BL 4.7.7).
  */
 export function PhoneCard({ user }: { user: User }) {
@@ -46,8 +44,8 @@ export function PhoneCard({ user }: { user: User }) {
         {save.isError && <Notice tone="danger">{authErrorText(save.error)}</Notice>}
         {editing ? (
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-            <Field label="Phone number" htmlFor="ph-number" className="flex-1" error={fieldError} count={{ value: phone.length, max: PHONE_MAX }}>
-              <Input id="ph-number" type="tel" autoComplete="tel" maxLength={PHONE_MAX} placeholder="+15125550123" invalid={!!fieldError} value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <Field label="Phone number" htmlFor="ph-number" className="flex-1" error={fieldError}>
+              <PhoneInput id="ph-number" value={phone} onChange={setPhone} defaultCountry={user.countryCode} invalid={!!fieldError} />
             </Field>
             <div className="flex gap-2 sm:mt-7">
               <Button variant="outline" onClick={() => setEditing(false)}>
@@ -62,9 +60,7 @@ export function PhoneCard({ user }: { user: User }) {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="flex items-center gap-2 text-sm">
               {user.phone ? (
-                <>
-                  {maskPhone(user.phone)} <Badge tone="neutral">not verified</Badge>
-                </>
+                maskPhone(user.phone)
               ) : (
                 <span className="text-muted">No phone added</span>
               )}

@@ -13,6 +13,7 @@ import { ReviewsSection } from "./reviews-section";
 import { AboutSection, DetailsCard, FaqSection, HoursCard, ItemsSection, NoGuaranteeLine, PhotosSection } from "./listing-sections";
 import { env } from "@/config/env";
 import { listingPath } from "@/services/listing.service";
+import { ViewTracker } from "./view-tracker";
 import type { ItemBase } from "@/types/item";
 import type { ListingSummary, PublicListing } from "@/types/listing";
 
@@ -48,7 +49,7 @@ function JsonLd({ listing }: { listing: PublicListing }) {
     description: listing.tagline ?? listing.description?.replace(/\*\*/g, "").slice(0, 300),
     url: `${env.siteUrl}${listingPath(listing)}`,
     image: listing.coverUrl ?? listing.logoUrl,
-    telephone: listing.contact.primaryPhone?.verified ? listing.contact.primaryPhone.e164 : undefined,
+    telephone: listing.contact.primaryPhone?.e164,
     // Street only when it is public; a home address is never published (BL 4.4.7).
     address: { "@type": "PostalAddress", addressLocality: listing.address.cityName, addressCountry: listing.address.countryCode, streetAddress: listing.address.street },
     geo: listing.address.pin && listing.operatingModes.includes("PHYSICAL") ? { "@type": "GeoCoordinates", latitude: listing.address.pin.lat, longitude: listing.address.pin.lng } : undefined,
@@ -69,6 +70,7 @@ export function ListingPage({ listing, items, related }: { listing: PublicListin
   return (
     <>
       <JsonLd listing={listing} />
+      <ViewTracker businessId={listing.id} />
       <div className="relative h-40 bg-navy-900 sm:h-56">
         {listing.coverUrl && <Image src={listing.coverUrl} alt="" fill priority sizes="100vw" className="object-cover opacity-90" />}
       </div>

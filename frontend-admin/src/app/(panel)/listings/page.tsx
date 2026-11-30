@@ -8,6 +8,7 @@ import { DataTable, Select, type Column } from "@/components/ui";
 import { SearchBox } from "@/components/admin/search-box";
 import { StateBadge } from "@/components/admin/state-badge";
 import { useListingList } from "@/features/listings/hooks/use-listings";
+import { ListingRowActions } from "@/features/listings/components/listing-actions";
 import { useCursor } from "@/hooks/use-cursor";
 import { useDebounced } from "@/hooks/use-debounced";
 import { COUNTRY_NAME } from "@/constants/geo";
@@ -24,6 +25,7 @@ const columns: Column<ListingSummary>[] = [
   { key: "plan", header: "Plan", cell: (l) => l.plan, hideable: true },
   { key: "state", header: "State", cell: (l) => <StateBadge state={l.state} /> },
   { key: "created", header: "Created", cell: (l) => formatDate(l.createdAt), sortValue: (l) => l.createdAt, hideable: true },
+  { key: "actions", header: "Actions", cell: (l) => <ListingRowActions listing={l} /> },
 ];
 
 export default function ListingsPage() {

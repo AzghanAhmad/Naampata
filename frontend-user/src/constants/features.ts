@@ -1,5 +1,5 @@
-/** NO BACKEND YET: the API stores photo URLs only and has no upload endpoint. Flip to true when one exists. */
-export const PHOTO_UPLOAD_AVAILABLE = false;
+/** `POST /uploads` stores picked images and returns their URL; business photos and post images use it. */
+export const PHOTO_UPLOAD_AVAILABLE = true;
 
 /**
  * NO BACKEND YET: business search filters the search index does not hold (online now, area, experience, amenities,

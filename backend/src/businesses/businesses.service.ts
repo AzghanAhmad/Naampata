@@ -110,7 +110,8 @@ export class BusinessesService {
             name: dto.name.trim(),
             code,
             slug: `${slugify(dto.name)}-${code}`,
-            status: dto.draft ? BusinessStatus.DRAFT : BusinessStatus.PENDING,
+            status: dto.draft ? BusinessStatus.DRAFT : BusinessStatus.LIVE,
+            ...(dto.draft ? {} : { approvedAt: new Date(), publishedAt: new Date() }),
             location: { create: this.locationData(dto.location) },
             media: { create: (dto.media ?? []).map((m, i) => ({ kind: m.kind, url: m.url, alt: m.alt ?? null, sortOrder: m.sortOrder ?? i })) },
           },
@@ -172,7 +173,9 @@ export class BusinessesService {
     const business = await this.prisma.business.findUnique({ where: { slug }, include: businessInclude });
     if (!business || business.status !== BusinessStatus.LIVE) throw new NotFoundException("Business not found.");
     const userId = principal?.type === "USER" ? principal.id : undefined;
-    this.analytics.track({
+    // The web app renders this page from a cached server fetch that carries no visitor identity; it counts the visit
+    // itself through POST /businesses/:id/views. Only identified callers are counted here.
+    if (userId || viewerHeader) this.analytics.track({
       type: AnalyticsEventType.BUSINESS_VIEW,
       userId,
       viewerKey: userId ?? viewerHeader?.slice(0, 100),
@@ -191,8 +194,10 @@ export class BusinessesService {
     if (dto.name !== undefined) data.name = dto.name.trim(); // the slug and code never change (BL 3.15)
     // Editing keeps a LIVE business LIVE (BL); only a draft or a rejected one goes (back) to review, on request.
     if (dto.submit && (current.status === BusinessStatus.DRAFT || current.status === BusinessStatus.REJECTED)) {
-      data.status = BusinessStatus.PENDING;
+      data.status = BusinessStatus.LIVE;
       data.rejectedReason = null;
+      data.approvedAt = new Date();
+      data.publishedAt = current.publishedAt ?? new Date();
     }
     const updated = await this.prisma.$transaction(async (tx) => {
       if (dto.location) {

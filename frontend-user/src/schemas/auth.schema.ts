@@ -89,10 +89,9 @@ export const nameSchema = z.object({
 });
 export type NameValues = z.input<typeof nameSchema>;
 
-// TODO(spec): AL 3.10 names no phone format; the phone library lives in the Technical Stack.
-// E.164 is accepted here until that library is wired in.
+/** Any country: E.164 (+ then 7-15 digits). The phone number is an optional contact detail and is never verified. */
 export const phoneSchema = z.object({
-  phone: z.string().trim().regex(/^\+[1-9]\d{6,14}$/, "Use international format, e.g. +15125550123"),
+  phone: z.string().trim().regex(/^\+[1-9]\d{6,14}$/, "Enter a valid phone number with its country code."),
 });
 
 /** Strength meter for feedback only (AL 4.1); the API's compromised-password check is the real rule. */

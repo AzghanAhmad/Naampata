@@ -59,7 +59,8 @@ export class ListingFieldsDto {
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(10)
-  @IsUrl({ protocols: ["https"], require_protocol: true }, { each: true })
+  // http is accepted for local development uploads (http://localhost); production uploads are https.
+  @IsUrl({ protocols: ["https", "http"], require_protocol: true, require_tld: false }, { each: true })
   images?: string[];
 
   @ApiPropertyOptional({ description: "Kind-specific fields: price, venue, bidding method, opportunity type, and so on" })

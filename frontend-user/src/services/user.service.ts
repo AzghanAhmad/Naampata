@@ -2,6 +2,7 @@ import { LIMITS } from "@/constants/limits";
 import { api, ApiError } from "@/lib/api-client";
 import { useMocks } from "@/config/env";
 import { delay, fail } from "./mock/delay";
+import { requestsService } from "./requests.service";
 import { demoUsers, following, mockAuthTriggers, requests, saved } from "./mock/account.data";
 import { mapUser, markSessionEnding, mockCodes, mockSessionKey, notAvailable, readMockUser, writeMockUser, type ApiMe, type CodeChallenge } from "./auth.service";
 import { AL } from "@/constants/auth";
@@ -365,10 +366,12 @@ export const userService = {
   },
   /** NO BACKEND YET: consumer requests. */
   requests(): Promise<ConsumerRequest[]> {
+    if (!useMocks) return requestsService.mine();
     return delay(requests);
   },
   /** Requests are private and free; they go to Pending while checked, then Live for 7 days (RQ). NO BACKEND YET. */
-  createRequest(input: Pick<ConsumerRequest, "title" | "description" | "categories" | "budget" | "where">): Promise<ConsumerRequest> {
+  createRequest(input: Pick<ConsumerRequest, "title" | "description" | "categories" | "budget" | "where">, ids?: { categoryId?: string; cityId?: string; countryCode?: string }): Promise<ConsumerRequest> {
+    if (!useMocks) return requestsService.create({ title: input.title, description: input.description, budget: input.budget, ...ids });
     const now = Date.now();
     const norm = (t: string) => t.toLowerCase().replace(/\s+/g, " ").trim();
     if (requests.some((r) => (r.state === "LIVE" || r.state === "PENDING") && norm(r.title + r.description) === norm(input.title + input.description)))
@@ -386,17 +389,20 @@ export const userService = {
   },
   /** RQ 4.4: Closed and Expired rows only. NO BACKEND YET. */
   clearClosedRequests(): Promise<void> {
+    if (!useMocks) return Promise.resolve(); // NO BACKEND YET: closed requests stay in the list
     for (let i = requests.length - 1; i >= 0; i--) if (requests[i].state === "CLOSED" || requests[i].state === "EXPIRED") requests.splice(i, 1);
     return delay(undefined);
   },
   /** NO BACKEND YET. */
   deleteRequest(id: string): Promise<void> {
+    if (!useMocks) return requestsService.close(id); // NO BACKEND YET: delete; closing takes it off every business feed
     const i = requests.findIndex((x) => x.id === id);
     if (i >= 0) requests.splice(i, 1);
     return delay(undefined);
   },
   /** NO BACKEND YET. */
   closeRequest(id: string): Promise<void> {
+    if (!useMocks) return requestsService.close(id);
     const r = requests.find((x) => x.id === id);
     if (r) r.state = "CLOSED";
     return delay(undefined);
@@ -404,11 +410,24 @@ export const userService = {
 
   /** Rulebook 11.8: one export per 7 days. NO BACKEND YET (no export endpoint). */
   requestDataExport(): Promise<{ nextAvailableAt: string }> {
-    if (!useMocks) return notAvailable();
+    if (!useMocks) return api.post<{ nextAvailableAt: string }>("/users/me/export/email");
     const next = lastExportAt + AL.DATA_EXPORT_COOLDOWN_DAYS * DAY;
     if (next > Date.now()) return fail(429, "EXPORT_COOLDOWN", new Date(next).toISOString());
     lastExportAt = Date.now();
     return delay({ nextAvailableAt: new Date(lastExportAt + AL.DATA_EXPORT_COOLDOWN_DAYS * DAY).toISOString() });
+  },
+
+  /** Saves everything about the account as a JSON file on this device. */
+  async downloadDataExport(): Promise<void> {
+    const blob = useMocks ? new Blob([JSON.stringify({ demo: true }, null, 2)], { type: "application/json" }) : await api.download("/users/me/export");
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "naampata-my-data.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
   },
 
   /** AL 3.11: `DELETE /users/me` with the password. The account is hidden and every session ends at once; signing in again within 30 days restores it. */

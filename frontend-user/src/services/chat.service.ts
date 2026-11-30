@@ -1,6 +1,6 @@
 import { api } from "@/lib/api-client";
-/** NO BACKEND YET: chat / inbox messaging has no API endpoints, so this service always serves its demo data (it must not call missing routes). */
-const useMocks = true;
+import { useMocks } from "@/config/env";
+import { useAuthStore } from "@/stores/auth.store";
 import { delay, fail } from "./mock/delay";
 import { appNotifications, messages, threads } from "./mock/account.data";
 import type { ChatMessage, ChatThread, Review } from "@/types/engagement";
@@ -28,20 +28,67 @@ export function canMessageReviewer(r: Review, ctx: { listingLive: boolean; chatR
   );
 }
 
+/** Chat rows as the API returns them (`/chats`). */
+interface ApiThread {
+  id: string;
+  businessId: string;
+  businessName: string;
+  userName: string;
+  side: "USER" | "BUSINESS";
+  lastMessage: string | null;
+  lastMessageAt: string;
+  unread: number;
+}
+interface ApiMessage { id: string; threadId: string; text: string; fromMe: boolean; sentAt: string }
+
+const toThread = (t: ApiThread): ChatThread => ({
+  id: t.id,
+  listingId: t.businessId,
+  listingName: t.businessName,
+  // The customer sees the business; a business member sees the customer.
+  counterpartName: t.side === "USER" ? t.businessName : t.userName,
+  lastMessage: t.lastMessage ?? "",
+  lastMessageAt: t.lastMessageAt,
+  unread: t.unread,
+  archived: false,
+  state: "OPEN",
+});
+const toMessage = (m: ApiMessage): ChatMessage => ({ id: m.id, threadId: m.threadId, fromMe: m.fromMe, text: m.text, images: [], sentAt: m.sentAt, status: "SENT" });
+const noBackend = <T>(what: string): Promise<T> => fail(501, "NOT_AVAILABLE", `${what} is not available yet.`);
+const ACK_KEY = "naampata:chat-safety";
+
 export const chatService = {
+  /**
+   * Starts (or continues) a chat with a business with a first message. Real API: `POST /chats`, one thread per
+   * customer and business. Guests must sign in before calling it.
+   */
+  async startChat(input: { businessId: string; businessName: string; text: string }): Promise<ChatThread> {
+    const text = input.text.trim();
+    if (!text) return fail(400, "EMPTY", "Write a message.");
+    if (!useMocks) return toThread(await api.post<ApiThread>("/chats", { businessId: input.businessId, text }));
+    const existing = threads.find((t) => t.listingId === input.businessId);
+    const now = new Date().toISOString();
+    const t: ChatThread = existing ?? { id: `t-${Date.now()}`, listingId: input.businessId, listingName: input.businessName, counterpartName: input.businessName, lastMessage: text, lastMessageAt: now, unread: 0, archived: false, state: "OPEN" };
+    if (!existing) threads.unshift(t);
+    t.lastMessage = text;
+    t.lastMessageAt = now;
+    messages.push({ id: `m-${Date.now()}`, threadId: t.id, fromMe: true, text, images: [], sentAt: now, status: "SENT" });
+    return delay(t, 200);
+  },
   /** CH 4.3: the first-chat popup is shown once per account, on any device. */
   safetyAcknowledged(): Promise<boolean> {
     if (useMocks) return delay(ackedSafety, 0);
-    return api.get("/me/chat-safety");
+    try { return Promise.resolve(window.localStorage.getItem(ACK_KEY) === "1"); } catch { return Promise.resolve(false); }
   },
   acknowledgeSafety(): Promise<void> {
     if (useMocks) { ackedSafety = true; return delay(undefined, 0); }
-    return api.post("/me/chat-safety");
+    try { window.localStorage.setItem(ACK_KEY, "1"); } catch { /* private mode: asked again next time */ }
+    return Promise.resolve();
   },
   /** CH 6.6: blocks work in both directions; the other side is never told why. */
   block(threadId: string): Promise<void> {
     if (useMocks) { const t = threads.find((x) => x.id === threadId); if (t) t.state = "READ_ONLY"; return delay(undefined); }
-    return api.post(`/me/chats/${threadId}/block`);
+    return noBackend("Blocking a chat");
   },
   /** CH 8.3: one report per account per chat per 7 days; sends the last 50 messages to moderators. */
   report(threadId: string): Promise<void> {
@@ -50,7 +97,7 @@ export const chatService = {
       reportedChats.add(threadId);
       return delay(undefined);
     }
-    return api.post(`/me/chats/${threadId}/report`);
+    return noBackend("Reporting a chat");
   },
   /** Which reviews of this listing still offer "Message privately" (CH 2.4.1, 2.4.5). */
   reviewersMessageable(listingId: string, listingLive: boolean, reviews: Review[]): Promise<Record<string, boolean>> {
@@ -59,7 +106,7 @@ export const chatService = {
       for (const r of reviews) out[r.id] = canMessageReviewer(r, { listingLive, chatRestricted: mockChatRestricted, chatExists: reviewerChats.has(reviewerKey(listingId, r)) });
       return delay(out, 100);
     }
-    return api.get(`/me/listing/reviews/messageable`, { query: { ids: reviews.map((r) => r.id).join(",") } });
+    return Promise.resolve({}); // NO BACKEND YET: private messages to reviewers
   },
   /**
    * CH 2.4.2: opens the chat and sends the listing's ONE message (all CH 8.1 checks apply). Counts as one
@@ -81,22 +128,30 @@ export const chatService = {
       appNotifications.unshift({ id: `n-${Date.now()}`, category: "CHAT", title: "New message", body: `${input.listingName} sent you a message about your review.`, href: `/account/messages?thread=${t.id}`, read: false, createdAt: now });
       return delay(t, 300);
     }
-    return api.post(`/me/listing/reviews/${input.review.id}/message`, { text: input.text });
+    return noBackend("Messaging a reviewer");
   },
-  threads(filter: "all" | "unread" | "archived"): Promise<ChatThread[]> {
+  async threads(filter: "all" | "unread" | "archived"): Promise<ChatThread[]> {
     if (useMocks) {
       const rows = threads.filter((t) => (filter === "archived" ? t.archived : !t.archived && (filter === "all" || t.unread > 0)));
       return delay(rows);
     }
-    return api.get("/me/chats", { query: { filter } });
+    if (filter === "archived") return [];
+    // The chats I started as a customer, plus the ones customers started with the business I help run.
+    const hasBusiness = !!useAuthStore.getState().user?.listingId;
+    const [mine, theirs] = await Promise.all([
+      api.page<ApiThread>("/chats", { query: { limit: 100 } }),
+      hasBusiness ? api.page<ApiThread>("/chats/business", { query: { limit: 100 } }) : Promise.resolve({ items: [] as ApiThread[] }),
+    ]);
+    const rows = [...mine.items, ...theirs.items].map(toThread).sort((a, b) => b.lastMessageAt.localeCompare(a.lastMessageAt));
+    return filter === "unread" ? rows.filter((t) => t.unread > 0) : rows;
   },
-  messages(threadId: string): Promise<ChatMessage[]> {
+  async messages(threadId: string): Promise<ChatMessage[]> {
     if (useMocks) {
       const t = threads.find((x) => x.id === threadId);
       if (t) t.unread = 0;
       return delay(messages.filter((m) => m.threadId === threadId));
     }
-    return api.get(`/me/chats/${threadId}/messages`);
+    return (await api.page<ApiMessage>(`/chats/${threadId}/messages`, { query: { limit: 100 } })).items.map(toMessage);
   },
   async send(threadId: string, text: string, files: File[] = []): Promise<ChatMessage> {
     if (useMocks) {
@@ -126,8 +181,8 @@ export const chatService = {
       }
       return delay(msg, 200);
     }
-    // NO BACKEND YET: unreachable while chat is demo-only (`useMocks` is pinned on above).
-    return api.post(`/me/chats/${threadId}/messages`, { text });
+    if (files.length > 0) return fail(422, "IMAGES", "Photos in chat are not available yet.");
+    return toMessage(await api.post<ApiMessage>(`/chats/${threadId}/messages`, { text }));
   },
   setArchived(threadId: string, archived: boolean): Promise<void> {
     if (useMocks) {
@@ -135,6 +190,6 @@ export const chatService = {
       if (t) t.archived = archived;
       return delay(undefined);
     }
-    return api.patch(`/me/chats/${threadId}`, { archived });
+    return noBackend("Archiving a chat");
   },
 };

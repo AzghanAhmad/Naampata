@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ChevronRight, LogOut } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
-import { Badge, Card, CardHeader } from "@/components/ui";
+import { Card, CardHeader } from "@/components/ui";
 import { DataCard } from "@/features/account/data-card";
 import { useSignOut } from "@/features/account/use-sign-out";
 import { maskEmail, maskPhone } from "@/features/auth/mask";
@@ -29,7 +29,7 @@ export default function SettingsPage() {
       label: "Phone",
       value: user.phone ? (
         <span className="flex items-center gap-2">
-          {maskPhone(user.phone)} <Badge tone="neutral">not verified</Badge>
+          {maskPhone(user.phone)}
         </span>
       ) : (
         "Add"

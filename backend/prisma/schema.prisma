@@ -1155,3 +1155,60 @@ model SettingVersion {
 
   @@unique([key, version])
 }
+
+// ───────────────────────────── consumer requests and chat ─────────────────────────────
+
+enum ConsumerRequestStatus {
+  OPEN
+  CLOSED
+}
+
+/// A customer's "I need ..." post. Businesses in the same category and place see it in their feed.
+model ConsumerRequest {
+  id          String                @id @default(uuid()) @db.Uuid
+  userId      String                @db.Uuid
+  title       String
+  description String
+  categoryId  String?               @db.Uuid
+  cityId      String?               @db.Uuid
+  countryCode String?               @db.VarChar(2)
+  budget      String?
+  status      ConsumerRequestStatus @default(OPEN)
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status, categoryId, createdAt])
+  @@index([status, countryCode, cityId])
+}
+
+/// One chat between a customer and a business (one thread per pair).
+model ChatThread {
+  id              String   @id @default(uuid()) @db.Uuid
+  userId          String   @db.Uuid
+  businessId      String   @db.Uuid
+  lastMessage     String?
+  lastMessageAt   DateTime @default(now())
+  userUnread      Int      @default(0)
+  businessUnread  Int      @default(0)
+  createdAt       DateTime @default(now())
+
+  messages ChatMessage[]
+
+  @@unique([userId, businessId])
+  @@index([businessId, lastMessageAt])
+  @@index([userId, lastMessageAt])
+}
+
+model ChatMessage {
+  id           String   @id @default(uuid()) @db.Uuid
+  threadId     String   @db.Uuid
+  senderId     String   @db.Uuid
+  fromBusiness Boolean  @default(false)
+  body         String
+  createdAt    DateTime @default(now())
+
+  thread ChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@index([threadId, createdAt])
+}

@@ -9,6 +9,8 @@ function normalizeApiUrl(raw: string): string {
 export const env = {
   apiUrl: normalizeApiUrl(process.env.NEXT_PUBLIC_API_URL ?? ""),
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  /** Public OAuth client ID for Google sign-in (not a secret). The same value is GOOGLE_CLIENT_ID on the backend. */
+  googleClientId: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "",
   googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "",
   /** "mock" serves data from services/mock until the NestJS API exists. */
   dataSource: (process.env.NEXT_PUBLIC_DATA_SOURCE ?? "mock") as "mock" | "api",

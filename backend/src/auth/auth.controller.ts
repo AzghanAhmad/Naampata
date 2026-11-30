@@ -4,7 +4,7 @@ import { Throttle } from "@nestjs/throttler";
 import { Audience, ClientInfo, ClientInfoValue, CurrentUser, Public } from "../common/decorators";
 import type { Principal } from "../common/interfaces/principal";
 import { AuthService } from "./auth.service";
-import { ChangePasswordDto, ForgotPasswordDto, LoginDto, LoginResponseDto, LogoutDto, MessageDto, RefreshDto, RegisterDto, ResendVerificationDto, ResetPasswordDto, TokenPairDto, VerifyEmailDto } from "./dto/auth.dto";
+import { ChangePasswordDto, ForgotPasswordDto, GoogleLoginDto, LoginDto, LoginResponseDto, LogoutDto, MessageDto, RefreshDto, RegisterDto, ResendVerificationDto, ResetPasswordDto, TokenPairDto, VerifyEmailDto } from "./dto/auth.dto";
 
 const strict = { default: { limit: 5, ttl: 60_000 } };
 
@@ -34,6 +34,18 @@ export class AuthController {
   @ApiResponse({ status: 429, description: "Temporarily locked after repeated failures." })
   login(@Body() dto: LoginDto, @ClientInfo() client: ClientInfoValue) {
     return this.auth.login(dto, client);
+  }
+
+  @Public()
+  @Throttle(strict)
+  @HttpCode(HttpStatus.OK)
+  @Post("google")
+  @ApiOperation({ summary: "Sign in or join with a Google ID token. The email must be verified by Google." })
+  @ApiResponse({ status: 200, type: LoginResponseDto })
+  @ApiResponse({ status: 401, description: "Google token not valid." })
+  @ApiResponse({ status: 503, description: "Google sign-in is not configured." })
+  google(@Body() dto: GoogleLoginDto, @ClientInfo() client: ClientInfoValue) {
+    return this.auth.loginWithGoogle(dto.credential, client);
   }
 
   @Public()

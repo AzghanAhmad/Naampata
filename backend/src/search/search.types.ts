@@ -34,6 +34,8 @@ export interface SearchResultItem {
   name: string;
   tagline: string | null;
   categoryName: string | null;
+  /** The business's own category row, so clients never have to match by name. */
+  categoryId?: string | null;
   area: string | null;
   cityName: string | null;
   countryCode: string | null;

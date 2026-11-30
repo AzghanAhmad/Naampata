@@ -197,7 +197,7 @@ for (let i = 0; i < 24; i++) {
     notes: i % 4 === 0 ? [{ id: `${accountId}-n1`, at: daysAgo(15), adminName: "Michael Brooks", text: "Owner called about a duplicate listing; asked to merge." }] : [],
     history: [
       { id: `${accountId}-h1`, at: daysAgo(200), text: "Account created" },
-      { id: `${accountId}-h2`, at: daysAgo(40), text: "Phone number verified" },
+      { id: `${accountId}-h2`, at: daysAgo(40), text: "Email verified" },
       ...(suspended ? [{ id: `${accountId}-h3`, at: daysAgo(2), text: "Account suspended", adminName: "Emily Carter" }] : []),
     ],
     sessions: [

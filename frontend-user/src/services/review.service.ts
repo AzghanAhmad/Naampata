@@ -1,6 +1,7 @@
 import { ApiError, api } from "@/lib/api-client";
 import { useAuthStore } from "@/stores/auth.store";
 import { toReportReason, toReview } from "./mappers";
+import { uploadService } from "./upload.service";
 import type { ApiBusiness, ApiListing, ApiReview } from "./api-types";
 import type { CursorPage } from "@/types/common";
 import type { MyReview, Review, ReviewSort, ReviewTarget } from "@/types/engagement";
@@ -9,7 +10,7 @@ import { LIMITS } from "@/constants/limits";
 const viewerId = () => useAuthStore.getState().user?.id ?? null;
 
 /** What the API takes as photos is URLs only: there is no upload endpoint yet. */
-const NO_UPLOAD = "Photo upload is coming soon. Your review was not sent with photos.";
+const NO_UPLOAD = "Your review was posted, but some photos could not be uploaded.";
 
 const SORT: Record<ReviewSort, string> = { newest: "newest", highest: "highest", lowest: "lowest", photos: "withPhotos" };
 
@@ -90,11 +91,21 @@ export const reviewService = {
    */
   async create(input: { target: ReviewTarget; targetId: string; stars: number; text: string; files: File[] }): Promise<{ review: MyReview; photosDropped: boolean }> {
     if (input.files.length > LIMITS.review.photos) throw new ApiError(422, "PHOTOS", `You can add up to ${LIMITS.review.photos} photos.`);
-    const body: Record<string, unknown> = { rating: input.stars, body: input.text.trim() || undefined };
+    // Photos are uploaded first; the review carries their URLs. A failed upload drops that photo, never the review.
+    const photoUrls: string[] = [];
+    let failed = false;
+    for (const f of input.files) {
+      try {
+        photoUrls.push((await uploadService.image(f)).url);
+      } catch {
+        failed = true;
+      }
+    }
+    const body: Record<string, unknown> = { rating: input.stars, body: input.text.trim() || undefined, photoUrls: photoUrls.length ? photoUrls : undefined };
     if (input.target === "BUSINESS") body.businessId = input.targetId;
     else body.listingId = input.targetId;
     const created = await api.post<ApiReview>("/reviews", body);
-    return { review: toMyReview(created), photosDropped: input.files.length > 0 };
+    return { review: toMyReview(created), photosDropped: failed };
   },
 
   /** Own review only, within the edit window (24 h by default); the API enforces it. */

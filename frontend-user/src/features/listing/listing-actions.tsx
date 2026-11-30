@@ -113,7 +113,7 @@ export function ListingActions({ listingId, listingName, sharePath }: { listingI
   function chat() {
     if (!requireSignIn() || offline()) return;
     if (blocked && !viewer.data?.hasChat) return toast.info("You can't start a chat with this business right now.");
-    router.push(`/account/messages?listing=${listingId}`);
+    router.push(`/account/messages?listing=${listingId}&name=${encodeURIComponent(listingName)}`);
   }
 
   return (

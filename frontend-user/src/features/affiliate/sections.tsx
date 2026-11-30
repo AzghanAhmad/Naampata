@@ -208,7 +208,7 @@ function BankModal({ s, onClose }: { s: AffiliateSettings; onClose: () => void }
   });
   const holder = f.watch("accountHolder");
   return (
-    <Modal open onClose={onClose} title="Change bank details" description={`A code is sent to your WhatsApp number. Payouts pause for ${s.bankChangeHoldDays} days after the change.`}>
+    <Modal open onClose={onClose} title="Change bank details" description={`A code is sent to your email address. Payouts pause for ${s.bankChangeHoldDays} days after the change.`}>
       <form onSubmit={f.handleSubmit((v) => { if (!challengeId || code.length !== 6) { setCodeError("Enter the 6-digit code."); return; } setCodeError(""); save.mutate(v); })} className="space-y-4" noValidate>
         <Field label="New IBAN" htmlFor="af-b-iban" required error={e.iban?.message}><Input id="af-b-iban" autoComplete="off" invalid={!!e.iban} {...f.register("iban")} /></Field>
         <Field label="Account holder name" htmlFor="af-b-holder" required error={e.accountHolder?.message} count={{ value: holder.length, max: AF.NAME_MAX }}>
@@ -217,7 +217,7 @@ function BankModal({ s, onClose }: { s: AffiliateSettings; onClose: () => void }
         {challengeId ? (
           <Field label="6-digit code" htmlFor="af-b-code" required error={codeError}><Input id="af-b-code" inputMode="numeric" maxLength={6} value={code} onChange={(ev) => setCode(ev.target.value.replace(/\D/g, ""))} invalid={!!codeError} /></Field>
         ) : (
-          <Button variant="outline" onClick={() => sendCode.mutate()} loading={sendCode.isPending}>Send code on WhatsApp</Button>
+          <Button variant="outline" onClick={() => sendCode.mutate()} loading={sendCode.isPending}>Send code by email</Button>
         )}
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>Cancel</Button>

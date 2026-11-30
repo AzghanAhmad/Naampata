@@ -29,7 +29,7 @@ export class UpdateProfileDto {
   @Length(2, 2)
   countryCode?: string;
 
-  @ApiPropertyOptional({ example: "+233201234567", description: "Optional, shown as not verified." })
+  @ApiPropertyOptional({ example: "+233201234567", description: "Optional contact number, any country. Never verified." })
   @IsOptional()
   @Transform(trim)
   @Matches(/^\+?[0-9 ()-]{6,20}$/, { message: "phone must be a valid phone number" })
@@ -49,7 +49,7 @@ export class UpdateProfileDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsUrl({ require_protocol: true, protocols: ["https"] })
+  @IsUrl({ require_protocol: true, protocols: ["https", "http"], require_tld: false })
   @MaxLength(500)
   avatarUrl?: string;
 

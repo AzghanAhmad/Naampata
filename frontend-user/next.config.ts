@@ -1,17 +1,18 @@
 import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV === "development";
-const apiOrigin = (() => {
-  try { return process.env.NEXT_PUBLIC_API_URL ? new URL(process.env.NEXT_PUBLIC_API_URL).origin : ""; } catch { return ""; }
+const apiUrl = (() => {
+  try { return process.env.NEXT_PUBLIC_API_URL ? new URL(process.env.NEXT_PUBLIC_API_URL) : null; } catch { return null; }
 })();
+const apiOrigin = apiUrl?.origin ?? "";
 // TS 6.10 CSP. Next.js needs inline scripts for hydration data, hence 'unsafe-inline' (nonces are a later hardening step).
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://maps.googleapis.com https://challenges.cloudflare.com`,
-  "img-src 'self' data: blob: https://picsum.photos https://*.googleapis.com https://*.gstatic.com https://tile.openstreetmap.org",
-  "frame-src https://www.google.com https://challenges.cloudflare.com",
-  ["connect-src 'self'", apiOrigin, "https://maps.googleapis.com", isDev ? "ws:" : ""].filter(Boolean).join(" "),
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://maps.googleapis.com https://challenges.cloudflare.com https://accounts.google.com`,
+  `img-src 'self' data: blob:${apiOrigin ? ` ${apiOrigin}` : ""} https://picsum.photos https://*.googleapis.com https://*.gstatic.com https://tile.openstreetmap.org`,
+  "frame-src https://www.google.com https://challenges.cloudflare.com https://accounts.google.com",
+  ["connect-src 'self'", apiOrigin, "https://maps.googleapis.com", "https://accounts.google.com", isDev ? "ws:" : ""].filter(Boolean).join(" "),
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "worker-src 'self' blob:",
   "frame-ancestors 'none'",
@@ -22,11 +23,14 @@ const csp = [
 const nextConfig: NextConfig = {
   images: {
     // Demo photos come from a third-party placeholder host that is slow to answer the optimizer; the browser loads them directly instead.
-    unoptimized: (process.env.NEXT_PUBLIC_DATA_SOURCE ?? "mock") === "mock",
+    // The optimizer refuses to fetch from a private address, so a local API (uploads on localhost) is loaded directly too.
+    unoptimized: (process.env.NEXT_PUBLIC_DATA_SOURCE ?? "mock") === "mock" || ["localhost", "127.0.0.1"].includes(apiUrl?.hostname ?? ""),
     remotePatterns: [
       // Mock imagery only. Production photos come from the public storage area through Cloudflare (TS 4.5.1).
       { protocol: "https", hostname: "picsum.photos" },
       { protocol: "https", hostname: "fastly.picsum.photos" },
+      // Photos uploaded through the API (POST /uploads) are served from the API's own /uploads path.
+      ...(apiUrl ? [{ protocol: apiUrl.protocol.replace(":", "") as "http" | "https", hostname: apiUrl.hostname, port: apiUrl.port, pathname: "/uploads/**" }] : []),
     ],
   },
   // PRD-02 4.2.1: two fixed addresses that are never pages; permanent (301) into the Business Terms.

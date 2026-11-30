@@ -12,7 +12,7 @@ export function publicListingHref(l: Pick<OwnerListing, "slug" | "code" | "addre
 
 export const LISTING_STATE: Record<ListingState, { label: string; tone: BadgeTone }> = {
   DRAFT: { label: "Draft", tone: "neutral" },
-  PENDING: { label: "Pending", tone: "warning" },
+  PENDING: { label: "Live", tone: "success" },
   LIVE: { label: "Live", tone: "success" },
   DEACTIVATED: { label: "Deactivated", tone: "neutral" },
   SUSPENDED: { label: "Suspended", tone: "danger" },

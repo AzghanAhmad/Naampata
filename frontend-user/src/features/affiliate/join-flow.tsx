@@ -1,101 +1,49 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { Button, Card, CardBody, Checkbox, Field, Input, Notice, Skeleton } from "@/components/ui";
+import { useMutation } from "@tanstack/react-query";
+import { Button, Card, CardBody, Checkbox, Field, Input, Notice, PhoneInput } from "@/components/ui";
 import { affiliateService } from "@/services/affiliate.service";
+import { authService } from "@/services/auth.service";
+import { useAuthStore } from "@/stores/auth.store";
 import { errorMessage } from "@/lib/api-client";
 import { AF } from "@/constants/affiliate";
-import { codeSchema, detailsSchema, formatCnic, phoneSchema, type DetailsForm } from "./validation";
+import { detailsSchema, formatCnic, type DetailsForm } from "./validation";
 import type { AffiliateProfile } from "@/types/affiliate";
 
-type Step = "phone" | "code" | "details";
-
-/** AF 3.1 / 4.1: three stand-alone screens; the link screen is the dashboard the parent shows once joined. */
+/** Joining needs a verified account email (no phone codes). The WhatsApp number is entered with the details. */
 export function JoinFlow({ onJoined }: { onJoined: (p: AffiliateProfile) => void }) {
-  const wa = useQuery({ queryKey: ["affiliate-wa"], queryFn: affiliateService.whatsappStatus });
-  const [step, setStep] = useState<Step>("phone");
-  const [challengeId, setChallengeId] = useState("");
-  const [phone, setPhone] = useState("");
-
-  useEffect(() => {
-    if (wa.data?.verified) setStep("details"); // AF 3.1.1
-  }, [wa.data]);
-
-  if (wa.isLoading) return <Skeleton className="h-64 w-full" />;
+  const user = useAuthStore((s) => s.user);
   return (
     <Card>
       <CardBody className="space-y-4">
-        {step === "phone" && <PhoneStep onSent={(id, p) => { setChallengeId(id); setPhone(p); setStep("code"); }} />}
-        {step === "code" && <CodeStep challengeId={challengeId} phone={phone} onVerified={() => setStep("details")} onBack={() => setStep("phone")} />}
-        {step === "details" && <DetailsStep onJoined={onJoined} />}
+        {user && !user.emailVerified ? <VerifyEmailNotice email={user.email} /> : <DetailsStep onJoined={onJoined} countryCode={user?.countryCode} />}
       </CardBody>
     </Card>
   );
 }
 
-function PhoneStep({ onSent }: { onSent: (challengeId: string, phone: string) => void }) {
-  const f = useForm({ resolver: zodResolver(phoneSchema), defaultValues: { phone: "" } });
-  const send = useMutation({
-    mutationFn: (v: { phone: string }) => affiliateService.sendCode(v.phone).then((c) => ({ c, phone: v.phone })),
-    onSuccess: ({ c, phone }) => onSent(c.challengeId, phone),
-    onError: (e) => f.setError("phone", { message: errorMessage(e) }),
-  });
+function VerifyEmailNotice({ email }: { email: string }) {
+  const [sent, setSent] = useState(false);
+  const resend = useMutation({ mutationFn: () => authService.resendVerification(email), onSuccess: () => setSent(true) });
   return (
-    <form onSubmit={f.handleSubmit((v) => send.mutate(v))} className="space-y-4" noValidate>
-      <h2 className="text-section-title">Your WhatsApp number</h2>
-      <Field label="WhatsApp number" htmlFor="af-phone" required error={f.formState.errors.phone?.message} hint="We send a code on WhatsApp, never by SMS.">
-        <div className="flex gap-2">
-          <span className="inline-flex h-10 items-center rounded-xl border border-line bg-canvas px-3 text-sm">+92</span>
-          <Input id="af-phone" inputMode="numeric" autoComplete="tel-national" maxLength={10} placeholder="3XX XXXXXXX" invalid={!!f.formState.errors.phone} {...f.register("phone", { setValueAs: (v: string) => v.replace(/\D/g, "") })} />
-        </div>
-      </Field>
-      <Button type="submit" loading={send.isPending}>Send code</Button>
-    </form>
+    <div className="space-y-3">
+      <h2 className="text-section-title">Verify your email first</h2>
+      <Notice tone="warning">To join the programme, verify your email address. We sent a link to {email}.</Notice>
+      {resend.isError && <Notice tone="danger">{errorMessage(resend.error)}</Notice>}
+      {sent && <Notice tone="success">Sent. Check your inbox, then reload this page.</Notice>}
+      <Button variant="outline" onClick={() => resend.mutate()} loading={resend.isPending}>Send again</Button>
+    </div>
   );
 }
 
-function CodeStep({ challengeId, phone, onVerified, onBack }: { challengeId: string; phone: string; onVerified: () => void; onBack: () => void }) {
-  const f = useForm({ resolver: zodResolver(codeSchema), defaultValues: { code: "" } });
-  const [wait, setWait] = useState<number>(AF.RESEND_SECONDS);
-  const [id, setId] = useState(challengeId);
-  useEffect(() => {
-    if (wait <= 0) return;
-    const t = setTimeout(() => setWait((w) => w - 1), 1000);
-    return () => clearTimeout(t);
-  }, [wait]);
-  const verify = useMutation({
-    mutationFn: (v: { code: string }) => affiliateService.verifyCode(id, v.code),
-    onSuccess: onVerified,
-    onError: (e) => f.setError("code", { message: errorMessage(e) }),
-  });
-  const resend = useMutation({
-    mutationFn: () => affiliateService.sendCode(phone),
-    onSuccess: (c) => { setId(c.challengeId); setWait(c.resendAfterSeconds); },
-    onError: (e) => f.setError("code", { message: errorMessage(e) }),
-  });
-  return (
-    <form onSubmit={f.handleSubmit((v) => verify.mutate(v))} className="space-y-4" noValidate>
-      <h2 className="text-section-title">Enter the code</h2>
-      <Field label="6-digit code" htmlFor="af-code" required error={f.formState.errors.code?.message}>
-        <Input id="af-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} invalid={!!f.formState.errors.code} {...f.register("code")} />
-      </Field>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" loading={verify.isPending}>Continue</Button>
-        <Button variant="outline" onClick={() => resend.mutate()} disabled={wait > 0} loading={resend.isPending}>{wait > 0 ? `Resend in ${wait}s` : "Resend"}</Button>
-        <Button variant="ghost" onClick={onBack}>Change number</Button>
-      </div>
-    </form>
-  );
-}
-
-function DetailsStep({ onJoined }: { onJoined: (p: AffiliateProfile) => void }) {
+function DetailsStep({ onJoined, countryCode }: { onJoined: (p: AffiliateProfile) => void; countryCode?: string }) {
   const f = useForm<DetailsForm>({
     resolver: zodResolver(detailsSchema),
-    defaultValues: { cnic: "", iban: "", accountHolder: "", over18: false, agreedPolicy: false },
+    defaultValues: { whatsapp: "", cnic: "", iban: "", accountHolder: "", over18: false, agreedPolicy: false },
   });
   const e = f.formState.errors;
   const join = useMutation({
@@ -112,6 +60,9 @@ function DetailsStep({ onJoined }: { onJoined: (p: AffiliateProfile) => void }) 
   return (
     <form onSubmit={f.handleSubmit((v) => join.mutate(v))} className="space-y-4" noValidate>
       <h2 className="text-section-title">Your details</h2>
+      <Field label="WhatsApp number" htmlFor="af-phone" required error={e.whatsapp?.message} hint="Choose your country code. Used only to contact you.">
+        <PhoneInput id="af-phone" value={f.watch("whatsapp")} onChange={(v) => f.setValue("whatsapp", v, { shouldValidate: f.formState.isSubmitted })} defaultCountry={countryCode} invalid={!!e.whatsapp} />
+      </Field>
       <Field label="CNIC number" htmlFor="af-cnic" required error={e.cnic?.message} hint="13 digits. Dashes are added for you.">
         <Input id="af-cnic" inputMode="numeric" autoComplete="off" placeholder="12345-1234567-1" invalid={!!e.cnic} {...f.register("cnic", { onChange: (ev) => { ev.target.value = formatCnic(ev.target.value); } })} />
       </Field>

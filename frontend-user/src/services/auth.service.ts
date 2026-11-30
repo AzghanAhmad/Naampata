@@ -1,6 +1,6 @@
 import { api, ApiError, authTokens } from "@/lib/api-client";
 import { useAuthStore } from "@/stores/auth.store";
-import { useMocks } from "@/config/env";
+import { env, useMocks } from "@/config/env";
 import { delay, fail } from "./mock/delay";
 import { capitalTimeZones, demoUsers, mockAuthTriggers, type DemoKey } from "./mock/account.data";
 import type { DeletionStatus, Provider, User } from "@/types/user";
@@ -350,6 +350,19 @@ export const authService = {
     }
   },
 
+  /** Google sign-in: the ID token from Google Identity Services is checked by the API, which signs in or creates the account. */
+  async googleSignIn(credential: string): Promise<AuthStep> {
+    const tokens = await api.post<LoginResponse>("/auth/google", { credential }, { anonymous: true });
+    authTokens.set({ accessToken: tokens.accessToken });
+    sessionEnding = false;
+    try {
+      return { kind: "SIGNED_IN", user: mapUser(await api.get<ApiMe>("/users/me")) };
+    } catch (err) {
+      authTokens.clear();
+      throw err;
+    }
+  },
+
   /** Email + password sign in. The account may be unverified; the verify-email banner drives the rest. */
   async signIn(email: string, password: string, _botToken?: string): Promise<AuthStep> {
     void _botToken;
@@ -418,7 +431,7 @@ export const authService = {
   /** AL 13: OAuth is not implemented by the API, so both providers read as unavailable and their buttons stay disabled. */
   providerStatus(): Promise<Record<Provider, boolean>> {
     // NO BACKEND YET: Google / Apple sign-in.
-    if (!useMocks) return Promise.resolve({ GOOGLE: false, APPLE: false });
+    if (!useMocks) return Promise.resolve({ GOOGLE: Boolean(env.googleClientId), APPLE: false });
     return delay({ GOOGLE: !mock.providerDown.GOOGLE, APPLE: !mock.providerDown.APPLE }, 50);
   },
 

@@ -66,6 +66,25 @@ it adds anything missing and never overwrites your data.
 
 Turn `SEED_DEMO_DATA` off (or delete it) for the real launch, and delete the demo accounts from the admin panel.
 
+### Image uploads (photos)
+
+The API accepts images at `POST /api/v1/uploads` (JPEG, PNG or WebP, up to 5 MB, signed-in accounts only), stores them on
+disk under `UPLOAD_DIR` and serves them at `/uploads/<random-name>`. **A Railway container's disk is ephemeral**: files
+written to it vanish on every deploy or restart, and every photo link would break. So:
+
+1. Backend service -> **Settings** -> **Volumes** -> **New Volume**, mount path `/data`.
+2. Add variables:
+
+```
+UPLOAD_DIR=/data/uploads
+PUBLIC_API_URL=https://<backend-domain>
+```
+
+`PUBLIC_API_URL` is the API's public origin; it is put in front of `/uploads/...` in the URL the API returns. A Volume is
+attached to one instance, so run a single backend replica while you use it. Storage sits behind the small `FileStorage`
+interface (`backend/src/uploads/storage.ts`); to move to S3 or Cloudflare R2 later, add an implementation and switch it in
+`uploads.module.ts`, with no change to the web apps.
+
 ## 3. Frontends
 
 Deploy the backend first: some public pages fetch data from the API while the frontend is being built. For **each** frontend service: root directory `frontend-user` / `frontend-admin`, generate a domain, then set variables.
@@ -141,3 +160,12 @@ If a mail does not arrive, the backend log shows `Sending "..." via brevo failed
 
 Backups (enable Railway database backups), your own domains, Google Maps key, and the features that have no backend yet
 (chat, saved, following, requests, affiliate, payments, photo upload). See the project report for the full list.
+
+## 8. Google sign-in
+
+1. Google Cloud Console -> APIs & Services -> **Credentials** -> **Create credentials** -> **OAuth client ID** -> type **Web application**.
+   (First time: configure the OAuth consent screen, user type External, add your email as a test user while testing.)
+2. **Authorized JavaScript origins**: add `https://<frontend-user-domain>` (and `http://localhost:3000` for local testing). No redirect URI is needed.
+3. Copy the **Client ID** (ends in `.apps.googleusercontent.com`; it is not a secret).
+4. Railway: backend variable `GOOGLE_CLIENT_ID=<client id>`; frontend-user variable `NEXT_PUBLIC_GOOGLE_CLIENT_ID=<same client id>`. Redeploy both (the frontend must be rebuilt).
+5. The Join and Sign in pages then show the Google button. An existing account with the same email is signed in; a new one is created with the email already confirmed.

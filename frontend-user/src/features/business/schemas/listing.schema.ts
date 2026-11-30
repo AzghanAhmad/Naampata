@@ -141,8 +141,8 @@ export type ServiceAreaValues = z.infer<ReturnType<typeof makeServiceAreaSchema>
 const NEITHER = "Please add a phone number or an email so customers can reach you.";
 
 /**
- * BL 4.7.1 / 4.7.2 / 4.21.3 Step 7. When `requireVerified` (publishing), a phone or email only counts once
- * it is verified, because an unverified value is stored but never shown (BL 4.7.8–4.7.9).
+ * BL 4.7.1 / 4.7.2 / 4.21.3 Step 7. Phone numbers are never verified. When `requireVerified` (publishing), an email
+ * alone only counts once it is verified by email.
  */
 export function makeContactSchema(requireVerified: boolean) {
   return z
@@ -164,7 +164,7 @@ export function makeContactSchema(requireVerified: boolean) {
         )
         .max(L.extraPhones),
     })
-    .refine((v) => (requireVerified ? (v.phone !== "" && v.phoneVerified) || (v.email !== "" && v.emailVerified) : v.phone !== "" || v.email !== ""), { message: NEITHER, path: ["phone"] });
+    .refine((v) => (requireVerified ? v.phone !== "" || (v.email !== "" && v.emailVerified) : v.phone !== "" || v.email !== ""), { message: NEITHER, path: ["phone"] });
 }
 export type ContactValues = z.infer<ReturnType<typeof makeContactSchema>>;
 

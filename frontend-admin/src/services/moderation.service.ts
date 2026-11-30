@@ -232,7 +232,7 @@ async function appealToItem(a: AppealRow): Promise<AppealItem> {
 const OPEN_APPEAL_STATUSES: AppealStatus[] = ["SUBMITTED", "UNDER_REVIEW"];
 
 /* ------------------------------------------------------------------------------------------------
- * NO BACKEND YET: held, bans, csam, dead links and watch list have no endpoints. They keep their mock lists.
+ * NO BACKEND YET: held, bans, csam and dead links have no endpoints. They keep their mock lists.
  * ---------------------------------------------------------------------------------------------- */
 
 function oldestFirst<T>(list: T[], at: (t: T) => string): T[] {
@@ -334,9 +334,9 @@ export const moderationService = {
     }));
   },
 
-  // NO BACKEND YET: the watch list (fraud-pattern detections) is not modelled by the API.
+  /** Live patterns computed by the API (GET /admin/watch-list). */
   async watchList(): Promise<WatchEntry[]> {
-    return delay([...db.watchList].sort((a, b) => b.detectedAt.localeCompare(a.detectedAt)));
+    return api.get<WatchEntry[]>("/admin/watch-list");
   },
 
   async counts(): Promise<QueueCounts> {
@@ -349,7 +349,7 @@ export const moderationService = {
       csam: db.csamFlags.length,
       deadLinks: db.deadLinks.length,
       ruleHidden: d.reviewsChecking,
-      watch: db.watchList.length,
+      watch: await api.get<WatchEntry[]>("/admin/watch-list").then((w) => w.length, () => 0),
     };
   },
 

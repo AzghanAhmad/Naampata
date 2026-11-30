@@ -56,7 +56,8 @@ export const naampataApiSearchProvider: SearchProvider = {
         limit: PAGE_SIZE,
       },
     });
-    const [categories, countries] = await Promise.all([categoryService.all(), geoService.countries()]);
+    // Names for the cards only: a failure here must not hide results that were found.
+    const [categories, countries] = await Promise.all([categoryService.all().catch(() => []), geoService.countries().catch(() => [])]);
     const ctx = { categories, countries };
     const hasPlace = Boolean(cityId);
     return {

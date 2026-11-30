@@ -155,6 +155,7 @@ export interface ApiSearchItem {
   name: string;
   tagline: string | null;
   categoryName: string | null;
+  categoryId?: string | null;
   area: string | null;
   cityName: string | null;
   countryCode: string | null;

@@ -4,6 +4,7 @@ import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import { resolve } from "node:path";
 import helmet from "helmet";
 import { Logger } from "nestjs-pino";
 import { AppModule } from "./app.module";
@@ -17,7 +18,9 @@ async function bootstrap() {
   const isProd = config.get("nodeEnv", { infer: true }) === "production";
 
   app.set("trust proxy", 1);
-  app.use(helmet());
+  // Uploaded images are shown by the web apps on other origins, so they must not be "same-origin only".
+  app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
+  app.useStaticAssets(resolve(config.get("uploads", { infer: true }).dir), { prefix: "/uploads", maxAge: "7d", index: false });
   const origins = config.get("cors", { infer: true }).origins;
   app.enableCors({ origin: origins.length ? origins : !isProd, credentials: true, methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"] });
 

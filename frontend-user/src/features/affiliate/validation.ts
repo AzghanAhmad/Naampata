@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isE164 } from "@/lib/phone";
 import { AF } from "@/constants/affiliate";
 
 export const onlyDigits = (s: string) => s.replace(/\D/g, "");
@@ -30,16 +31,13 @@ export const isPakistaniIban = (s: string) => {
 /** Shows only the last 4, for places where the full number should not sit on screen. */
 export const maskTail = (s: string, keep = 4) => (s.length <= keep ? s : `${"•".repeat(Math.max(0, s.length - keep))}${s.slice(-keep)}`);
 
-export const phoneSchema = z.object({
-  phone: z.string().refine((v) => /^3\d{9}$/.test(onlyDigits(v)), "Enter a Pakistani WhatsApp number."),
-});
-
-export const codeSchema = z.object({ code: z.string().regex(/^\d{6}$/, "Enter the 6-digit code.") });
+export const whatsappSchema = z.string().refine(isE164, "Enter a valid WhatsApp number with its country code.");
 
 const holder = z.string().trim().min(AF.NAME_MIN, "Enter the name on the bank account.").max(AF.NAME_MAX, "Enter the name on the bank account.");
 const iban = z.string().refine(isPakistaniIban, "Enter a valid Pakistani IBAN. It starts with PK and has 24 characters.");
 
 export const detailsSchema = z.object({
+  whatsapp: whatsappSchema,
   cnic: z.string().refine((v) => onlyDigits(v).length === AF.CNIC_DIGITS, "Enter your 13-digit CNIC number."),
   iban,
   accountHolder: holder,

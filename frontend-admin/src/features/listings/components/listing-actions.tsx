@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card, CardBody, CardHeader } from "@/components/ui";
+import { ChevronDown } from "lucide-react";
+import { Button, Card, CardBody, CardHeader, Dropdown } from "@/components/ui";
 import { ReasonDialog } from "@/components/admin/reason-dialog";
 import { LISTING_ACTION_LABELS } from "@/constants/reasons";
 import { useReasonLists } from "@/hooks/use-reason-lists";
 import { usePermissions } from "@/hooks/use-permission";
-import type { ListingActionKind, ListingDetail, ListingState } from "@/types/listing";
+import type { ListingActionKind, ListingDetail, ListingState, ListingSummary } from "@/types/listing";
 import type { PermissionKey } from "@/types/permission";
 import { useListingAction } from "../hooks/use-listings";
 
@@ -65,5 +66,41 @@ export function ListingActions({ listing }: { listing: ListingDetail }) {
         />
       )}
     </Card>
+  );
+}
+
+/** Compact per-row version of the detail page's actions (same states, permissions, reasons and endpoints). */
+export function ListingRowActions({ listing }: { listing: ListingSummary }) {
+  const held = usePermissions();
+  const reasonsFor = useReasonLists();
+  const [active, setActive] = useState<ActionSpec["kind"] | null>(null);
+  const action = useListingAction(() => setActive(null));
+
+  const valid = ACTIONS.filter((a) => a.from === listing.state && held.includes(a.key));
+  const spec = ACTIONS.find((a) => a.kind === active);
+  if (valid.length === 0) return <span className="text-meta">—</span>;
+
+  return (
+    // The row opens the detail page on click; nothing in here may reach it.
+    <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+      <Dropdown
+        label={`Actions for ${listing.name}`}
+        trigger={<span className="inline-flex items-center gap-1 text-meta font-medium">Actions <ChevronDown className="h-4 w-4" aria-hidden /></span>}
+        items={valid.map((a) => ({ label: LISTING_ACTION_LABELS[a.kind], danger: a.danger, onSelect: () => setActive(a.kind) }))}
+      />
+      {spec && active && (
+        <ReasonDialog
+          open
+          onClose={() => setActive(null)}
+          title={`${LISTING_ACTION_LABELS[active]}: ${listing.name}`}
+          description={spec.effect}
+          reasons={reasonsFor(`listing:${active}`)}
+          confirmLabel={LISTING_ACTION_LABELS[active]}
+          tone={spec.danger ? "danger" : "default"}
+          pending={action.isPending}
+          onConfirm={(v) => action.mutate({ listingId: listing.id, kind: active, reason: v.reason, note: v.note || undefined })}
+        />
+      )}
+    </div>
   );
 }

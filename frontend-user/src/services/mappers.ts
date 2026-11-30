@@ -126,7 +126,7 @@ function deliveryLabelFor(modes: OperatingMode[]): Listing["deliveryLabel"] {
 const MODES: OperatingMode[] = ["PHYSICAL", "HOME_BASED", "ONLINE", "AT_CUSTOMER", "MOBILE_UNIT"];
 
 const STATE: Record<ApiBusinessStatus, ListingState> = {
-  DRAFT: "DRAFT", PENDING: "PENDING", LIVE: "LIVE", DEACTIVATED: "DEACTIVATED", SUSPENDED: "SUSPENDED", DORMANT: "DORMANT",
+  DRAFT: "DRAFT", PENDING: "LIVE", LIVE: "LIVE", DEACTIVATED: "DEACTIVATED", SUSPENDED: "SUSPENDED", DORMANT: "DORMANT",
   // The UI has no Rejected state: the owner sees it as "waiting", with the reviewer's reason (pendingReason below).
   REJECTED: "PENDING", DELETED: "DELETED",
 };
@@ -218,7 +218,7 @@ export function toOwnerListing(b: ApiBusiness, ctx: MapContext): Listing & Listi
     extraOtherTypes: extras.extraOtherTypes,
     contactPerson: extras.contactPerson,
     myRole: b.myRole === "OWNER" || b.myRole === "MANAGER" || b.myRole === "STAFF" ? b.myRole : undefined,
-    pendingReason: b.status === "REJECTED" ? { field: "Whole listing", message: b.rejectedReason ?? "The review team sent this back. Fix it and send it again." } : b.status === "PENDING" ? { field: "Whole listing", message: "We're checking your listing. It goes live as soon as the check finishes." } : undefined,
+    pendingReason: b.status === "REJECTED" ? { field: "Whole listing", message: b.rejectedReason ?? "The review team sent this back. Fix it and send it again." } : undefined,
     suspension: b.status === "SUSPENDED" ? { reason: b.suspendedReason ?? "This listing was suspended.", appealed: false } : undefined,
   };
 }
@@ -233,7 +233,8 @@ export function toPublicBusiness(b: ApiBusiness, ctx: MapContext): PublicListing
 /** Search result -> the card type. Only what the search index holds is filled in. */
 export function toSummary(i: ApiSearchItem, ctx: MapContext): ListingSummary {
   const code = i.slug?.split("-").pop() ?? "";
-  const cat = ctx.categories.find((c) => c.name === i.categoryName);
+  // By id when the API sends it (names can repeat across parents); by name only for engines that do not.
+  const cat = (i.categoryId ? ctx.categories.find((c) => c.id === i.categoryId) : undefined) ?? ctx.categories.find((c) => c.name === i.categoryName);
   const countryCode = i.countryCode ?? "";
   return {
     id: i.id,

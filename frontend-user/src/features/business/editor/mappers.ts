@@ -138,26 +138,26 @@ export function toContact(l: L): ContactValues {
   const same = !!phone && c.whatsapp === phone;
   return {
     phone,
-    phoneVerified: !!c.primaryPhone?.verified,
+    phoneVerified: true,
     email: c.email?.address ?? "",
     emailVerified: !!c.email?.verified,
     whatsappSame: same,
     whatsapp: c.whatsapp && !same ? c.whatsapp : "",
-    whatsappVerified: same ? !!c.primaryPhone?.verified : !!c.whatsappVerified,
-    extraPhones: (c.extraPhones ?? []).map((p) => ({ label: p.label, e164: p.e164, verified: !!p.verified })),
+    whatsappVerified: true,
+    extraPhones: (c.extraPhones ?? []).map((p) => ({ label: p.label, e164: p.e164, verified: true })),
   };
 }
-/** BL 4.7.8–4.7.9: a changed number restarts verification; the old one keeps working until the new one is verified (server). */
+/** Phone numbers are plain contact details (no verification); only the business email is verified, by email. */
 export function fromContact(v: ContactValues): L {
   const phone = clean(v.phone);
   const whatsapp = v.whatsappSame ? phone : clean(v.whatsapp);
   return {
     contact: {
-      primaryPhone: phone ? { e164: phone, verified: v.phoneVerified } : undefined,
+      primaryPhone: phone ? { e164: phone, verified: true } : undefined,
       email: v.email ? { address: v.email.trim(), verified: v.emailVerified } : undefined,
       whatsapp: whatsapp || undefined,
-      whatsappVerified: v.whatsappSame ? v.phoneVerified : v.whatsappVerified,
-      extraPhones: v.extraPhones.filter((p) => p.e164).map((p) => ({ label: p.label.trim(), e164: clean(p.e164), verified: p.verified })),
+      whatsappVerified: true,
+      extraPhones: v.extraPhones.filter((p) => p.e164).map((p) => ({ label: p.label.trim(), e164: clean(p.e164), verified: true })),
     },
   };
 }

@@ -72,6 +72,11 @@ export function RequestForm() {
         categories: v.categories,
         budget: v.budget || undefined,
         where: v.whereKind === "CITIES" ? { kind: "CITIES", cities: v.cities, radiusKm: v.cities.length === 1 ? v.radiusKm : undefined } : v.whereKind === "COUNTRY" ? { kind: "COUNTRY", country: countryName } : { kind: "WORLDWIDE" },
+      }, {
+        // The API takes one category and one city; the first choice is the one businesses are matched on.
+        categoryId: categories.data?.find((c) => c.name === v.categories[0])?.id,
+        cityId: v.whereKind === "CITIES" ? places.data?.cities.find((c) => c.name === v.cities[0])?.id : undefined,
+        countryCode: v.whereKind !== "WORLDWIDE" && countryCode ? countryCode : undefined,
       }),
     onSuccess: () => { // TODO(spec): capped ("best-matched [N]") and no-match wordings (RQ 4.1.3) need the delivery count from the API.
       toast.success("Your request is live! We've notified matching businesses."); router.push("/account/requests"); },
