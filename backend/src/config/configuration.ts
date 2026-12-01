@@ -12,6 +12,7 @@ export interface AppConfig {
   search: { provider: "database" | "google" | "opensearch"; googleApiKey: string; googleEngineId: string; opensearchUrl: string };
   uploads: { dir: string; publicBase: string };
   google: { clientId: string };
+  apple: { clientId: string };
   email: { provider: "" | "brevo" | "resend" | "smtp" | "console"; apiKey: string; host: string; port: number; secure: boolean; user: string; password: string; from: string };
 }
 
@@ -52,6 +53,7 @@ export default (): AppConfig => ({
     opensearchUrl: process.env.OPENSEARCH_URL ?? "",
   },
   google: { clientId: process.env.GOOGLE_CLIENT_ID ?? "" },
+  apple: { clientId: process.env.APPLE_CLIENT_ID ?? "" },
   uploads: {
     dir: process.env.UPLOAD_DIR ?? "./uploads",
     publicBase: process.env.PUBLIC_API_URL ?? `http://localhost:${process.env.PORT ?? 4000}`,

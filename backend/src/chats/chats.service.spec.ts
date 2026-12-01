@@ -45,4 +45,15 @@ describe("ChatsService", () => {
     access.requireMember.mockRejectedValue(new ForbiddenException());
     await expect(svc.send(user, "t1", "x")).rejects.toBeInstanceOf(NotFoundException);
   });
+
+  it("lists business chats across every business the caller owns or belongs to", async () => {
+    const { svc, prisma } = setup();
+    const rows = [{ id: "t1", businessId: "b2", userId: "c1", lastMessage: "hi", lastMessageAt: new Date(), userUnread: 0, businessUnread: 1 }];
+    prisma.business.findMany.mockImplementation((a: any) => Promise.resolve(a.select?.id && a.where.OR ? [{ id: "b1" }, { id: "b2" }] : [{ id: "b2", name: "Cafe", slug: "cafe" }]));
+    prisma.chatThread.findMany = jest.fn().mockResolvedValue(rows);
+    prisma.chatThread.count = jest.fn().mockResolvedValue(1);
+    const out: any = await svc.forBusiness({ ...user, businessId: "b1" }, undefined, { page: 1, limit: 20, sortOrder: "desc" } as any);
+    expect(prisma.chatThread.findMany.mock.calls[0][0].where).toEqual({ businessId: { in: ["b1", "b2"] } });
+    expect(out.data[0]).toMatchObject({ side: "BUSINESS", unread: 1, businessName: "Cafe" });
+  });
 });

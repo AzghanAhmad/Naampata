@@ -661,6 +661,10 @@ model Listing {
   categoryId   String?       @db.Uuid
   reachLevel   String?
   reachPlace   String?
+  /// NATIONAL: one country code. WORLDWIDE: the countries picked, empty = anywhere in the world.
+  reachCountries String[]    @default([])
+  /// CITY: a city typed by the owner when it was not in the list ("Other").
+  reachCityOther String?
   visibleFrom  DateTime?
   visibleUntil DateTime?
   startsAt     DateTime?
@@ -1174,8 +1178,19 @@ model ConsumerRequest {
   countryCode String?               @db.VarChar(2)
   budget      String?
   status      ConsumerRequestStatus @default(OPEN)
+  /// LOCAL (city list, optional radius), NATIONAL (country) or INTERNATIONAL (anywhere).
+  scope       String                @default("LOCAL")
+  categoryIds String[]              @default([])
+  cityIds     String[]              @default([])
+  radiusKm    Int?
+  matchedCount  Int                 @default(0)
+  responseCount Int                 @default(0)
+  matchedAt   DateTime?
+  expiresAt   DateTime?
   createdAt   DateTime              @default(now())
   updatedAt   DateTime              @updatedAt
+
+  matches RequestMatch[]
 
   @@index([userId, createdAt])
   @@index([status, categoryId, createdAt])
@@ -1211,4 +1226,42 @@ model ChatMessage {
   thread ChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
 
   @@index([threadId, createdAt])
+}
+
+/// A business a request was delivered to. `state`: NEW, RESPONDED or DISMISSED.
+model RequestMatch {
+  id         String   @id @default(uuid()) @db.Uuid
+  requestId  String   @db.Uuid
+  businessId String   @db.Uuid
+  state      String   @default("NEW")
+  threadId   String?  @db.Uuid
+  distanceKm Float?
+  createdAt  DateTime @default(now())
+
+  request ConsumerRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@unique([requestId, businessId])
+  @@index([businessId, state, createdAt])
+}
+
+/// A signed-in user's saved business or listing (post). One row per user and target.
+model SavedItem {
+  userId     String   @db.Uuid
+  targetType String   @db.VarChar(10)
+  targetId   String   @db.Uuid
+  createdAt  DateTime @default(now())
+
+  @@id([userId, targetType, targetId])
+  @@index([targetType, targetId])
+  @@index([userId, createdAt])
+}
+
+/// A user following a business. Businesses see followers' display names only.
+model BusinessFollow {
+  userId     String   @db.Uuid
+  businessId String   @db.Uuid
+  createdAt  DateTime @default(now())
+
+  @@id([userId, businessId])
+  @@index([businessId, createdAt])
 }

@@ -1,6 +1,5 @@
 import { api } from "@/lib/api-client";
 import { useMocks } from "@/config/env";
-import { useAuthStore } from "@/stores/auth.store";
 import { delay, fail } from "./mock/delay";
 import { appNotifications, messages, threads } from "./mock/account.data";
 import type { ChatMessage, ChatThread, Review } from "@/types/engagement";
@@ -137,13 +136,20 @@ export const chatService = {
     }
     if (filter === "archived") return [];
     // The chats I started as a customer, plus the ones customers started with the business I help run.
-    const hasBusiness = !!useAuthStore.getState().user?.listingId;
+    // The business list is empty for accounts that run no business, so it is always asked for (the account's
+    // cached `listingId` can be stale or point at a different business than the one the customer wrote to).
     const [mine, theirs] = await Promise.all([
       api.page<ApiThread>("/chats", { query: { limit: 100 } }),
-      hasBusiness ? api.page<ApiThread>("/chats/business", { query: { limit: 100 } }) : Promise.resolve({ items: [] as ApiThread[] }),
+      api.page<ApiThread>("/chats/business", { query: { limit: 100 } }).catch(() => ({ items: [] as ApiThread[] })),
     ]);
     const rows = [...mine.items, ...theirs.items].map(toThread).sort((a, b) => b.lastMessageAt.localeCompare(a.lastMessageAt));
     return filter === "unread" ? rows.filter((t) => t.unread > 0) : rows;
+  },
+  /** Owner inbox: chats customers started with the business(es) this account runs. */
+  async businessThreads(listingId: string): Promise<ChatThread[]> {
+    if (useMocks) return (await this.threads("all")).filter((t) => t.listingId === listingId);
+    const res = await api.page<ApiThread>("/chats/business", { query: { limit: 100 } });
+    return res.items.map(toThread);
   },
   async messages(threadId: string): Promise<ChatMessage[]> {
     if (useMocks) {

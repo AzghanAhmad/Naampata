@@ -128,6 +128,8 @@ export interface ApiListing {
   categoryId: string | null;
   reachLevel: string | null;
   reachPlace: string | null;
+  reachCountries?: string[];
+  reachCityOther?: string | null;
   visibleFrom: string | null;
   visibleUntil: string | null;
   startsAt: string | null;

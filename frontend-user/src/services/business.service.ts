@@ -198,6 +198,8 @@ function itemDto(input: Partial<OwnerItemInput>, base: StoredItemDetails, kind: 
   if (input.reach) {
     dto.reachLevel = input.reach.level;
     dto.reachPlace = input.reach.place || undefined;
+    dto.reachCountries = input.reach.countries ?? [];
+    dto.reachCityOther = input.reach.cityOther ?? "";
   }
   if (input.visibleFrom) dto.visibleFrom = input.visibleFrom;
   if (input.visibleUntil) dto.visibleUntil = input.visibleUntil;
@@ -377,8 +379,7 @@ export const businessService = {
   /* ---- NO BACKEND YET: consumer requests ("leads") are not in the API; the sample rows below are mock data. ---- */
 
   leads(tab: LeadTab): Promise<ConsumerRequest[]> {
-    // Real feed: open requests matching the business. Responded/dismissed/closed tabs have no backend yet.
-    if (!useMocks) return tab === "NEW" ? requestsService.feed() : Promise.resolve([]);
+    if (!useMocks) return requestsService.feed(tab);
     const hidden = (r: ConsumerRequest) => r.flag === "HIDDEN" || r.flag === "RULE_HIDDEN";
     const rows = leadRows.filter((r) =>
       tab === "NEW" ? r.state === "LIVE" && !hidden(r) && !r.responded && !r.dismissed
@@ -389,6 +390,7 @@ export const businessService = {
     return delay([...rows].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
   },
   restoreLead(id: string): Promise<void> {
+    if (!useMocks) return requestsService.restore(id);
     const r = leadRows.find((x) => x.id === id);
     if (r) r.dismissed = false;
     return delay(undefined);
@@ -406,13 +408,13 @@ export const businessService = {
     return delay(undefined);
   },
   dismissLead(id: string): Promise<void> {
+    if (!useMocks) return requestsService.dismiss(id);
     const r = leadRows.find((x) => x.id === id);
     if (r) r.dismissed = true;
     return delay(undefined);
   },
   respondToLead(id: string, message: string): Promise<{ threadId: string }> {
-    // NO BACKEND YET: requests carry no link to the poster's chat; customers reach the business from its page.
-    if (!useMocks) return fail(501, "NOT_AVAILABLE", "Responding to a request is not available yet.");
+    if (!useMocks) return requestsService.respond(id, message);
     return message.trim() ? delay({ threadId: leadRows.find((x) => x.id === id)?.threadId ?? "t-1" }) : fail(400, "EMPTY", "Write a message.");
   },
 
@@ -495,9 +497,10 @@ export const businessService = {
   async responseStats(): Promise<ResponseStats> {
     return { medianMinutes: null, ratePercent: null, leads: 0 };
   },
-  /** NO BACKEND YET: followers (BL 4A.3). */
-  async followers(_listingId: string): Promise<FollowerEntry[]> {
-    return [];
+  /** BL 4A.3: followers, display name and date only. */
+  async followers(listingId: string): Promise<FollowerEntry[]> {
+    if (useMocks) return [];
+    return api.get<FollowerEntry[]>(`/engagement/businesses/${listingId}/followers`);
   },
 
   /** City centre and time zone from NAAMPATA's city table; never geocoded (BL 4.0.1, 4.5.4, 4.9.10). */

@@ -8,6 +8,7 @@ function setup(over: Record<string, unknown> = {}) {
     business: { findUnique: jest.fn().mockResolvedValue({ status: "LIVE", ownerId: "u-owner" }) },
     businessMember: { findUnique: jest.fn().mockResolvedValue(null) },
     businessView: { findFirst: jest.fn().mockResolvedValue(null), create: jest.fn().mockResolvedValue({}), count: jest.fn().mockResolvedValue(7), findMany: jest.fn().mockResolvedValue([{ viewerKey: "a" }, { viewerKey: "b" }]) },
+    savedItem: { count: jest.fn().mockResolvedValue(0) },
     ...over,
   };
   const access = { requireMember: jest.fn().mockResolvedValue({}) };

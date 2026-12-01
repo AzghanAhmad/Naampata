@@ -4,7 +4,7 @@ import { Throttle } from "@nestjs/throttler";
 import { Audience, CurrentUser } from "../common/decorators";
 import type { Principal } from "../common/interfaces/principal";
 import { PaginationQueryDto } from "../common/dto/pagination.dto";
-import { CreateRequestDto, FeedQueryDto } from "./dto/requests.dto";
+import { CreateRequestDto, FeedQueryDto, LeadActionDto, RespondRequestDto } from "./dto/requests.dto";
 import { RequestsService } from "./requests.service";
 
 @ApiTags("Requests")
@@ -29,9 +29,28 @@ export class RequestsController {
   }
 
   @Get("feed")
-  @ApiOperation({ summary: "Open requests that match my business category and place (owners, managers and staff)" })
+  @ApiOperation({ summary: "Requests matched to my business, by tab (owners, managers and staff)" })
   feed(@CurrentUser() user: Principal, @Query() query: FeedQueryDto) {
     return this.requests.feed(user, query);
+  }
+
+  @Post(":id/respond")
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @ApiOperation({ summary: "Respond to a matched request: opens a chat with the poster" })
+  respond(@CurrentUser() user: Principal, @Param("id", ParseUUIDPipe) id: string, @Body() dto: RespondRequestDto) {
+    return this.requests.respond(user, id, dto);
+  }
+
+  @Post(":id/dismiss")
+  @ApiOperation({ summary: "Dismiss a matched request" })
+  dismiss(@CurrentUser() user: Principal, @Param("id", ParseUUIDPipe) id: string, @Body() dto: LeadActionDto) {
+    return this.requests.setLeadState(user, id, dto.businessId, "DISMISSED");
+  }
+
+  @Post(":id/restore")
+  @ApiOperation({ summary: "Restore a dismissed request" })
+  restore(@CurrentUser() user: Principal, @Param("id", ParseUUIDPipe) id: string, @Body() dto: LeadActionDto) {
+    return this.requests.setLeadState(user, id, dto.businessId, "NEW");
   }
 
   @Patch(":id/close")

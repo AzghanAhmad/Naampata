@@ -12,22 +12,23 @@ export function isValidPoint(p: { lat: number; lng: number } | null | undefined)
 
 export const mapProvider = {
   /** True when a browser key is configured. Without one, nothing is ever requested from Google. */
-  hasKey: () => Boolean(env.googleMapsApiKey),
-  embedUrl({ plusCode, point: rawPoint, approximate }: { plusCode?: string; point?: { lat: number; lng: number }; approximate?: boolean }) {
-    if (!env.googleMapsApiKey) return null;
+  hasKey: () => Boolean(env.googleMapsEmbedKey),
+  embedUrl({ plusCode, point: rawPoint, approximate, address }: { plusCode?: string; point?: { lat: number; lng: number }; approximate?: boolean; address?: string }) {
+    if (!env.googleMapsEmbedKey) return null;
     const point = isValidPoint(rawPoint) ? rawPoint : undefined;
-    const key = encodeURIComponent(env.googleMapsApiKey);
+    const key = encodeURIComponent(env.googleMapsEmbedKey);
     if (approximate && point) return `https://www.google.com/maps/embed/v1/view?key=${key}&center=${point.lat},${point.lng}&zoom=14`;
-    if (plusCode) return `https://www.google.com/maps/embed/v1/place?key=${key}&q=${encodeURIComponent(plusCode)}`;
     if (point) return `https://www.google.com/maps/embed/v1/place?key=${key}&q=${point.lat},${point.lng}`;
+    if (plusCode) return `https://www.google.com/maps/embed/v1/place?key=${key}&q=${encodeURIComponent(plusCode)}`;
+    if (address) return `https://www.google.com/maps/embed/v1/place?key=${key}&q=${encodeURIComponent(address)}`;
     return null;
   },
-  openExternalUrl({ plusCode, point: rawPoint }: { plusCode?: string; point?: { lat: number; lng: number } }) {
+  openExternalUrl({ plusCode, point: rawPoint, address }: { plusCode?: string; point?: { lat: number; lng: number }; address?: string }) {
     const point = isValidPoint(rawPoint) ? rawPoint : undefined;
-    const q = plusCode ?? (point ? `${point.lat},${point.lng}` : "");
+    const q = point ? `${point.lat},${point.lng}` : plusCode ?? address ?? "";
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
   },
   javascriptApiUrl() {
-    return env.googleMapsApiKey ? `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(env.googleMapsApiKey)}&v=weekly&loading=async` : null;
+    return env.googleMapsJsKey ? `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(env.googleMapsJsKey)}&v=weekly&loading=async` : null;
   },
 };

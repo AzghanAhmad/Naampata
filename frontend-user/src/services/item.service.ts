@@ -196,12 +196,14 @@ export const itemService = {
     return { items, nextCursor, total, categoryCounts: {}, areaCounts: {}, optionCounts: {}, hasAnchor: false, viewingPlace: undefined };
   },
 
-  /** NO BACKEND YET: saving a post. */
-  async isSaved(_id: string): Promise<boolean> {
-    return false;
+  /** Whether the signed-in user saved this post. */
+  async isSaved(id: string): Promise<boolean> {
+    return (await api.get<{ saved: boolean }>(`/engagement/listings/${id}`)).saved;
   },
-  toggleSave(_id: string): Promise<{ saved: boolean }> {
-    return unavailable("Saving");
+  async toggleSave(id: string): Promise<{ saved: boolean }> {
+    const now = await itemService.isSaved(id);
+    const path = `/engagement/listings/${id}/save`;
+    return now ? api.delete<{ saved: boolean }>(path) : api.put<{ saved: boolean }>(path);
   },
   /** One report per account per post; the API refuses a repeat. */
   async report(id: string, reason: string, detail: string): Promise<void> {

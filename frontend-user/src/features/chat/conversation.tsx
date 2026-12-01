@@ -28,7 +28,7 @@ export function Conversation({ thread, onBack }: { thread: ChatThread; onBack: (
   const ack = useMutation({ mutationFn: chatService.acknowledgeSafety, onSuccess: () => qc.setQueryData(["chat-safety"], true) });
   const block = useMutation({ mutationFn: () => chatService.block(thread.id), onSuccess: () => { qc.invalidateQueries({ queryKey: ["chats"] }); setBlocking(false); onBack(); } });
   const report = useMutation({ mutationFn: () => chatService.report(thread.id), onSuccess: () => toast.success("Thanks. A moderator will review this chat."), onError: (e) => toast.info(errorMessage(e)) });
-  const messages = useQuery({ queryKey: ["chat", thread.id], queryFn: () => chatService.messages(thread.id) });
+  const messages = useQuery({ queryKey: ["chat", thread.id], queryFn: () => chatService.messages(thread.id), refetchInterval: 5000 });
   const send = useMutation({
     mutationFn: (v: { text: string; files: File[] }) => chatService.send(thread.id, v.text, v.files),
     onSuccess: () => { setText(""); photos.clear(); qc.invalidateQueries({ queryKey: ["chat", thread.id] }); qc.invalidateQueries({ queryKey: ["chats"] }); },
@@ -45,6 +45,12 @@ export function Conversation({ thread, onBack }: { thread: ChatThread; onBack: (
     const id = setTimeout(() => setWait((w) => w - 1), 1000);
     return () => clearTimeout(id);
   }, [wait]);
+
+  // Opening a chat marks it read on the server: refresh the lists so the unread badges clear.
+  const loadedAt = messages.dataUpdatedAt;
+  useEffect(() => {
+    if (loadedAt) qc.invalidateQueries({ queryKey: ["chats"] });
+  }, [loadedAt, qc]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });

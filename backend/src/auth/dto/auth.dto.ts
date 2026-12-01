@@ -46,6 +46,26 @@ export class GoogleLoginDto {
   credential: string;
 }
 
+export class AppleLoginDto {
+  @ApiProperty({ description: "The Apple identity token (id_token) from Sign in with Apple." })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(4000)
+  identityToken: string;
+
+  @ApiProperty({ required: false, description: "Apple sends the name only on the first sign-in." })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  firstName?: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  lastName?: string;
+}
+
 export class LoginDto {
   @ApiProperty()
   @Transform(lower)

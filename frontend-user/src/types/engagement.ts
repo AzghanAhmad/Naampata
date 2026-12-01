@@ -74,6 +74,8 @@ export interface ConsumerRequest {
   photos: string[];
   state: RequestState;
   responses: number;
+  /** How many businesses the request was delivered to (set by the API). */
+  matchedCount?: number;
   createdAt: ISODate;
   expiresAt: ISODate;
   /** Held "Checking…" past the normal window (RQ 4.4). */

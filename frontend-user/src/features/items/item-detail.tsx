@@ -6,6 +6,7 @@ import { Badge, Card, CardBody } from "@/components/ui";
 import { MapEmbed } from "@/components/maps/map-embed";
 import { formatDate } from "@/lib/format";
 import type { PublicAuction } from "@/services/item.service";
+import { reachSentence } from "./lib/location";
 import { DELIVERY_LABEL, FAR_CITY_LABEL, ITEM_LABELS, REACH_BADGE, type ItemBase, type ItemDetails, type SharedItemKind } from "@/types/item";
 import { AuctionActions } from "./auction-actions";
 import { venueAddress } from "./lib/location";
@@ -36,7 +37,7 @@ function Stars({ value }: { value: number }) {
 function truth(item: ItemBase) {
   const parts: string[] = [];
   if (item.kind === "EVENT") parts.push(item.venue ? `Happens in ${item.venue.cityName}${item.venue.area ? ` (${item.venue.area})` : ""}` : "Happens online");
-  parts.push(item.reach.level === "WORLDWIDE" ? "Serves everywhere" : `Serves ${item.reach.place}`);
+  parts.push(reachSentence(item.reach));
   if (item.delivery) parts.push(DELIVERY_LABEL[item.delivery]);
   if (item.farCityDeclaration) parts.push(FAR_CITY_LABEL[item.farCityDeclaration]);
   return parts.join(" · ");

@@ -66,7 +66,12 @@ export class AdminListsService {
         where,
         orderBy: orderByOf(q, ["createdAt", "title", "status", "kind", "visibleFrom"] as const, "createdAt"),
         ...pageArgs(q),
-        select: { id: true, title: true, slug: true, kind: true, status: true, visibleFrom: true, visibleUntil: true, createdAt: true, business: { select: { id: true, name: true } } },
+        select: {
+          id: true, title: true, slug: true, kind: true, status: true, visibleFrom: true, visibleUntil: true, startsAt: true, endsAt: true, createdAt: true,
+          reachLevel: true, reachPlace: true, reachCountries: true, reachCityOther: true, daysBought: true, daysUsed: true, removedReason: true,
+          media: { select: { url: true }, orderBy: { sortOrder: "asc" }, take: 1 },
+          business: { select: { id: true, name: true } },
+        },
       }),
       this.prisma.listing.count({ where }),
     ]);

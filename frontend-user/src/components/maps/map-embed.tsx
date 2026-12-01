@@ -29,7 +29,7 @@ export function MapEmbed({ address, plusCode, point, approximate }: MapEmbedProp
   const loaded = useRef(false);
   // The plus code is worked out by our own code from the pin, never fetched (ML 6.5.3). A home-based map uses the shown point.
   const code = plusCode ?? (point && !approximate ? encodePlusCode(point.lat, point.lng) : undefined);
-  const src = mapProvider.embedUrl({ plusCode: code, point, approximate });
+  const src = mapProvider.embedUrl({ plusCode: code, point, approximate, address });
   const canEmbed = Boolean(src);
 
   useEffect(() => {
@@ -56,7 +56,7 @@ export function MapEmbed({ address, plusCode, point, approximate }: MapEmbedProp
   const showMap = shown && canEmbed && !failed;
   const outOfRetries = retries >= MAX_RETRIES;
   // A Google error is never shown; failed means address (+ link) only (ML 7.5).
-  const externalOk = !approximate && Boolean(code || point);
+  const externalOk = !approximate && Boolean(code || point || address);
 
   return (
     <div className="overflow-hidden rounded-2xl border border-line bg-surface">
@@ -89,7 +89,7 @@ export function MapEmbed({ address, plusCode, point, approximate }: MapEmbedProp
           ) : canEmbed ? (
             <Button variant="outline" size="sm" onClick={show}>Show map · the map service may set its own cookies</Button>
           ) : (
-            <p className="text-caption">Map not configured in this environment.</p>
+            <p className="text-caption">Map preview is unavailable here. Use the link below.</p>
           )}
           {approximate && !failed && <p className="text-caption">Approximate area</p>}
         </div>
@@ -97,7 +97,7 @@ export function MapEmbed({ address, plusCode, point, approximate }: MapEmbedProp
       <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-3">
         <p className="text-caption">{approximate ? (showMap ? "Approximate area" : address) : code ? `Plus code ${code}` : address}</p>
         {externalOk && (
-          <a href={mapProvider.openExternalUrl({ plusCode: code, point })} target="_blank" rel="nofollow noopener noreferrer" className={buttonClasses("ghost", "sm")}>
+          <a href={mapProvider.openExternalUrl({ plusCode: code, point, address })} target="_blank" rel="nofollow noopener noreferrer" className={buttonClasses("ghost", "sm")}>
             Open in Google Maps <ExternalLink className="h-3.5 w-3.5" />
           </a>
         )}

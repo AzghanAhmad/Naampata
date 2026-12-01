@@ -85,7 +85,7 @@ export default function MyRequestsPage() {
                 {r.held && <Notice tone="info" className="mt-3">This is taking a little longer than usual. We&apos;ll let you know as soon as your request is live.</Notice>}
                 <p className="mt-2 line-clamp-2 text-sm text-muted">{r.description}</p>
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-caption">{RESPONDED_LABEL(r.responses)}{r.state === "LIVE" ? ` · ${expiresIn(r.expiresAt)}` : ""}</p>
+                  <p className="text-caption">{`${r.matchedCount !== undefined ? `Sent to ${r.matchedCount} ${r.matchedCount === 1 ? "business" : "businesses"} · ` : ""}${RESPONDED_LABEL(r.responses)}`}{r.state === "LIVE" ? ` · ${expiresIn(r.expiresAt)}` : ""}</p>
                   <div className="flex flex-wrap gap-2">
                     {r.responses > 0 && r.state !== "REMOVED" && <ButtonLink href="/account/messages" variant="outline" size="sm">View responses</ButtonLink>}
                     {r.state === "LIVE" && <Button size="sm" variant="secondary" onClick={() => setConfirm({ kind: "solve", r })}>Mark as Solved</Button>}

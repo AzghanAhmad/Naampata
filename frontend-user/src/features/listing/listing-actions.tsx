@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, Bookmark, Flag, Heart, MessageSquare, Share2 } from "lucide-react";
 import { Button, ConfirmDialog, Field, Select, Textarea, toast } from "@/components/ui";
 import { env } from "@/config/env";
@@ -35,6 +35,7 @@ export function ListingActions({ listingId, listingName, sharePath }: { listingI
   const router = useRouter();
   const pathname = usePathname();
   const signedIn = status === "authenticated";
+  const qc = useQueryClient();
   const viewer = useQuery({ queryKey: ["listing-viewer", listingId], queryFn: () => listingService.viewerState(listingId), enabled: signedIn });
   const [saved, setSaved] = useState(false);
   const [following, setFollowing] = useState(false);
@@ -69,19 +70,23 @@ export function ListingActions({ listingId, listingName, sharePath }: { listingI
 
   const save = useMutation({
     mutationFn: (next: boolean) => listingService.setSaved(listingId, next),
-    onSuccess: (_, next) => { setSaved(next); toast.success(next ? "Saved" : "Removed from saved", next ? "Find it any time under Saved." : undefined); },
-    onError: (e) => toast.error("Couldn't save", errorMessage(e)),
+    // One tap each way: the button flips at once and goes back if the API refuses.
+    onMutate: (next) => { setSaved(next); },
+    onSuccess: (_, next) => { toast.success(next ? "Saved" : "Removed from saved", next ? "Find it any time under Saved." : undefined); qc.invalidateQueries({ queryKey: ["saved"] }); router.refresh(); },
+    onError: (e, next) => { setSaved(!next); toast.error("Couldn't save", errorMessage(e)); },
   });
   const follow = useMutation({
     mutationFn: (next: boolean) => listingService.setFollowing(listingId, next),
+    onMutate: (next) => { setFollowing(next); },
     onSuccess: (_, next) => {
-      setFollowing(next);
+      qc.invalidateQueries({ queryKey: ["following"] });
+      router.refresh();
       if (next) {
         setFollowedOnce(true);
         try { localStorage.setItem(FOLLOWED_ONCE_KEY, "1"); } catch { /* storage unavailable */ }
       }
     },
-    onError: (e) => toast.error("Couldn't update", errorMessage(e)),
+    onError: (e, next) => { setFollowing(!next); toast.error("Couldn't update", errorMessage(e)); },
   });
   const report = useMutation({
     mutationFn: () => listingService.report(listingId, reason, note.trim() || undefined),

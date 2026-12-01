@@ -33,6 +33,7 @@ import { PlacesModule } from "./places/places.module";
 import { SupportModule } from "./support/support.module";
 import { SettingsModule } from "./settings/settings.module";
 import { RequestsModule } from "./requests/requests.module";
+import { EngagementModule } from "./engagement/engagement.module";
 import { ChatsModule } from "./chats/chats.module";
 
 @Module({
@@ -82,6 +83,7 @@ import { ChatsModule } from "./chats/chats.module";
     SupportModule,
     SettingsModule,
     RequestsModule,
+    EngagementModule,
     ChatsModule,
   ],
   providers: [

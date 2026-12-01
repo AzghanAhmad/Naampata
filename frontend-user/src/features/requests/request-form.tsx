@@ -73,13 +73,18 @@ export function RequestForm() {
         budget: v.budget || undefined,
         where: v.whereKind === "CITIES" ? { kind: "CITIES", cities: v.cities, radiusKm: v.cities.length === 1 ? v.radiusKm : undefined } : v.whereKind === "COUNTRY" ? { kind: "COUNTRY", country: countryName } : { kind: "WORLDWIDE" },
       }, {
-        // The API takes one category and one city; the first choice is the one businesses are matched on.
-        categoryId: categories.data?.find((c) => c.name === v.categories[0])?.id,
-        cityId: v.whereKind === "CITIES" ? places.data?.cities.find((c) => c.name === v.cities[0])?.id : undefined,
+        // Every chosen category and city goes to the API; businesses in any of them (and their sub-categories) are matched.
+        categoryIds: v.categories.map((n) => categories.data?.find((c) => c.name === n)?.id).filter((x): x is string => !!x),
+        cityIds: v.whereKind === "CITIES" ? v.cities.map((n) => places.data?.cities.find((c) => c.name === n)?.id).filter((x): x is string => !!x) : undefined,
         countryCode: v.whereKind !== "WORLDWIDE" && countryCode ? countryCode : undefined,
+        scope: v.whereKind === "CITIES" ? "LOCAL" : v.whereKind === "COUNTRY" ? "NATIONAL" : "INTERNATIONAL",
+        radiusKm: v.whereKind === "CITIES" ? v.radiusKm : undefined,
       }),
-    onSuccess: () => { // TODO(spec): capped ("best-matched [N]") and no-match wordings (RQ 4.1.3) need the delivery count from the API.
-      toast.success("Your request is live! We've notified matching businesses."); router.push("/account/requests"); },
+    onSuccess: (r) => {
+      const n = r.matchedCount ?? 0;
+      toast.success(n > 0 ? `Your request is live. We sent it to ${n} matching ${n === 1 ? "business" : "businesses"}.` : "Your request is live. No matching business yet; it stays open for 7 days.");
+      router.push("/account/requests");
+    },
   });
 
   const v = watch();

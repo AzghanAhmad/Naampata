@@ -4,7 +4,7 @@ import { Throttle } from "@nestjs/throttler";
 import { Audience, ClientInfo, ClientInfoValue, CurrentUser, Public } from "../common/decorators";
 import type { Principal } from "../common/interfaces/principal";
 import { AuthService } from "./auth.service";
-import { ChangePasswordDto, ForgotPasswordDto, GoogleLoginDto, LoginDto, LoginResponseDto, LogoutDto, MessageDto, RefreshDto, RegisterDto, ResendVerificationDto, ResetPasswordDto, TokenPairDto, VerifyEmailDto } from "./dto/auth.dto";
+import { AppleLoginDto, ChangePasswordDto, ForgotPasswordDto, GoogleLoginDto, LoginDto, LoginResponseDto, LogoutDto, MessageDto, RefreshDto, RegisterDto, ResendVerificationDto, ResetPasswordDto, TokenPairDto, VerifyEmailDto } from "./dto/auth.dto";
 
 const strict = { default: { limit: 5, ttl: 60_000 } };
 
@@ -46,6 +46,18 @@ export class AuthController {
   @ApiResponse({ status: 503, description: "Google sign-in is not configured." })
   google(@Body() dto: GoogleLoginDto, @ClientInfo() client: ClientInfoValue) {
     return this.auth.loginWithGoogle(dto.credential, client);
+  }
+
+  @Public()
+  @Throttle(strict)
+  @HttpCode(HttpStatus.OK)
+  @Post("apple")
+  @ApiOperation({ summary: "Sign in or join with a Sign in with Apple identity token." })
+  @ApiResponse({ status: 200, type: LoginResponseDto })
+  @ApiResponse({ status: 401, description: "Apple token not valid." })
+  @ApiResponse({ status: 503, description: "Apple sign-in is not configured." })
+  apple(@Body() dto: AppleLoginDto, @ClientInfo() client: ClientInfoValue) {
+    return this.auth.loginWithApple(dto.identityToken, { firstName: dto.firstName, lastName: dto.lastName }, client);
   }
 
   @Public()

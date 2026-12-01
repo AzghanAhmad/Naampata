@@ -95,8 +95,19 @@ Deploy the backend first: some public pages fetch data from the API while the fr
 NEXT_PUBLIC_API_URL=https://naampata-backend-production.up.railway.app/
 NEXT_PUBLIC_DATA_SOURCE=api
 NEXT_PUBLIC_SITE_URL=https://<frontend-user-domain>
-NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=            (leave empty until you have a valid key; see docs/google-maps-setup.md)
+NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY=          (Maps Embed API key, listing detail map; empty = address + "Open in Google Maps" link)
+NEXT_PUBLIC_GOOGLE_MAPS_JS_KEY=             (Maps JavaScript API key, owner pin screen only; empty = OpenStreetMap)
 ```
+
+Google Maps keys (client-provided, HTTP-referrer restricted to `localhost:3000` and `naampata-user-production.up.railway.app`; values go only in Railway/local env, never in source). Places and Geocoding APIs are OFF and unused; the admin panel has no map and no key.
+
+| Key | Env var | API | Used for |
+|---|---|---|---|
+| Web app map | `NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY` | Maps Embed API | read-only map on listing/event/auction detail pages |
+| Web app pin screen | `NEXT_PUBLIC_GOOGLE_MAPS_JS_KEY` | Maps JavaScript API | business owner's pin-location screen only |
+| Website map | (not used here) | - | separate marketing site naampata.com |
+
+The old `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` is still read as a fallback for the JS key only.
 
 `frontend-admin`:
 ```
@@ -169,3 +180,12 @@ Backups (enable Railway database backups), your own domains, Google Maps key, an
 3. Copy the **Client ID** (ends in `.apps.googleusercontent.com`; it is not a secret).
 4. Railway: backend variable `GOOGLE_CLIENT_ID=<client id>`; frontend-user variable `NEXT_PUBLIC_GOOGLE_CLIENT_ID=<same client id>`. Redeploy both (the frontend must be rebuilt).
 5. The Join and Sign in pages then show the Google button. An existing account with the same email is signed in; a new one is created with the email already confirmed.
+
+If the Google button does not appear or says the origin is not allowed: the frontend domain must be listed exactly under Authorized JavaScript origins (changes take a few minutes), and `NEXT_PUBLIC_GOOGLE_CLIENT_ID` must be set at build time. Without it the page shows a disabled "Google sign-in is not set up yet" button.
+
+### Apple sign-in
+
+1. developer.apple.com -> Certificates, Identifiers & Profiles. Create an **App ID** with the *Sign in with Apple* capability, then **Identifiers -> Services IDs** -> new Services ID (for example `com.naampata.web`). This Services ID is the client ID.
+2. Edit the Services ID, enable *Sign in with Apple* -> Configure: Primary App ID = the App ID above; **Domains** = `<frontend-user-domain>` (no https://); **Return URLs** = `https://<frontend-user-domain>/` (the popup flow needs one registered HTTPS URL; localhost is not accepted, so test on the deployed domain).
+3. Railway: backend `APPLE_CLIENT_ID=<services id>`; frontend-user `NEXT_PUBLIC_APPLE_CLIENT_ID=<same services id>` and `NEXT_PUBLIC_APPLE_REDIRECT_URI=https://<frontend-user-domain>/`. Redeploy both (the frontend must be rebuilt).
+4. Apple sends the user's name only on the first sign-in, and may give a private relay email (`...@privaterelay.appleid.com`); both are handled. Without the variables the page shows a disabled "Apple sign-in is not set up yet" button.

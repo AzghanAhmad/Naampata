@@ -22,6 +22,20 @@ export class ListingFieldsDto {
   @MaxLength(100)
   reachPlace?: string;
 
+  @ApiPropertyOptional({ type: [String], description: "NATIONAL: one ISO country code. WORLDWIDE: the countries picked; empty means anywhere in the world" })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(250)
+  @IsString({ each: true })
+  @Matches(/^[A-Za-z]{2}$/, { each: true, message: "Each country must be a two-letter code" })
+  reachCountries?: string[];
+
+  @ApiPropertyOptional({ maxLength: 100, description: "A city typed by the owner when it was not in the list" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  reachCityOther?: string;
+
   @ApiPropertyOptional({ type: String, format: "date-time" })
   @IsOptional()
   @Type(() => Date)

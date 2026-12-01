@@ -62,9 +62,34 @@ function loadGoogleScript(): Promise<void> {
   return gisLoading;
 }
 
+type AppleAuth = {
+  init: (cfg: { clientId: string; scope: string; redirectURI: string; usePopup: boolean }) => void;
+  signIn: () => Promise<{ authorization: { id_token: string }; user?: { name?: { firstName?: string; lastName?: string } } }>;
+};
+const appleAuth = () => (window as unknown as { AppleID?: { auth?: AppleAuth } }).AppleID?.auth;
+
+let appleLoading: Promise<void> | null = null;
+function loadAppleScript(): Promise<void> {
+  if (appleAuth()) return Promise.resolve();
+  if (!appleLoading) {
+    appleLoading = new Promise<void>((resolve, reject) => {
+      const el = document.createElement("script");
+      el.src = "https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js";
+      el.async = true;
+      el.onload = () => resolve();
+      el.onerror = () => {
+        appleLoading = null;
+        reject(new Error("Apple did not load"));
+      };
+      document.head.appendChild(el);
+    });
+  }
+  return appleLoading;
+}
+
 /**
- * Web shows Email and Google. With the API on, the official Google button (Google Identity Services) returns an ID token
- * that the API checks before signing in or creating the account. Apple is not offered.
+ * Web shows Email, Google and Apple. With the API on, the official Google button (Google Identity Services) returns an ID token
+ * that the API checks before signing in or creating the account. Apple uses Sign in with Apple JS in a popup and the API checks its identity token.
  */
 export function ProviderButtons({ returnTo }: { returnTo: string }) {
   const go = useAuthStep();
@@ -106,6 +131,26 @@ export function ProviderButtons({ returnTo }: { returnTo: string }) {
     };
   }, [returnTo]);
 
+  async function appleClick() {
+    setError(undefined);
+    setBusy(true);
+    try {
+      await loadAppleScript();
+      const a = appleAuth();
+      if (!a) throw new Error("Apple did not load");
+      a.init({ clientId: env.appleClientId, scope: "name email", redirectURI: env.appleRedirectUri || window.location.origin + "/", usePopup: true });
+      const res = await a.signIn();
+      go(await authService.appleSignIn(res.authorization.id_token, res.user?.name), { returnTo });
+    } catch (e) {
+      // Closing the popup rejects with { error: "popup_closed_by_user" }: not worth an error message.
+      const code = (e as { error?: string })?.error;
+      if (code === "popup_closed_by_user" || code === "user_cancelled_authorize") return;
+      setError(e instanceof Error && e.message === "Apple did not load" ? "Apple sign-in could not load. Check your connection and try again." : authErrorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function runMock(scenario: MockProviderScenario) {
     if (!picking) return;
     setBusy(true);
@@ -132,6 +177,15 @@ export function ProviderButtons({ returnTo }: { returnTo: string }) {
         <div className={busy ? "pointer-events-none opacity-60" : ""}>
           <div ref={slot} className="flex min-h-10 w-full justify-center" />
         </div>
+      )}
+      {!env.appleClientId ? (
+        <Button variant="outline" className="w-full" disabled>
+          <AppleMark /> Apple sign-in is not set up yet
+        </Button>
+      ) : (
+        <Button variant="outline" className="w-full" disabled={busy} onClick={appleClick}>
+          <AppleMark /> Continue with Apple
+        </Button>
       )}
       {error && <Notice tone="danger">{error}</Notice>}
     </div>

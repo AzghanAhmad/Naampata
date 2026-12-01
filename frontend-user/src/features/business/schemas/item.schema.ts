@@ -43,6 +43,10 @@ export const itemSchema = z
     reachLevel: z.enum(["CITY", "REGIONAL", "NATIONAL", "WORLDWIDE"]),
     reachPlaceId: z.string(),
     reachPlaceName: z.string(),
+    /** NATIONAL: the one country. WORLDWIDE: the countries picked (none = anywhere). */
+    reachCountries: z.array(z.string()),
+    /** CITY with place "OTHER": the city the owner typed. */
+    reachCityOther: z.string().max(100),
     /** Set by the reach section when Rule 4.7.1 applies to the chosen city. */
     farRequired: z.boolean(),
     farDeclaration: z.enum(["", "DELIVERY", "ONLINE", "ON_SITE"]),
@@ -77,7 +81,12 @@ export const itemSchema = z
     if (!v.category) add("category", isBO ? "Pick what you are offering." : v.kind === "OFFER" ? "Pick the one kind of deal this is." : v.kind === "EVENT" ? "Pick the kind of event." : "Pick what is being auctioned.");
     if (!isBO && !v.delivery) add("delivery", v.kind === "OFFER" ? "Choose how the customer gets this." : v.kind === "EVENT" ? "Choose how people attend." : "Choose how people can take part.");
     // TODO(spec): Rule 4.5.1 says the place is never empty but gives no error text.
-    if (v.reachLevel !== "WORLDWIDE" && !v.reachPlaceId) add("reachPlaceId", "Choose the place this is shown in.");
+    // The scope decides what is required: Local a city (or a typed one), National one country, International anything.
+    if (v.reachLevel === "CITY" && v.reachPlaceId === "OTHER") {
+      if (!v.reachCityOther.trim()) add("reachCityOther", "Type the name of the city.");
+    } else if (v.reachLevel === "NATIONAL") {
+      if (v.reachCountries.length !== 1) add("reachPlaceId", "Choose the country this is shown in.");
+    } else if (v.reachLevel !== "WORLDWIDE" && !v.reachPlaceId) add("reachPlaceId", "Choose the place this is shown in.");
     // TODO(spec): Rule 4.7.1 requires the declaration but gives no error text.
     if (v.farRequired && !v.farDeclaration) add("farDeclaration", "Say how you serve this city.");
 
@@ -166,7 +175,7 @@ export function itemDefaults(kind: ItemKind, place: { cityId: string; cityName: 
   return {
     kind, title: "", description: "", images: [], category: "", searchTerms: [], delivery: "",
     venueMode: "", venue: emptyVenue(),
-    reachLevel: "CITY", reachPlaceId: place.cityId, reachPlaceName: place.cityName, farRequired: false, farDeclaration: "",
+    reachLevel: "CITY", reachPlaceId: place.cityId, reachPlaceName: place.cityName, reachCountries: [], reachCityOther: "", farRequired: false, farDeclaration: "",
     timezone: tz, visibleFrom: now,
     // AU 4.1 field 17: Auction starts has no default.
     startsAt: kind === "OFFER" ? now : "", endsAt: kind === "OPPORTUNITY" ? boEnd : "",

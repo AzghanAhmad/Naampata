@@ -249,8 +249,11 @@ export function useListingThreads() {
   const id = useListingId();
   return useQuery({
     queryKey: businessKeys.threads,
-    queryFn: async () => (await chatService.threads("all")).filter((t) => t.listingId === id),
+    // Every chat customers started with a business this account runs; the server decides which those are.
+    queryFn: () => chatService.businessThreads(id!),
     enabled: !!id,
+    refetchInterval: 10_000,
+    refetchOnMount: "always",
   });
 }
 

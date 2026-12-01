@@ -31,8 +31,11 @@ export const listingService = {
       ]);
       const listing = toPublicBusiness(b, ctx);
       // The API reports the average only; the bars need counts per star.
-      const breakdown = await reviewService.breakdown(b.id, b.ratingCount).catch(() => listing.rating.breakdown);
-      return { ...listing, rating: { ...listing.rating, breakdown } };
+      const [breakdown, engagement] = await Promise.all([
+        reviewService.breakdown(b.id, b.ratingCount).catch(() => listing.rating.breakdown),
+        api.get<{ saves: number; followers: number }>(`/engagement/businesses/${b.id}/counts`, { anonymous: true, next: { revalidate: 0 } }).catch(() => null),
+      ]);
+      return { ...listing, rating: { ...listing.rating, breakdown }, counts: engagement ? { ...listing.counts, saves: engagement.saves, followers: engagement.followers } : listing.counts };
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) return null;
       throw e;
@@ -42,7 +45,9 @@ export const listingService = {
   async getById(id: string): Promise<Listing | null> {
     try {
       const [b, ctx] = await Promise.all([api.get<ApiBusiness>(`/businesses/${id}`), mapContext()]);
-      return toOwnerListing(b, ctx);
+      const listing = toOwnerListing(b, ctx);
+      const engagement = await api.get<{ saves: number; followers: number }>(`/engagement/businesses/${b.id}/counts`, { anonymous: true }).catch(() => null);
+      return engagement ? { ...listing, counts: { ...listing.counts, saves: engagement.saves, followers: engagement.followers } } : listing;
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) return null;
       throw e;
@@ -96,13 +101,15 @@ export const listingService = {
 
   /* ---- Consumer actions on a listing (BL 4A). The API enforces sign-in; guests are sent to sign in first. ---- */
 
-  /** NO BACKEND YET: saved businesses. */
-  setSaved(_listingId: string, _saved: boolean): Promise<void> {
-    return notYet("Saving");
+  /** Save or unsave a business. Returns the fresh public counters. */
+  async setSaved(listingId: string, saved: boolean): Promise<{ saves: number; followers: number }> {
+    const path = `/engagement/businesses/${listingId}/save`;
+    return saved ? api.put(path) : api.delete(path);
   },
-  /** NO BACKEND YET: following a business. */
-  setFollowing(_listingId: string, _following: boolean): Promise<void> {
-    return notYet("Following");
+  /** Follow or unfollow a business. The business sees the follower's display name. */
+  async setFollowing(listingId: string, following: boolean): Promise<{ saves: number; followers: number }> {
+    const path = `/engagement/businesses/${listingId}/follow`;
+    return following ? api.put(path) : api.delete(path);
   },
   /** NO BACKEND YET: share counter. Sharing itself still works; only the count is skipped. */
   async countShare(_listingId: string): Promise<void> {},
@@ -118,9 +125,10 @@ export const listingService = {
   setBlocked(_listingId: string, _blocked: boolean): Promise<void> {
     return notYet("Blocking");
   },
-  /** The signed-in viewer's own relation to a listing. NO BACKEND YET: saved, following, blocked and chat state. */
-  async viewerState(_listingId: string): Promise<{ saved: boolean; following: boolean; blocked: boolean; hasChat: boolean; ownsListing: boolean }> {
-    return { saved: false, following: false, blocked: false, hasChat: false, ownsListing: false };
+  /** The signed-in viewer's own relation to a listing. NO BACKEND YET: blocked and chat state. */
+  async viewerState(listingId: string): Promise<{ saved: boolean; following: boolean; blocked: boolean; hasChat: boolean; ownsListing: boolean }> {
+    const s = await api.get<{ saved: boolean; following: boolean; ownsListing: boolean }>(`/engagement/businesses/${listingId}`);
+    return { saved: s.saved, following: s.following, blocked: false, hasChat: false, ownsListing: s.ownsListing };
   },
 
   async allPublicPaths(): Promise<{ path: string; updatedAt: string }[]> {

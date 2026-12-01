@@ -91,6 +91,26 @@ export class ListingsController {
     return this.listings.adminRemove(id, admin, dto.reason, c.ipAddress, c.userAgent);
   }
 
+  @Post(":id/approve")
+  @HttpCode(200)
+  @Audience("ADMIN")
+  @Permissions(PERMISSIONS.LISTING_MODERATE)
+  @ApiOperation({ summary: "Admin: approve a pending listing (it becomes LIVE; public once it has paid days)" })
+  @ApiResponse({ status: 200, description: "Listing LIVE" })
+  adminApprove(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() admin: Principal, @Body() dto: OptionalNoteDto, @ClientInfo() c: ClientInfoValue) {
+    return this.listings.adminApprove(id, admin, dto.note, c.ipAddress, c.userAgent);
+  }
+
+  @Post(":id/decline")
+  @HttpCode(200)
+  @Audience("ADMIN")
+  @Permissions(PERMISSIONS.LISTING_MODERATE)
+  @ApiOperation({ summary: "Admin: decline a pending listing (reason required); it goes back to DRAFT for the owner to fix" })
+  @ApiResponse({ status: 200, description: "Listing DRAFT with the reason" })
+  adminDecline(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() admin: Principal, @Body() dto: ReasonDto, @ClientInfo() c: ClientInfoValue) {
+    return this.listings.adminDecline(id, admin, dto.reason, c.ipAddress, c.userAgent);
+  }
+
   @Post(":id/restore")
   @HttpCode(200)
   @Audience("ADMIN")

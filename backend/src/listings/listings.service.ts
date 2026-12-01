@@ -24,6 +24,8 @@ const listingSelect = {
   categoryId: true,
   reachLevel: true,
   reachPlace: true,
+  reachCountries: true,
+  reachCityOther: true,
   visibleFrom: true,
   visibleUntil: true,
   startsAt: true,
@@ -102,6 +104,8 @@ export class ListingsService {
         categoryId: dto.categoryId ?? null,
         reachLevel: dto.reachLevel ?? null,
         reachPlace: dto.reachPlace ?? null,
+        reachCountries: dto.reachCountries?.map((c) => c.toUpperCase()) ?? [],
+        reachCityOther: dto.reachCityOther?.trim() || null,
         visibleFrom: dto.visibleFrom ?? null,
         visibleUntil: dto.visibleUntil ?? null,
         startsAt: dto.startsAt ?? null,
@@ -206,6 +210,10 @@ export class ListingsService {
     }
     const merged = {
       kind: row.kind,
+      reachLevel: dto.reachLevel ?? row.reachLevel,
+      reachPlace: dto.reachPlace ?? row.reachPlace,
+      reachCountries: dto.reachCountries ?? row.reachCountries,
+      reachCityOther: dto.reachCityOther ?? row.reachCityOther,
       visibleFrom: dto.visibleFrom ?? row.visibleFrom,
       visibleUntil: dto.visibleUntil ?? row.visibleUntil,
       startsAt: dto.startsAt ?? row.startsAt,
@@ -228,6 +236,8 @@ export class ListingsService {
           categoryId: dto.categoryId,
           reachLevel: dto.reachLevel,
           reachPlace: dto.reachPlace,
+          reachCountries: dto.reachCountries?.map((c) => c.toUpperCase()),
+          reachCityOther: dto.reachCityOther === undefined ? undefined : dto.reachCityOther.trim() || null,
           visibleFrom: dto.visibleFrom,
           visibleUntil: dto.visibleUntil,
           startsAt: dto.startsAt,
@@ -266,6 +276,8 @@ export class ListingsService {
         categoryId: row.categoryId,
         reachLevel: row.reachLevel,
         reachPlace: row.reachPlace,
+        reachCountries: row.reachCountries,
+        reachCityOther: row.reachCityOther,
         startsAt: row.startsAt,
         endsAt: row.endsAt,
         searchTerms: row.searchTerms,
@@ -310,6 +322,57 @@ export class ListingsService {
     });
     await this.tellOwner(row, "Your post was removed", `"${row.title}" was removed. Reason: ${reason}`);
     return { id, status: ListingStatus.REMOVED };
+  }
+
+  /**
+   * Admin approval: a PENDING post becomes LIVE. It is public only while it also has paid days left (isPubliclyVisible),
+   * so approving an unpaid offer does not show it yet.
+   */
+  async adminApprove(id: string, admin: Principal, note?: string, ip?: string, ua?: string) {
+    const row = await this.findRow(id);
+    await this.prisma.$transaction(async (tx) => {
+      const res = await tx.listing.updateMany({ where: { id, status: ListingStatus.PENDING }, data: { status: ListingStatus.LIVE, removedReason: null } });
+      if (res.count === 0) throw new ConflictException("Only a pending item can be approved.");
+      await this.audit.recordInTx(tx, {
+        actorId: admin.id,
+        actorType: ActorType.ADMIN,
+        roleUsed: admin.roles[0] ?? null,
+        action: "LISTING_APPROVED",
+        resourceType: "Listing",
+        resourceId: id,
+        oldValue: { status: row.status },
+        newValue: { status: ListingStatus.LIVE },
+        note: note ?? null,
+        ipAddress: ip,
+        userAgent: ua,
+      });
+    });
+    await this.tellOwner(row, "Your post was approved", `"${row.title}" passed its check and is approved.`);
+    return { id, status: ListingStatus.LIVE };
+  }
+
+  /** Admin decline: a PENDING post goes back to DRAFT with the reason, so the owner can fix it and send it again. */
+  async adminDecline(id: string, admin: Principal, reason: string, ip?: string, ua?: string) {
+    const row = await this.findRow(id);
+    await this.prisma.$transaction(async (tx) => {
+      const res = await tx.listing.updateMany({ where: { id, status: ListingStatus.PENDING }, data: { status: ListingStatus.DRAFT, removedReason: reason } });
+      if (res.count === 0) throw new ConflictException("Only a pending item can be declined.");
+      await this.audit.recordInTx(tx, {
+        actorId: admin.id,
+        actorType: ActorType.ADMIN,
+        roleUsed: admin.roles[0] ?? null,
+        action: "LISTING_DECLINED",
+        resourceType: "Listing",
+        resourceId: id,
+        oldValue: { status: row.status },
+        newValue: { status: ListingStatus.DRAFT },
+        reason,
+        ipAddress: ip,
+        userAgent: ua,
+      });
+    });
+    await this.tellOwner(row, "Your post was sent back", `"${row.title}" was not approved. Reason: ${reason}`);
+    return { id, status: ListingStatus.DRAFT };
   }
 
   /** A restored item goes live again if days remain and its end has not passed; otherwise it is ENDED. */

@@ -61,12 +61,33 @@ export class ChatsService {
     return paginated(rows.map((r) => threadView(r, "USER", n)), total, query);
   }
 
-  /** Threads customers started with the caller's business (any member may read them). */
+  /**
+   * Business ids the account may read chats for: businesses it owns plus those it is a member of (any role),
+   * never deleted ones. Pure so the visibility rule is unit-testable.
+   */
+  async businessIdsFor(userId: string): Promise<string[]> {
+    const rows = await this.prisma.business.findMany({
+      where: { status: { not: BusinessStatus.DELETED }, OR: [{ ownerId: userId }, { members: { some: { userId } } }] },
+      select: { id: true },
+    });
+    return rows.map((r) => r.id);
+  }
+
+  /**
+   * Threads customers started with the caller's business (any member may read them). Without `businessId` it
+   * covers every business the caller owns or belongs to, so a thread is never hidden by picking the wrong one.
+   */
   async forBusiness(user: Principal, businessId: string | undefined, query: PaginationQueryDto) {
-    const id = businessId ?? user.businessId;
-    if (!id) throw new NotFoundException("You have no business.");
-    await this.access.requireMember(id, user.id);
-    const where = { businessId: id };
+    let ids: string[];
+    if (businessId) {
+      await this.access.requireMember(businessId, user.id);
+      ids = [businessId];
+    } else {
+      ids = await this.businessIdsFor(user.id);
+      if (user.businessId && !ids.includes(user.businessId)) ids.push(user.businessId);
+    }
+    if (ids.length === 0) return paginated([], 0, query);
+    const where = { businessId: { in: ids } };
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.chatThread.findMany({ where, orderBy: { lastMessageAt: "desc" }, ...pageArgs(query) }),
       this.prisma.chatThread.count({ where }),

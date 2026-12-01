@@ -186,6 +186,8 @@ let lastExportAt = 0;
 
 /* ------------------------------------------- service ------------------------------------------- */
 
+const savedTypes = new Map<string, "BUSINESS" | "LISTING">();
+
 export const userService = {
   /** AL 4.1: at most 5 name changes per 30 days (the API counts them and answers 429 NAME_CHANGE_LIMIT). */
   async updateName(input: { firstName: string; lastName: string }): Promise<Partial<User>> {
@@ -339,27 +341,39 @@ export const userService = {
     return delay({ nameOk: !/blockedname/i.test(name) }, 400);
   },
 
-  /** NO BACKEND YET: saved listings. */
-  saved(): Promise<SavedEntry[]> {
-    return delay(saved);
+  /** Saved businesses and posts. */
+  async saved(): Promise<SavedEntry[]> {
+    if (useMocks) return delay(saved);
+    const rows = await api.get<(SavedEntry & { type: "BUSINESS" | "LISTING" })[]>("/engagement/saved");
+    savedTypes.clear();
+    rows.forEach((r) => savedTypes.set(r.id, r.type));
+    return rows.map(({ type: _type, ...r }) => r);
   },
-  /** BL 4A.4.9: clear the whole saved list. NO BACKEND YET. */
+  /** BL 4A.4.9: clear the whole saved list. */
   clearSaved(): Promise<void> {
+    if (!useMocks) return api.delete<void>("/engagement/saved");
     saved.splice(0, saved.length);
     return delay(undefined);
   },
-  /** NO BACKEND YET. */
-  unsave(id: string): Promise<void> {
+  async unsave(id: string): Promise<void> {
+    if (!useMocks) {
+      await api.delete(`/engagement/${savedTypes.get(id) === "LISTING" ? "listings" : "businesses"}/${id}/save`);
+      return;
+    }
     const i = saved.findIndex((s) => s.id === id);
     if (i >= 0) saved.splice(i, 1);
     return delay(undefined);
   },
-  /** NO BACKEND YET: followed listings. */
+  /** Businesses the user follows. */
   following(): Promise<FollowedListing[]> {
+    if (!useMocks) return api.get<FollowedListing[]>("/engagement/following");
     return delay(following);
   },
-  /** NO BACKEND YET. */
-  unfollow(id: string): Promise<void> {
+  async unfollow(id: string): Promise<void> {
+    if (!useMocks) {
+      await api.delete(`/engagement/businesses/${id}/follow`);
+      return;
+    }
     const i = following.findIndex((s) => s.id === id);
     if (i >= 0) following.splice(i, 1);
     return delay(undefined);
@@ -370,7 +384,7 @@ export const userService = {
     return delay(requests);
   },
   /** Requests are private and free; they go to Pending while checked, then Live for 7 days (RQ). NO BACKEND YET. */
-  createRequest(input: Pick<ConsumerRequest, "title" | "description" | "categories" | "budget" | "where">, ids?: { categoryId?: string; cityId?: string; countryCode?: string }): Promise<ConsumerRequest> {
+  createRequest(input: Pick<ConsumerRequest, "title" | "description" | "categories" | "budget" | "where">, ids?: { categoryIds?: string[]; cityIds?: string[]; countryCode?: string; scope?: "LOCAL" | "NATIONAL" | "INTERNATIONAL"; radiusKm?: number }): Promise<ConsumerRequest> {
     if (!useMocks) return requestsService.create({ title: input.title, description: input.description, budget: input.budget, ...ids });
     const now = Date.now();
     const norm = (t: string) => t.toLowerCase().replace(/\s+/g, " ").trim();

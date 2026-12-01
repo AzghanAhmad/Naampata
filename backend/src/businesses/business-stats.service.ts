@@ -55,10 +55,11 @@ export class BusinessStatsService {
     await this.access.requireMember(businessId, user.id);
     const from = windowFrom(window);
     const where = { businessId, ...(from ? { createdAt: { gte: from } } : {}) };
-    const [views, visitorRows] = await Promise.all([
+    const [views, visitorRows, saves] = await Promise.all([
       this.prisma.businessView.count({ where }),
       this.prisma.businessView.findMany({ where, distinct: ["viewerKey"], select: { viewerKey: true } }),
+      this.prisma.savedItem.count({ where: { targetType: "BUSINESS", targetId: businessId, ...(from ? { createdAt: { gte: from } } : {}) } }),
     ]);
-    return { window, views, visitors: visitorRows.length, saves: 0, shares: 0, contacts: 0 };
+    return { window, views, visitors: visitorRows.length, saves, shares: 0, contacts: 0 };
   }
 }

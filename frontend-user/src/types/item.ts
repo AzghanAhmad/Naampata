@@ -18,8 +18,8 @@ export const DELIVERY_LABEL: Record<ItemDeliveryType, string> = {
 /** Item reach levels (Rulebook 4.2). The badge words differ from the level names. */
 export type ReachLevel = "CITY" | "REGIONAL" | "NATIONAL" | "WORLDWIDE";
 
-export const REACH_LEVEL_LABEL: Record<ReachLevel, string> = { CITY: "City", REGIONAL: "Regional", NATIONAL: "National", WORLDWIDE: "Worldwide" };
-export const REACH_BADGE: Record<ReachLevel, string> = { CITY: "Local", REGIONAL: "Regional", NATIONAL: "National", WORLDWIDE: "Worldwide" };
+export const REACH_LEVEL_LABEL: Record<ReachLevel, string> = { CITY: "Local (a city)", REGIONAL: "Regional", NATIONAL: "National (a whole country)", WORLDWIDE: "International" };
+export const REACH_BADGE: Record<ReachLevel, string> = { CITY: "Local", REGIONAL: "Regional", NATIONAL: "National", WORLDWIDE: "International" };
 
 /** Exactly one place, chosen from the geo database by ID — never typed (Rules 4.1.4, 4.5.1). */
 export interface ItemReach {
@@ -28,6 +28,10 @@ export interface ItemReach {
   placeId: ID | null;
   /** Display name of the chosen place, e.g. "Austin, Texas". */
   place: string;
+  /** NATIONAL: the one country code. WORLDWIDE: the countries chosen; empty means anywhere in the world. */
+  countries?: string[];
+  /** CITY: the city typed by the owner when it was not in the list. */
+  cityOther?: string;
 }
 
 /** Visibility flags (Rulebook 6.4.1). Days exhausted is kept as its own boolean on the item. */

@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
 export type ThreadFilter = "all" | "unread" | "archived";
 
 export function ThreadList({ filter, onFilter, activeId, onSelect }: { filter: ThreadFilter; onFilter: (f: ThreadFilter) => void; activeId?: string; onSelect: (id: string) => void }) {
-  const threads = useQuery({ queryKey: ["chats", filter], queryFn: () => chatService.threads(filter) });
+  const threads = useQuery({ queryKey: ["chats", filter], queryFn: () => chatService.threads(filter), refetchInterval: 10_000 });
   return (
     <div className="flex h-full flex-col">
       <div className="border-b border-line px-3 pt-2">

@@ -363,6 +363,19 @@ export const authService = {
     }
   },
 
+  /** Apple sign-in: the identity token from Sign in with Apple is checked by the API. Apple sends the name only the first time. */
+  async appleSignIn(identityToken: string, name?: { firstName?: string; lastName?: string }): Promise<AuthStep> {
+    const tokens = await api.post<LoginResponse>("/auth/apple", { identityToken, ...name }, { anonymous: true });
+    authTokens.set({ accessToken: tokens.accessToken });
+    sessionEnding = false;
+    try {
+      return { kind: "SIGNED_IN", user: mapUser(await api.get<ApiMe>("/users/me")) };
+    } catch (err) {
+      authTokens.clear();
+      throw err;
+    }
+  },
+
   /** Email + password sign in. The account may be unverified; the verify-email banner drives the rest. */
   async signIn(email: string, password: string, _botToken?: string): Promise<AuthStep> {
     void _botToken;
@@ -431,7 +444,7 @@ export const authService = {
   /** AL 13: OAuth is not implemented by the API, so both providers read as unavailable and their buttons stay disabled. */
   providerStatus(): Promise<Record<Provider, boolean>> {
     // NO BACKEND YET: Google / Apple sign-in.
-    if (!useMocks) return Promise.resolve({ GOOGLE: Boolean(env.googleClientId), APPLE: false });
+    if (!useMocks) return Promise.resolve({ GOOGLE: Boolean(env.googleClientId), APPLE: Boolean(env.appleClientId) });
     return delay({ GOOGLE: !mock.providerDown.GOOGLE, APPLE: !mock.providerDown.APPLE }, 50);
   },
 

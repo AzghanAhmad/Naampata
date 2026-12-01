@@ -15,6 +15,16 @@ export interface ApiRequest {
   budget: string | null;
   status: "OPEN" | "CLOSED";
   createdAt: string;
+  scope?: "LOCAL" | "NATIONAL" | "INTERNATIONAL";
+  categoryIds?: string[];
+  cityIds?: string[];
+  radiusKm?: number | null;
+  matchedCount?: number;
+  responseCount?: number;
+  expiresAt?: string | null;
+  /** Business feed only. */
+  matchState?: "NEW" | "RESPONDED" | "DISMISSED";
+  threadId?: string | null;
 }
 
 export interface NewRequestInput {
@@ -22,8 +32,12 @@ export interface NewRequestInput {
   description: string;
   budget?: string;
   categoryId?: string;
+  categoryIds?: string[];
   cityId?: string;
+  cityIds?: string[];
   countryCode?: string;
+  scope?: "LOCAL" | "NATIONAL" | "INTERNATIONAL";
+  radiusKm?: number;
 }
 
 const WEEK = 7 * 86_400_000;
@@ -40,24 +54,35 @@ function cityName(id: string): Promise<string> {
 
 async function toRequest(r: ApiRequest): Promise<ConsumerRequest> {
   const [cats, countries] = await Promise.all([categoryService.all().catch(() => []), geoService.countries().catch(() => [])]);
-  const category = r.categoryId ? cats.find((c) => c.id === r.categoryId)?.name : undefined;
-  const where: ConsumerRequest["where"] = r.cityId
-    ? { kind: "CITIES", cities: [await cityName(r.cityId)] }
-    : r.countryCode
-      ? { kind: "COUNTRY", country: countries.find((c) => c.code === r.countryCode)?.name ?? r.countryCode }
-      : { kind: "WORLDWIDE" };
+  const catIds = r.categoryIds?.length ? r.categoryIds : r.categoryId ? [r.categoryId] : [];
+  const cityIds = r.cityIds?.length ? r.cityIds : r.cityId ? [r.cityId] : [];
+  const categories = catIds.map((id) => cats.find((c) => c.id === id)?.name).filter((n): n is string => !!n);
+  const scope = r.scope ?? (cityIds.length ? "LOCAL" : r.countryCode ? "NATIONAL" : "INTERNATIONAL");
+  const where: ConsumerRequest["where"] =
+    scope === "LOCAL" && cityIds.length
+      ? { kind: "CITIES", cities: await Promise.all(cityIds.map(cityName)), radiusKm: r.radiusKm ?? undefined }
+      : scope === "NATIONAL" && r.countryCode
+        ? { kind: "COUNTRY", country: countries.find((c) => c.code === r.countryCode)?.name ?? r.countryCode }
+        : { kind: "WORLDWIDE" };
+  const expiresAt = r.expiresAt ?? new Date(new Date(r.createdAt).getTime() + WEEK).toISOString();
+  // OPEN means matching ran and the request is live; it stays Live until closed or past its 7 days.
+  const state: ConsumerRequest["state"] = r.status === "CLOSED" ? "CLOSED" : new Date(expiresAt).getTime() <= Date.now() ? "EXPIRED" : "LIVE";
   return {
     id: r.id,
     title: r.title,
     description: r.description,
-    categories: category ? [category] : [],
+    categories,
     budget: r.budget ?? undefined,
     where,
     photos: [],
-    state: r.status === "OPEN" ? "LIVE" : "CLOSED",
-    responses: 0,
+    state,
+    responses: r.responseCount ?? 0,
+    matchedCount: r.matchedCount ?? 0,
     createdAt: r.createdAt,
-    expiresAt: new Date(new Date(r.createdAt).getTime() + WEEK).toISOString(),
+    expiresAt,
+    responded: r.matchState === "RESPONDED" || undefined,
+    dismissed: r.matchState === "DISMISSED" || undefined,
+    threadId: r.threadId ?? undefined,
   };
 }
 
@@ -74,8 +99,18 @@ export const requestsService = {
   async close(id: string): Promise<void> {
     await api.patch(`/requests/${id}/close`);
   },
-  /** Open requests matching the signed-in account's business (newest first). */
-  async feed(): Promise<ConsumerRequest[]> {
-    return many((await api.page<ApiRequest>("/requests/feed", { query: { limit: 100 } })).items);
+  /** Requests matched to the signed-in account's business (newest first), by tab. */
+  async feed(tab: "NEW" | "RESPONDED" | "CLOSED" | "DISMISSED" | "SENT" = "NEW"): Promise<ConsumerRequest[]> {
+    return many((await api.page<ApiRequest>("/requests/feed", { query: { limit: 100, tab } })).items);
+  },
+  /** Answer a matched request: opens a chat with the poster. */
+  async respond(id: string, message: string): Promise<{ threadId: string }> {
+    return api.post<{ threadId: string }>(`/requests/${id}/respond`, { message });
+  },
+  async dismiss(id: string): Promise<void> {
+    await api.post(`/requests/${id}/dismiss`, {});
+  },
+  async restore(id: string): Promise<void> {
+    await api.post(`/requests/${id}/restore`, {});
   },
 };

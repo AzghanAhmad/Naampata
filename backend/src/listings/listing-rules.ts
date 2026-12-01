@@ -10,6 +10,10 @@ const DETAILS_MAX_BYTES = 10_000;
 
 export interface RuleInput {
   kind: ListingKind;
+  reachLevel?: string | null;
+  reachPlace?: string | null;
+  reachCountries?: string[] | null;
+  reachCityOther?: string | null;
   visibleFrom?: Date | null;
   visibleUntil?: Date | null;
   startsAt?: Date | null;
@@ -34,6 +38,11 @@ export function validateListing(input: RuleInput, submitting: boolean, now = new
     }
   }
   if (!submitting) return;
+
+  // The reach scope decides what must be named: a city, one country, or any number of countries (none = worldwide).
+  const { reachLevel, reachPlace, reachCountries, reachCityOther } = input;
+  if (reachLevel === "CITY" && !reachPlace?.trim() && !reachCityOther?.trim()) throw new BadRequestException("Choose a city, or type the city name.");
+  if (reachLevel === "NATIONAL" && (reachCountries?.length ?? 0) !== 1) throw new BadRequestException("Choose the one country this reaches.");
 
   if (kind === ListingKind.EVENT && !startsAt) throw new BadRequestException("An event needs a start date and time.");
   if (kind === ListingKind.AUCTION && !endsAt) throw new BadRequestException("An auction needs an end date and time.");

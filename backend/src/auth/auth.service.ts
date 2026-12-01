@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Prisma, UserStatus } from "@prisma/client";
+import { verifyAppleIdentityToken } from "./apple-token";
 import { AuditService } from "../audit/audit.service";
 import type { ClientInfoValue } from "../common/decorators";
 import type { Principal } from "../common/interfaces/principal";
@@ -186,15 +187,34 @@ export class AuthService {
     if (info.aud !== clientId || !issuerOk || !verified || !info.email || Number(info.exp ?? 0) * 1000 < Date.now()) {
       throw new UnauthorizedException("Google sign-in failed. Try again.");
     }
-    const email = info.email.trim().toLowerCase();
+    return this.signInVerified(info.email, { given: info.given_name, family: info.family_name, full: info.name }, "google", client);
+  }
+
+  /** Apple sign-in: the identity token is verified against Apple's published keys, then the account is found or created. Apple sends the name only the first time, so the screen passes it along. */
+  async loginWithApple(identityToken: string, names: { firstName?: string; lastName?: string }, client: ClientInfoValue) {
+    const clientId = this.config.get("apple", { infer: true }).clientId;
+    if (!clientId) throw new HttpException({ code: "APPLE_NOT_CONFIGURED", message: "Apple sign-in is not available right now." }, HttpStatus.SERVICE_UNAVAILABLE);
+    let claims;
+    try {
+      claims = await verifyAppleIdentityToken(identityToken, clientId);
+    } catch {
+      throw new UnauthorizedException("Apple sign-in failed. Try again.");
+    }
+    return this.signInVerified(claims.email, { given: names.firstName, family: names.lastName }, "apple", client);
+  }
+
+  /** Shared by Google and Apple: the provider has verified this address, so the account is found or created and a session issued. */
+  private async signInVerified(rawEmail: string, names: { given?: string; family?: string; full?: string }, provider: "google" | "apple", client: ClientInfoValue) {
+    const label = provider === "google" ? "Google" : "Apple";
+    const email = rawEmail.trim().toLowerCase();
     const now = new Date();
     let user = await this.prisma.user.findUnique({ where: { email } });
-    if (user && (user.status === "DELETED" || user.status === "DELETION_PENDING")) throw new UnauthorizedException("This account cannot sign in with Google right now.");
+    if (user && (user.status === "DELETED" || user.status === "DELETION_PENDING")) throw new UnauthorizedException(`This account cannot sign in with ${label} right now.`);
     if (user && user.status === "SUSPENDED") throw new ForbiddenException("This account is suspended. Contact support if you think this is a mistake.");
 
     if (!user) {
-      const first = (info.given_name || info.name?.split(" ")[0] || email.split("@")[0]).slice(0, 60);
-      const last = (info.family_name || info.name?.split(" ").slice(1).join(" ") || "").slice(0, 60);
+      const first = (names.given?.trim() || names.full?.split(" ")[0] || email.split("@")[0]).slice(0, 60);
+      const last = (names.family?.trim() || names.full?.split(" ").slice(1).join(" ") || "").slice(0, 60);
       const initial = last.charAt(0).toUpperCase();
       user = await this.prisma.user.create({
         data: {
@@ -208,9 +228,9 @@ export class AuthService {
           roles: { create: { role: { connect: { key: "USER" } } } },
         },
       });
-      await this.audit.record({ actorId: user.id, actorType: "USER", action: "ACCOUNT_CREATED", resourceType: "User", resourceId: user.id, metadata: { provider: "google" }, ipAddress: client.ipAddress, userAgent: client.userAgent });
+      await this.audit.record({ actorId: user.id, actorType: "USER", action: "ACCOUNT_CREATED", resourceType: "User", resourceId: user.id, metadata: { provider }, ipAddress: client.ipAddress, userAgent: client.userAgent });
     } else if (!user.emailVerifiedAt) {
-      // Google has verified this address, so the account's email is confirmed too.
+      // The provider has verified this address, so the account's email is confirmed too.
       user = await this.prisma.user.update({ where: { id: user.id }, data: { emailVerifiedAt: now, status: UserStatus.ACTIVE } });
     }
     const account = user;

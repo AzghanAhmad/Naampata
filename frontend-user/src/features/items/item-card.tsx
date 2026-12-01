@@ -18,7 +18,7 @@ export function ItemCard({ card, href, inSavedList, viewerCountry }: { card: Ite
   const body = (
     <>
       <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-canvas">
-        {card.thumbnail && <Image src={card.thumbnail} alt="" fill sizes="(min-width: 640px) 320px, 100vw" className="object-cover" />}
+        {card.thumbnail && <Image src={card.thumbnail} alt="" unoptimized fill sizes="(min-width: 640px) 320px, 100vw" className="object-cover" />}
         {(cancelled || timing) && (
           <span className="absolute top-2 left-2">
             {cancelled ? <Badge tone="neutral">Cancelled</Badge> : <Badge tone={timing === "Live now" ? "success" : "brand"}>{timing}</Badge>}

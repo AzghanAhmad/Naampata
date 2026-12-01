@@ -11,8 +11,15 @@ export function haversineKm(a: LatLng, b: LatLng) {
 
 const km = (n: number) => `${n < 10 ? n.toFixed(1) : Math.round(n)} km away`;
 
-const serves = (c: Pick<ItemCardData, "reach">, viewerCountry?: string) =>
-  c.reach.level === "WORLDWIDE" ? "Serves everywhere" : `Serves ${c.reach.level === "NATIONAL" && viewerCountry ? viewerCountry : c.reach.place}`;
+/** "Serves Austin", "Serves Kenya", "Serves 3 countries" or "Serves everywhere", from the stored scope. */
+export function reachSentence(r: ItemBase["reach"]): string {
+  if (r.level === "WORLDWIDE") {
+    const n = r.countries?.length ?? 0;
+    return n === 0 ? "Serves everywhere" : n === 1 ? `Serves ${r.place || "1 country"}` : `Serves ${n} countries${r.place ? `: ${r.place}` : ""}`;
+  }
+  return `Serves ${r.place}`;
+}
+const serves = (c: Pick<ItemCardData, "reach">, _viewerCountry?: string) => reachSentence(c.reach);
 
 /**
  * Rule 4.9.1 location line, exactly one per card. Auctions take distance from the VENUE pin only
@@ -32,7 +39,7 @@ export function truthLine(item: Pick<ItemBase, "delivery" | "venue" | "reach" | 
   const parts: string[] = [];
   if (item.venue) parts.push(`Happens in ${item.venue.cityName}${item.venue.area ? ` (${item.venue.area})` : ""}`);
   else parts.push("Happens online");
-  parts.push(item.reach.level === "WORLDWIDE" ? "Serves everywhere" : `Serves ${item.reach.place}`);
+  parts.push(reachSentence(item.reach));
   if (item.delivery) parts.push(DELIVERY_LABEL[item.delivery]);
   if (item.farCityDeclaration) parts.push(FAR_CITY_LABEL[item.farCityDeclaration]);
   return parts.join(" · ");

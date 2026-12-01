@@ -1,3 +1,4 @@
+import { env } from "@/config/env";
 import type { ApiBusiness, ApiBusinessStatus, ApiCategoryNode, ApiCity, ApiCountry, ApiHoursRow, ApiListing, ApiReview, ApiSearchItem } from "./api-types";
 import type { City, Country } from "@/types/geo";
 import type { Review } from "@/types/engagement";
@@ -284,6 +285,12 @@ type StoredDetails = {
 
 export const storedDetails = (l: Pick<ApiListing, "details">): StoredDetails => (l.details ?? {}) as StoredDetails;
 
+/** An upload path such as /uploads/x.jpg is made absolute against the API origin so it loads from any page. */
+export function absoluteMediaUrl(url: string): string {
+  if (!url.startsWith("/")) return url;
+  try { return new URL(url, env.apiUrl).toString(); } catch { return url; }
+}
+
 export function toItem(l: ApiListing): ItemBase & { details?: ItemDetails } {
   const d = storedDetails(l);
   const daysLeft = Math.max(0, l.daysBought - l.daysUsed);
@@ -295,7 +302,7 @@ export function toItem(l: ApiListing): ItemBase & { details?: ItemDetails } {
     listingName: l.business.name,
     title: l.title,
     description: l.description,
-    images: l.media.map((m) => m.url),
+    images: l.media.map((m) => absoluteMediaUrl(m.url)),
     category: d.category ?? d.type,
     searchTerms: l.searchTerms,
     state: l.status as ItemState,
@@ -303,7 +310,7 @@ export function toItem(l: ApiListing): ItemBase & { details?: ItemDetails } {
     daysLeft,
     daysBought: l.daysBought,
     daysUsed: l.daysUsed,
-    reach: { level, placeId: d.reachPlaceId ?? null, place: l.reachPlace ?? "" },
+    reach: { level, placeId: d.reachPlaceId ?? null, place: l.reachCityOther?.trim() || l.reachPlace || "", countries: l.reachCountries ?? [], cityOther: l.reachCityOther ?? undefined },
     delivery: d.delivery,
     venue: d.venue,
     farCityDeclaration: d.farCityDeclaration,
@@ -314,7 +321,8 @@ export function toItem(l: ApiListing): ItemBase & { details?: ItemDetails } {
     endsAt: l.endsAt ?? undefined,
     endsComputed: d.endsComputed,
     auction: d.auction,
-    removal: l.removedReason ? { reason: l.removedReason } : undefined,
+    removal: l.removedReason && l.status !== "DRAFT" ? { reason: l.removedReason } : undefined,
+    checkFailure: l.removedReason && l.status === "DRAFT" ? { reason: l.removedReason } : undefined,
     submittedAt: l.status === "DRAFT" ? undefined : l.updatedAt,
     updatedAt: l.updatedAt,
     createdAt: l.createdAt,

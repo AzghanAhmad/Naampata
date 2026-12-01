@@ -8,10 +8,10 @@ const apiOrigin = apiUrl?.origin ?? "";
 // TS 6.10 CSP. Next.js needs inline scripts for hydration data, hence 'unsafe-inline' (nonces are a later hardening step).
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://maps.googleapis.com https://challenges.cloudflare.com https://accounts.google.com`,
-  `img-src 'self' data: blob:${apiOrigin ? ` ${apiOrigin}` : ""} https://picsum.photos https://*.googleapis.com https://*.gstatic.com https://tile.openstreetmap.org`,
-  "frame-src https://www.google.com https://challenges.cloudflare.com https://accounts.google.com",
-  ["connect-src 'self'", apiOrigin, "https://maps.googleapis.com", "https://accounts.google.com", isDev ? "ws:" : ""].filter(Boolean).join(" "),
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://maps.googleapis.com https://maps.gstatic.com https://challenges.cloudflare.com https://accounts.google.com https://appleid.cdn-apple.com`,
+  `img-src 'self' data: blob:${apiOrigin ? ` ${apiOrigin}` : ""} https://picsum.photos https:${isDev ? " http://localhost:* http://127.0.0.1:*" : ""} https://*.googleapis.com https://*.gstatic.com https://tile.openstreetmap.org`,
+  "frame-src https://www.google.com https://challenges.cloudflare.com https://accounts.google.com https://appleid.apple.com",
+  ["connect-src 'self'", apiOrigin, "https://maps.googleapis.com", "https://maps.gstatic.com", "https://accounts.google.com", "https://appleid.apple.com", isDev ? "ws:" : ""].filter(Boolean).join(" "),
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "worker-src 'self' blob:",

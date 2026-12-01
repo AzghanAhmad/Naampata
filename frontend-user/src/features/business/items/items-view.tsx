@@ -24,11 +24,17 @@ function columns(kind: ItemKind): Column<ItemBase>[] {
       header: "Title",
       primary: true,
       cell: (i) => (
-        <div className="min-w-0">
+        <div className="flex min-w-0 items-center gap-3">
+          {i.images[0] ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={i.images[0]} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" />
+          ) : null}
+          <div className="min-w-0">
           <Link href={`/account/business/items/${i.id}`} className="font-medium text-ink hover:underline">{i.title || "Untitled draft"}</Link>
           {i.removal && <p className="mt-0.5 text-caption text-danger">{i.removal.reason}</p>}
           {i.state === "PENDING" && i.checkFailure && <p className="mt-0.5 text-caption text-danger">{i.checkFailure.reason}</p>}
           {i.appealSubmittedAt && <p className="mt-0.5 text-caption">Appeal sent</p>}
+          </div>
         </div>
       ),
       sortValue: (i) => i.title,

@@ -22,7 +22,7 @@ function Messages() {
   const [activeId, setActiveId] = useState<string | undefined>(params.get("thread") ?? undefined);
   // "Chat" on a business page lands here with ?listing=<business id>: open the chat that exists, or offer a new one.
   const [target, setTarget] = useState<{ id: string; name: string } | null>(() => (params.get("listing") ? { id: params.get("listing")!, name: params.get("name") ?? "this business" } : null));
-  const threads = useQuery({ queryKey: ["chats", filter], queryFn: () => chatService.threads(filter) });
+  const threads = useQuery({ queryKey: ["chats", filter], queryFn: () => chatService.threads(filter), refetchInterval: 10_000 });
   const existing = target ? threads.data?.find((t) => t.listingId === target.id) : undefined;
   const active = threads.data?.find((t) => t.id === (activeId ?? existing?.id));
   const composing = !!target && !active && !threads.isPending;

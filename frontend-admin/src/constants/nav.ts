@@ -18,6 +18,7 @@ import {
   Mail,
   MapPinned,
   Package,
+  Tag,
   ScrollText,
   Settings2,
   ShieldAlert,
@@ -72,6 +73,7 @@ export const NAV: NavSection[] = [
     items: [
       { label: "Accounts", href: "/accounts", icon: Users, anyOf: ["user.read"] },
       { label: "Listings", href: "/listings", icon: Building2, anyOf: ["listing.read"] },
+      { label: "Offers", href: "/offers", icon: Tag, anyOf: ["listing.read"] },
       { label: "Items", href: "/items", icon: Package, anyOf: ["listing.read"] },
     ],
   },
