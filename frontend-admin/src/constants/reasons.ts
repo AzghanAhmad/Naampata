@@ -42,6 +42,8 @@ export const ACTION_REASONS: Record<ModerationAction, readonly string[]> = {
   csam_clear: BAN_REASONS,
   // Launch reasons from the AP 4.4 row for this mark.
   complainant_court: ["Court action filed", "Court order received"],
+  approve_post: ["Passed the check"],
+  decline_post: ["Misleading or unclear", "Photo or wording not allowed", "Wrong place or scope", "Missing information", "Other"],
 };
 
 export const ACTION_LABELS: Record<ModerationAction, string> = {
@@ -62,6 +64,8 @@ export const ACTION_LABELS: Record<ModerationAction, string> = {
   csam_confirm: "Confirm",
   csam_clear: "Clear",
   complainant_court: "Complainant went to court",
+  approve_post: "Approve",
+  decline_post: "Decline",
 };
 
 export const ACTION_EFFECTS: Record<ModerationAction, string> = {
@@ -82,6 +86,8 @@ export const ACTION_EFFECTS: Record<ModerationAction, string> = {
   csam_confirm: "Files the legal report, permanent-bans the account and keeps evidence under legal hold.",
   csam_clear: "False match: content returns to the normal review queue; the account suspension lifts at once.",
   complainant_court: "Marks that the complainant told us they went to court. A won appeal then does not restore the content; it stays removed. The appeal stays open for its own decision.",
+  approve_post: "Approves the post. It becomes public once it also has paid days. The owner is notified.",
+  decline_post: "Sends the post back to the owner as a draft with your reason. The owner is notified.",
 };
 
 /** AP 4.6: hand suspension asks only for a reason from the fixed list, including "Under 18". */

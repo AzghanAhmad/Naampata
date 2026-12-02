@@ -10,6 +10,7 @@ import type {
   QueueCounts,
   QueueName,
   ReviewFilters,
+  PostMeta,
   ReviewQueueItem,
   ReviewQueuePage,
   RuleHiddenItem,
@@ -27,6 +28,8 @@ import {
   type BackendActor,
   type BackendUserRef,
   type ListingKind,
+  KIND_TO_TYPE,
+  TYPE_TO_KIND,
   type ReportReason,
   type ReportStatus,
   type ReportTargetType,
@@ -68,6 +71,17 @@ interface ListingRecord {
   business: { id: string; name: string; ownerId?: string; location: { countryCode: string; cityName: string } | null };
 }
 
+/** A row of GET /admin/listings (a business post of any kind). */
+interface PostRow {
+  id: string;
+  title: string;
+  kind: ListingKind;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+  business: { id: string; name: string; ownerId?: string; owner?: BackendUserRef | null; location?: { countryCode: string; cityName: string } | null };
+}
+
 interface AppealRow {
   id: string;
   targetType: Exclude<ReportTargetType, "USER">;
@@ -99,6 +113,7 @@ interface Dashboard {
   openAppeals: number;
   openSupportTickets: number;
   businessesPendingApproval: number;
+  pendingPosts?: number;
   reviewsChecking: number;
 }
 
@@ -187,6 +202,41 @@ async function reportToCard(r: ReportRow): Promise<ReviewQueueItem> {
   };
 }
 
+const POST_KIND_FEATURES = ["offer", "event", "auction", "opportunity"];
+const KIND_LABEL: Record<ListingKind, string> = { OFFER: "Offer", EVENT: "Event", AUCTION: "Auction", OPPORTUNITY: "Opportunity" };
+
+/** A post waiting for approval, as a queue card. It entered the queue when the owner sent it on (last change while PENDING). */
+function postToCard(p: PostRow): ReviewQueueItem {
+  const kindLabel = KIND_LABEL[p.kind] ?? p.kind;
+  const owner = p.business.owner?.displayName ?? "Owner";
+  const post: PostMeta = { kindLabel, businessName: p.business.name, ownerName: owner, status: p.status };
+  return {
+    id: p.id,
+    feature: KIND_TO_TYPE[p.kind] ?? "offer",
+    title: `${kindLabel} · pending approval: ${p.title}`,
+    threshold: "A",
+    countryCode: p.business.location?.countryCode ?? "",
+    city: p.business.location?.cityName ?? "—",
+    accountId: p.business.ownerId ?? p.business.owner?.id ?? "",
+    accountName: owner,
+    accountAgeDays: 0,
+    trustScore: 0,
+    priorViolations: 0,
+    reports: [],
+    enteredAt: p.updatedAt ?? p.createdAt,
+    visibility: "pending",
+    fields: [
+      row("Kind", kindLabel),
+      row("Business", p.business.name),
+      row("Owner", owner),
+      row("Submitted", p.updatedAt ?? p.createdAt),
+      row("Public once", "Approved and it has paid days"),
+    ],
+    post,
+    targetHref: targetHref("LISTING", p.id),
+  };
+}
+
 const ACTION_TO_API: Partial<Record<ModerationAction, "CLEAR" | "REMOVE" | "RESTORE" | "RECORD_VIOLATION" | "ESCALATE">> = {
   clear: "CLEAR",
   remove: "REMOVE",
@@ -265,14 +315,37 @@ export const moderationService = {
   async reviewQueue(filters: ReviewFilters): Promise<ReviewQueuePage> {
     const page = filters.page ?? 1;
     const targetType = targetTypeOfFeature(filters.feature);
+    // Posts waiting for approval (every kind) sit in the queue next to the open reports. They have no "under review" state.
+    const withPosts = (!filters.status || filters.status === "OPEN") && (!filters.feature || POST_KIND_FEATURES.includes(filters.feature));
+    const postKind = filters.feature && withPosts ? TYPE_TO_KIND[filters.feature as keyof typeof TYPE_TO_KIND] : undefined;
     if (targetType === "NONE") return { items: [], total: 0, page: 1, totalPages: 1 };
-    const result = await api.page<ReportRow>("/reports", {
-      query: { status: filters.status ?? "OPEN", targetType, page, limit: REPORT_QUEUE_LIMIT, sortOrder: "asc" },
-    });
-    let items = await Promise.all(result.items.map(reportToCard));
-    // The API filters by kind of target; the kind of listing (offer, event ...) is only known after the lookup.
-    if (filters.feature && ["offer", "event", "auction", "opportunity"].includes(filters.feature)) items = items.filter((i) => i.feature === filters.feature);
-    return { items, total: result.meta.total, page: result.meta.page, totalPages: result.meta.totalPages };
+
+    if (!withPosts) {
+      const result = await api.page<ReportRow>("/reports", { query: { status: filters.status ?? "OPEN", targetType, page, limit: REPORT_QUEUE_LIMIT, sortOrder: "asc" } });
+      let items = await Promise.all(result.items.map(reportToCard));
+      // The API filters by kind of target; the kind of listing (offer, event ...) is only known after the lookup.
+      if (filters.feature && POST_KIND_FEATURES.includes(filters.feature)) items = items.filter((i) => i.feature === filters.feature);
+      return { items, total: result.meta.total, page: result.meta.page, totalPages: result.meta.totalPages };
+    }
+
+    // Oldest first across both lists: take the head of each (enough for this page), merge by time, cut the page, then build the cards.
+    const need = Math.min(page * REPORT_QUEUE_LIMIT, 100);
+    const [reports, posts] = await Promise.all([
+      api.page<ReportRow>("/reports", { query: { status: "OPEN", targetType, page: 1, limit: need, sortOrder: "asc" } }),
+      // Admins without the listing keys simply see the reports.
+      api
+        .page<PostRow>("/admin/listings", { query: { status: "PENDING", kind: postKind, page: 1, limit: need, sortBy: "updatedAt", sortOrder: "asc" } })
+        .catch(() => ({ items: [] as PostRow[], meta: { total: 0, page: 1, limit: need, totalPages: 1 } })),
+    ]);
+    const merged = [
+      ...reports.items.map((r) => ({ at: r.createdAt, report: r })),
+      ...posts.items.map((p) => ({ at: p.updatedAt ?? p.createdAt, post: p })),
+    ].sort((a, b) => a.at.localeCompare(b.at));
+    const slice = merged.slice((page - 1) * REPORT_QUEUE_LIMIT, page * REPORT_QUEUE_LIMIT);
+    let items = await Promise.all(slice.map((m) => ("post" in m && m.post ? Promise.resolve(postToCard(m.post)) : reportToCard((m as { report: ReportRow }).report))));
+    if (filters.feature && POST_KIND_FEATURES.includes(filters.feature)) items = items.filter((i) => i.feature === filters.feature);
+    const total = reports.meta.total + posts.meta.total;
+    return { items, total, page, totalPages: Math.max(1, Math.ceil(total / REPORT_QUEUE_LIMIT)) };
   },
 
   /** Take a report: assigns it to me and starts the review. */
@@ -342,7 +415,7 @@ export const moderationService = {
   async counts(): Promise<QueueCounts> {
     const d = await api.get<Dashboard>("/admin/dashboard");
     return {
-      review: d.openReports,
+      review: d.openReports + (d.pendingPosts ?? 0),
       appeals: d.openAppeals,
       held: db.heldItems.length,
       bans: db.banConfirmations.length,
@@ -359,6 +432,13 @@ export const moderationService = {
     const note = input.note?.trim() || undefined;
     if (!reason) return fail(422, "REASON_REQUIRED", "Choose a reason.");
 
+    if (queue === "review" && (action === "approve_post" || action === "decline_post")) {
+      // Any kind of post (offer, event, auction, opportunity). The API writes the audit row and tells the owner.
+      const text = [reason, note].filter(Boolean).join(": ").slice(0, 500);
+      if (action === "approve_post") await api.post(`/listings/${itemId}/approve`, { note: text });
+      else await api.post(`/listings/${itemId}/decline`, { reason: text });
+      return;
+    }
     if (queue === "review") {
       const apiAction = ACTION_TO_API[action];
       if (!apiAction || !REPORT_QUEUE_ACTIONS.includes(action)) return fail(422, "INVALID_ACTION", "This action is not available for this item.");

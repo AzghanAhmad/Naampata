@@ -14,6 +14,8 @@ import { DecisionActions, type ActionSpec } from "./decision-actions";
 
 /** AP 4.4: a card shows only the actions that fit its state. */
 function actionsFor(item: ReviewQueueItem): ActionSpec[] {
+  // A post waiting for approval: approve it or send it back with a reason.
+  if (item.post) return [{ action: "approve_post" }, { action: "decline_post" }];
   // A report from the API: a removed item can be cleared or restored; a live one removed, recorded or escalated.
   if (item.report) {
     if (item.visibility === "removed") return [{ action: "clear" }, { action: "restore" }];
@@ -85,7 +87,8 @@ export function ReviewCard({ item }: { item: ReviewQueueItem }) {
               </Badge>
             )}
             <Badge tone="navy">{FEATURE_LABELS[item.feature]}</Badge>
-            {!item.report && <Badge tone={item.threshold === "A" ? "warning" : "neutral"}>Threshold {item.threshold}</Badge>}
+            {item.post && <Badge tone="info" dot>{item.post.kindLabel} · pending approval</Badge>}
+            {!item.report && !item.post && <Badge tone={item.threshold === "A" ? "warning" : "neutral"}>Threshold {item.threshold}</Badge>}
             {item.visibility === "emergency_hidden" && <Badge tone="danger" dot>Emergency-hidden</Badge>}
             {(item.visibility === "emergency_hidden" || item.visibility === "rule_hidden") && <DecisionSource automatic />}
             {item.visibility === "removed" && <Badge tone="neutral" dot>Item removed</Badge>}
@@ -138,7 +141,24 @@ export function ReviewCard({ item }: { item: ReviewQueueItem }) {
           )}
         </div>
         <aside className="space-y-3 rounded-xl bg-canvas p-4 text-sm">
-          {item.report ? (
+          {item.post ? (
+            <>
+              <p className="text-label">Post</p>
+              <KeyValues
+                columns={1}
+                rows={[
+                  { label: "Business", value: item.post.businessName },
+                  { label: "Owner", value: item.post.ownerName },
+                  { label: "Status", value: "Pending approval" },
+                ]}
+              />
+              {item.accountId && (
+                <Link href={`/accounts/${item.accountId}`} className="inline-block font-medium text-navy-700 hover:text-brand-700">
+                  Open owner account
+                </Link>
+              )}
+            </>
+          ) : item.report ? (
             <>
               <p className="text-label">Report</p>
               <KeyValues

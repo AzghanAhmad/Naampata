@@ -104,6 +104,8 @@ export interface HomeSummary {
   openSupportTickets: number;
   businessesPendingApproval: number;
   reviewsChecking: number;
+  /** Posts (any kind) waiting for admin approval; they sit in the Review Queue. */
+  pendingPosts?: number;
   openAlerts: number;
   users: number;
   businesses: number;

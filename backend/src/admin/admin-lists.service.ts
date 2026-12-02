@@ -14,7 +14,7 @@ export class AdminListsService {
 
   /** Counters only; no chart data on Home (AP 4.1). */
   async dashboard() {
-    const [openReports, openAppeals, openSupportTickets, businessesPendingApproval, users, businesses, listings, reviewsChecking, openAlerts] = await Promise.all([
+    const [openReports, openAppeals, openSupportTickets, businessesPendingApproval, users, businesses, listings, reviewsChecking, openAlerts, pendingPosts] = await Promise.all([
       this.prisma.report.count({ where: { status: { in: ["OPEN", "UNDER_REVIEW", "ESCALATED"] } } }),
       this.prisma.appeal.count({ where: { status: { in: ["SUBMITTED", "UNDER_REVIEW"] } } }),
       this.prisma.supportTicket.count({ where: { state: "OPEN" } }),
@@ -24,8 +24,10 @@ export class AdminListsService {
       this.prisma.listing.count({ where: { status: { notIn: ["DELETED", "DRAFT"] } } }),
       this.prisma.review.count({ where: { status: "CHECKING" } }),
       this.prisma.alert.count({ where: { status: "OPEN" } }),
+      // Posts of every kind (offer, event, auction, opportunity) waiting for an admin decision: they join the Review Queue.
+      this.prisma.listing.count({ where: { status: "PENDING" } }),
     ]);
-    return { openReports, openAppeals, openSupportTickets, businessesPendingApproval, users, businesses, listings, reviewsChecking, openAlerts, generatedAt: new Date() };
+    return { openReports, openAppeals, openSupportTickets, businessesPendingApproval, users, businesses, listings, reviewsChecking, openAlerts, pendingPosts, generatedAt: new Date() };
   }
 
   async businesses(q: ListBusinessesQueryDto) {
@@ -64,13 +66,13 @@ export class AdminListsService {
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.listing.findMany({
         where,
-        orderBy: orderByOf(q, ["createdAt", "title", "status", "kind", "visibleFrom"] as const, "createdAt"),
+        orderBy: orderByOf(q, ["createdAt", "updatedAt", "title", "status", "kind", "visibleFrom"] as const, "createdAt"),
         ...pageArgs(q),
         select: {
-          id: true, title: true, slug: true, kind: true, status: true, visibleFrom: true, visibleUntil: true, startsAt: true, endsAt: true, createdAt: true,
+          id: true, title: true, slug: true, kind: true, status: true, visibleFrom: true, visibleUntil: true, startsAt: true, endsAt: true, createdAt: true, updatedAt: true,
           reachLevel: true, reachPlace: true, reachCountries: true, reachCityOther: true, daysBought: true, daysUsed: true, removedReason: true,
           media: { select: { url: true }, orderBy: { sortOrder: "asc" }, take: 1 },
-          business: { select: { id: true, name: true } },
+          business: { select: { id: true, name: true, ownerId: true, owner: { select: { id: true, displayName: true } }, location: { select: { countryCode: true, cityName: true } } } },
         },
       }),
       this.prisma.listing.count({ where }),

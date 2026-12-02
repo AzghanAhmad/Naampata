@@ -21,7 +21,7 @@ export function useNavBadges(): Partial<Record<NonNullable<NavItem["badge"]>, nu
   const summary = useQuery({ queryKey: queueCountsKey, queryFn: analyticsService.home, enabled: canQueues || canSupport || canAlerts });
   const s = summary.data;
   return {
-    review: canQueues && s ? s.openReports + s.reviewsChecking : undefined,
+    review: canQueues && s ? s.openReports + s.reviewsChecking + (s.pendingPosts ?? 0) : undefined,
     appeals: canQueues && s ? s.openAppeals : undefined,
     tickets: canSupport ? s?.openSupportTickets : undefined,
     alerts: canAlerts ? s?.openAlerts : undefined,

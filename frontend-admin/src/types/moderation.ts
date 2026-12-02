@@ -22,7 +22,9 @@ export type ModerationAction =
   | "leave_hidden"
   | "csam_confirm"
   | "csam_clear"
-  | "complainant_court";
+  | "complainant_court"
+  | "approve_post"
+  | "decline_post";
 
 export type QueueName = "review" | "appeals" | "held" | "bans" | "csam" | "dead_links" | "rule_hidden";
 
@@ -51,7 +53,7 @@ export interface CopyrightComplaint {
   filedFromNotice?: boolean;
 }
 
-export type ContentVisibility = "visible" | "emergency_hidden" | "rule_hidden" | "removed";
+export type ContentVisibility = "visible" | "emergency_hidden" | "rule_hidden" | "removed" | "pending";
 
 /** OF/EV/BO 11.4 card extras: one block shared by Offers, Events, Opportunities and Requests. */
 export interface QueueCardMeta {
@@ -91,6 +93,14 @@ export interface ReportMeta {
   targetStatus: string | null;
 }
 
+/** A business post that its owner sent in and that waits for an admin decision. */
+export interface PostMeta {
+  kindLabel: string;
+  businessName: string;
+  ownerName: string;
+  status: string;
+}
+
 export interface ReviewQueueItem {
   id: string;
   feature: Feature;
@@ -118,6 +128,8 @@ export interface ReviewQueueItem {
   copyright?: CopyrightComplaint;
   /** Set for cards that come from the API: the report itself (the owner block is hidden when accountId is empty). */
   report?: ReportMeta;
+  /** Set for a post (offer, event, auction, opportunity) waiting for approval: its decisions are Approve and Decline. */
+  post?: PostMeta;
   targetHref: string;
 }
 

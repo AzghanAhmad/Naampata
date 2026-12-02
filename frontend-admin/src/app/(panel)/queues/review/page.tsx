@@ -16,18 +16,18 @@ export default function ReviewQueuePage() {
   const query = useReviewQueue(filters);
   return (
     <RequirePermission permission="report.read">
-      <PageHeader title="Review Queue" description="Reports from people, oldest first. One item, one decision. Each decision needs a reason and is logged." />
+      <PageHeader title="Review Queue" description="Reports from people and posts waiting for approval (offers, events, auctions, opportunities), oldest first. One item, one decision. Each decision needs a reason and is logged." />
       <div className="space-y-4">
         <ReviewFiltersBar value={filters} onChange={setFilters} />
         <QueryBoundary
           query={query}
           isEmpty={(d) => d.items.length === 0}
-          empty={{ title: "Queue is clear", description: "No reports match these filters.", icon: <ClipboardCheck className="h-6 w-6" /> }}
+          empty={{ title: "Queue is clear", description: "Nothing matches these filters.", icon: <ClipboardCheck className="h-6 w-6" /> }}
         >
           {(data) => (
             <div className="space-y-4">
               <p className="text-meta">
-                {data.total} {data.total === 1 ? "report" : "reports"} · page {data.page} of {data.totalPages}
+                {data.total} {data.total === 1 ? "item" : "items"} · page {data.page} of {data.totalPages}
               </p>
               {data.items.map((item) => (
                 <ReviewCard key={item.id} item={item} />

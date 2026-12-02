@@ -29,9 +29,11 @@ const ACTION_PERMISSION: Record<ModerationAction, PermissionKey> = {
   csam_confirm: "VIEW_CSAM",
   csam_clear: "VIEW_CSAM",
   complainant_court: "MARK_COMPLAINANT_COURT",
+  approve_post: "listing.moderate",
+  decline_post: "listing.moderate",
 };
 
-const DANGER: ModerationAction[] = ["complainant_court", "remove", "record_violation", "escalate_csam", "confirm_ban", "refuse", "dead_link_remove", "csam_confirm", "uphold"];
+const DANGER: ModerationAction[] = ["complainant_court", "remove", "record_violation", "escalate_csam", "confirm_ban", "refuse", "dead_link_remove", "csam_confirm", "uphold", "decline_post"];
 
 export interface ActionSpec {
   action: ModerationAction;
@@ -79,7 +81,7 @@ export function DecisionActions({
             <Button
               key={a.action}
               size="sm"
-              variant={DANGER.includes(a.action) ? "outline" : a.action === "clear" || a.action === "release" || a.action === "overturn" ? "navy" : "secondary"}
+              variant={DANGER.includes(a.action) ? "outline" : a.action === "clear" || a.action === "release" || a.action === "overturn" || a.action === "approve_post" ? "navy" : "secondary"}
               className={DANGER.includes(a.action) ? "border-red-200 text-red-700 hover:bg-red-50" : undefined}
               disabled={Boolean(a.disabledReason)}
               onClick={() => setActive(a.action)}
