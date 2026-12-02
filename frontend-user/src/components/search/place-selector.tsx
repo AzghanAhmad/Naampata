@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Crosshair, MapPin, Search } from "lucide-react";
-import { Button, Field, Input, Modal, Select, Skeleton } from "@/components/ui";
+import { Button, Field, Input, Modal, Select, Skeleton, toast } from "@/components/ui";
 import { geoService } from "@/services/geo.service";
 import { usePlaceStore } from "@/stores/place.store";
 import { requestLocation, useLocationStore } from "@/stores/location.store";
@@ -56,9 +56,11 @@ export function PlaceSelector({ className, compact }: { className?: string; comp
 }
 
 function PlaceDialog({ initial, onClose, onSelect }: { initial: SearchPlace; onClose: () => void; onSelect: (p: SearchPlace) => void }) {
-  const [countryCode, setCountryCode] = useState(initial.countryCode);
+  // With no remembered country, start on the country the device clock points to (Pakistan or India first), never a fixed one.
+  const [countryCode, setCountryCode] = useState(initial.countryCode || guessCountry());
   const [filter, setFilter] = useState("");
-  const countries = useQuery({ queryKey: ["geo", "countries"], queryFn: geoService.countries });
+  const countriesQ = useQuery({ queryKey: ["geo", "countries"], queryFn: geoService.countries });
+  const countries = useMemo(() => ({ ...countriesQ, data: countriesQ.data && [...countriesQ.data].sort((a, b) => rank(a.code) - rank(b.code) || a.name.localeCompare(b.name)) }), [countriesQ]);
   const places = useQuery({ queryKey: ["geo", "places", countryCode], queryFn: () => geoService.places(countryCode), enabled: !!countryCode });
 
   const missing = places.error instanceof ApiError && places.error.status === 404;
@@ -81,7 +83,10 @@ function PlaceDialog({ initial, onClose, onSelect }: { initial: SearchPlace; onC
     onClose();
     void requestLocation().then((ok) => {
       const city = useLocationStore.getState().gpsCity;
-      if (ok && city) usePlaceStore.getState().setPlace({ countryCode: city.countryCode, placeId: city.id, placeName: city.name, placeKind: "CITY" });
+      if (ok && city) {
+        usePlaceStore.getState().setPlace({ countryCode: city.countryCode, placeId: city.id, placeName: city.name, placeKind: "CITY" });
+        toast.success("Your location", `You are near ${city.name}${city.countryCode ? `, ${city.countryCode}` : ""}.`);
+      }
     });
   }
 
@@ -142,4 +147,15 @@ function PlaceDialog({ initial, onClose, onSelect }: { initial: SearchPlace; onC
       </div>
     </Modal>
   );
+}
+
+const FIRST = ["PK", "IN"];
+const rank = (code: string) => { const i = FIRST.indexOf(code); return i < 0 ? FIRST.length : i; };
+const TZ_COUNTRY: Record<string, string> = { "Asia/Karachi": "PK", "Asia/Kolkata": "IN", "Asia/Calcutta": "IN" };
+function guessCountry(): string {
+  try {
+    return TZ_COUNTRY[Intl.DateTimeFormat().resolvedOptions().timeZone] ?? "";
+  } catch {
+    return "";
+  }
 }

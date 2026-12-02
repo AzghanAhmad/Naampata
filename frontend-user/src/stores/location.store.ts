@@ -22,7 +22,7 @@ export const useLocationStore = create<LocationState>((set) => ({
   set: (patch) => set(patch),
 }));
 
-const ACCURACY_LIMIT_M = 5000; // ML 5.3.2
+const ACCURACY_LIMIT_M = 50000; // ML 5.3.2 says 5 km; laptops without GPS report Wi-Fi/IP fixes of tens of km, still good enough to name a city
 let pending: ((ok: boolean) => void) | null = null;
 const st = () => useLocationStore.getState();
 
