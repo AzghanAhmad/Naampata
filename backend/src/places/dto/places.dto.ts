@@ -1,3 +1,4 @@
+import { Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { IsBoolean, IsLatitude, IsLongitude, IsNumber, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, MinLength } from "class-validator";
 import { PaginationQueryDto } from "../../common/dto/pagination.dto";
@@ -154,4 +155,16 @@ export class UpdateAreaDto {
   @IsOptional()
   @IsBoolean()
   hidden?: boolean;
+}
+
+export class NearestCityQueryDto {
+  @ApiProperty({ example: 24.8607 })
+  @Type(() => Number)
+  @IsLatitude()
+  lat!: number;
+
+  @ApiProperty({ example: 67.0011 })
+  @Type(() => Number)
+  @IsLongitude()
+  lng!: number;
 }

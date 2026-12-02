@@ -7,6 +7,7 @@ const user = { id: "u1", type: "USER" as const, email: "a@b.c", roles: [], permi
 function setup() {
   const prisma: any = {
     consumerRequest: { count: jest.fn().mockResolvedValue(0), create: jest.fn(async ({ data }: any) => ({ id: "r1", title: data.title, ...data })), findMany: jest.fn().mockResolvedValue([]), findUnique: jest.fn(), update: jest.fn() },
+    user: { findUnique: jest.fn().mockResolvedValue(null) },
     city: { findMany: jest.fn().mockResolvedValue([]) },
     businessCategory: { findMany: jest.fn().mockResolvedValue([]) },
     business: { findMany: jest.fn().mockResolvedValue([]), findUnique: jest.fn() },

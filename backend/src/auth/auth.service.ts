@@ -1,8 +1,9 @@
-import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, Optional, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Prisma, UserStatus } from "@prisma/client";
 import { verifyAppleIdentityToken } from "./apple-token";
 import { AuditService } from "../audit/audit.service";
+import { CatalogListsService } from "../catalog/catalog-lists.service";
 import type { ClientInfoValue } from "../common/decorators";
 import type { Principal } from "../common/interfaces/principal";
 import { randomToken, sha256 } from "../common/utils/crypto";
@@ -31,6 +32,7 @@ export class AuthService {
     private readonly email: EmailService,
     private readonly notifications: NotificationsService,
     private readonly config: ConfigService<AppConfig, true>,
+    @Optional() private readonly catalog?: CatalogListsService,
   ) {}
 
   private link(path: string, token: string) {
@@ -42,6 +44,11 @@ export class AuthService {
   }
 
   async register(dto: RegisterDto, client: ClientInfoValue) {
+    // The Disposable-email domains list an admin edits under Lists (TS 6.4).
+    const domain = dto.email.split("@")[1]?.toLowerCase();
+    if (domain && this.catalog && (await this.catalog.values("disposable-email-domains").catch(() => [] as string[])).includes(domain)) {
+      throw new BadRequestException("Please use a permanent email address. Temporary email services are not accepted.");
+    }
     const existing = await this.prisma.user.findUnique({ where: { email: dto.email }, select: { id: true } });
     if (existing) throw new ConflictException("An account with this email already exists.");
 

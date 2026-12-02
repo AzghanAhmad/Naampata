@@ -20,6 +20,15 @@ export const emailTemplates = {
     subject: `Re: NAAMPATA support ticket #${ticketNumber}`,
     text: `${body}\n\n(Ticket #${ticketNumber})`,
   }),
+  supportInbox: (ticketNumber: number, from: string, subject: string, message: string, joined: boolean): Template => ({
+    subject: `${joined ? "New message on" : "New"} support ticket #${ticketNumber}: ${subject}`.slice(0, 200),
+    text: `${joined ? "A new message was added to" : "A new ticket was opened:"} #${ticketNumber}
+From: ${from}
+
+${message}
+
+Reply from the admin panel (Support).`,
+  }),
   supportReceived: (ticketNumber: number): Template => ({
     subject: `We got your message (ticket #${ticketNumber})`,
     text: `We got your message.\n\nYour ticket number is ${ticketNumber}.`,

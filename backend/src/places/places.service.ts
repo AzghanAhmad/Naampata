@@ -5,6 +5,7 @@ import { AuditService } from "../audit/audit.service";
 import { orderByOf, pageArgs, paginated } from "../common/utils/pagination";
 import { slugify } from "../common/utils/slug";
 import type { Principal } from "../common/interfaces/principal";
+import { haversineKm } from "../search/geo";
 import { PERMISSIONS } from "../common/constants/permissions";
 import { CreateAreaDto, CreateCityDto, CreateCountryDto, CreateRegionDto, PlacesQueryDto, UpdateAreaDto, UpdateCityDto, UpdateCountryDto, UpdateRegionDto } from "./dto/places.dto";
 
@@ -62,6 +63,27 @@ export class PlacesService {
     const canSeeHidden = principal?.type === "ADMIN" && principal.permissions.includes(PERMISSIONS.PLACES_MANAGE);
     if (!city || (city.hidden && !canSeeHidden)) throw new NotFoundException("City not found.");
     return city;
+  }
+
+  /**
+   * The stored city nearest to a point, or null when none is close enough. A city counts when the point is inside its
+   * own radius; otherwise the nearest city within 150 km is used (people live in suburbs). Nothing is geocoded or stored.
+   */
+  async nearestCity(lat: number, lng: number) {
+    const dLat = 150 / 111;
+    const dLng = dLat / Math.max(0.01, Math.cos((lat * Math.PI) / 180));
+    const rows = await this.prisma.city.findMany({
+      where: { hidden: false, latitude: { gte: lat - dLat, lte: lat + dLat }, longitude: { gte: lng - dLng, lte: lng + dLng } },
+      select: citySelect,
+    });
+    let best: { city: (typeof rows)[number]; km: number; inside: boolean } | null = null;
+    for (const city of rows) {
+      if (city.latitude == null || city.longitude == null) continue;
+      const km = haversineKm(lat, lng, city.latitude, city.longitude);
+      const inside = km <= (city.radiusKm ?? 25);
+      if (!best || (inside && !best.inside) || (inside === best.inside && km < best.km)) best = { city, km, inside };
+    }
+    return best ? best.city : null;
   }
 
   async areas(cityId: string, q: PlacesQueryDto) {

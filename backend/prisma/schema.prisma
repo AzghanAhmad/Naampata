@@ -236,6 +236,8 @@ model User {
   lockedUntil      DateTime?
   deletionRequestedAt DateTime?
   deletedAt        DateTime?
+  /// Set while an admin has restricted this account from posting Requests (AL 6.4).
+  requestsRestrictedAt DateTime?
   createdAt        DateTime   @default(now())
   updatedAt        DateTime   @updatedAt
 
@@ -1264,4 +1266,46 @@ model BusinessFollow {
 
   @@id([userId, businessId])
   @@index([businessId, createdAt])
+}
+
+// ───────────────────────────── admin catalogue (Lists, reason lists, templates, legal pages, switches) ─────────────────────────────
+
+/// One entry of an admin-edited list (banned words, domains, synonyms, product categories ...). `listId` names the list.
+/// Category lists that already have their own table (business and listing categories) do not use this one.
+model ListEntry {
+  id        String   @id @default(uuid()) @db.Uuid
+  listId    String   @db.VarChar(40)
+  value     String   @db.VarChar(200)
+  /// Lower-cased, trimmed value: one entry per list, whatever the capital letters.
+  valueKey  String   @db.VarChar(200)
+  addedById String?  @db.Uuid
+  createdAt DateTime @default(now())
+
+  @@unique([listId, valueKey])
+  @@index([listId, createdAt])
+}
+
+/// Small admin-edited JSON documents: reason lists, message templates, legal page versions, emergency switches, system config.
+model AdminDocument {
+  key         String   @id @db.VarChar(80)
+  value       Json
+  version     Int      @default(1)
+  updatedById String?  @db.Uuid
+  updatedAt   DateTime @updatedAt
+}
+
+/// A Super Admin override of one rate limit for one account (S 11.1.1). Ended overrides keep their row.
+model RateLimitOverride {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  limitKey    String    @db.VarChar(60)
+  value       String    @db.VarChar(60)
+  reason      String    @db.VarChar(500)
+  createdById String?   @db.Uuid
+  createdAt   DateTime  @default(now())
+  endedAt     DateTime?
+  endedById   String?   @db.Uuid
+
+  @@index([userId, endedAt])
+  @@index([endedAt, createdAt])
 }

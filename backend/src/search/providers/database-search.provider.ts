@@ -1,6 +1,6 @@
 import { Injectable, Optional } from "@nestjs/common";
 import { ShownPointService } from "../../common/geo/shown-point.service";
-import { BusinessStatus, MediaKind, Prisma } from "@prisma/client";
+import { BusinessStatus, ListingStatus, MediaKind, Prisma } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { CategoriesService } from "../../businesses/categories.service";
 import { slugify } from "../../common/utils/slug";
@@ -13,11 +13,42 @@ import { isOpenNow } from "../open-now";
 export const CANDIDATE_CAP = 1000;
 const MAX_TOKENS = 6;
 
+/** Lower-cased words of the typed text: punctuation dropped, duplicates removed, at most six. */
+export function tokenise(text?: string): string[] {
+  const words = (text ?? "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .split(" ")
+    .filter(Boolean);
+  return [...new Set(words)].slice(0, MAX_TOKENS);
+}
+
+/** Makes `%` and `_` in a typed word literal inside an ILIKE pattern. */
+export const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+/** One typed word, matched partially (so "bak" finds "bakery") and without case, across everything a person would search by. */
+export function textClause(token: string, extraIds: string[] = []): Prisma.BusinessWhereInput {
+  const has = { contains: token, mode: "insensitive" as const };
+  const or: Prisma.BusinessWhereInput[] = [
+    { name: has },
+    { tagline: has },
+    { description: has },
+    { category: { name: has } },
+    { category: { parent: { name: has } } },
+    { location: { area: has } },
+    { location: { cityName: has } },
+    { listings: { some: { status: ListingStatus.LIVE, OR: [{ title: has }, { description: has }] } } },
+  ];
+  if (extraIds.length) or.push({ id: { in: extraIds } });
+  return { OR: or };
+}
+
 const select = {
   id: true,
   slug: true,
   name: true,
   tagline: true,
+  description: true,
   products: true,
   priceRange: true,
   ratingAverage: true,
@@ -83,25 +114,36 @@ export class DatabaseSearchProvider extends SearchProvider {
   }
 
   private tokens(text?: string): string[] {
-    return (text ?? "")
-      .toLowerCase()
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, MAX_TOKENS);
+    return tokenise(text);
   }
 
-  /** Every word must match somewhere (name, tagline, product, category, area or city); filters narrow the set further. */
+  /**
+   * Ids of businesses whose product names or live offer/event search words contain the token. `products` and
+   * `searchTerms` are text arrays, which Prisma can only match exactly; this makes them partial and case-insensitive.
+   * Best effort: a failure here must never turn a search into an error.
+   */
+  private async arrayMatchIds(token: string): Promise<string[]> {
+    if (typeof this.prisma.$queryRaw !== "function") return [];
+    const pattern = `%${escapeLike(token)}%`;
+    try {
+      const rows = await this.prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
+        SELECT b."id" FROM "Business" b
+        WHERE b."status" = 'LIVE' AND (
+          EXISTS (SELECT 1 FROM unnest(b."products") p WHERE p ILIKE ${pattern})
+          OR EXISTS (SELECT 1 FROM "Listing" l WHERE l."businessId" = b."id" AND l."status" = 'LIVE'
+                     AND EXISTS (SELECT 1 FROM unnest(l."searchTerms") t WHERE t ILIKE ${pattern}))
+        ) LIMIT 5000`);
+      return rows.map((r) => r.id);
+    } catch {
+      return [];
+    }
+  }
+
+  /** Every word must match somewhere (name, tagline, description, category, products, offers/events, area or city); filters narrow the set further. */
   private async buildWhere(q: SearchQuery): Promise<Prisma.BusinessWhereInput> {
-    const and: Prisma.BusinessWhereInput[] = this.tokens(q.text).map((t) => ({
-      OR: [
-        { name: { contains: t, mode: "insensitive" } },
-        { tagline: { contains: t, mode: "insensitive" } },
-        { products: { has: t } },
-        { category: { name: { contains: t, mode: "insensitive" } } },
-        { location: { area: { contains: t, mode: "insensitive" } } },
-        { location: { cityName: { contains: t, mode: "insensitive" } } },
-      ],
-    }));
+    const tokens = this.tokens(q.text);
+    const matches = await Promise.all(tokens.map((t) => this.arrayMatchIds(t)));
+    const and: Prisma.BusinessWhereInput[] = tokens.map((t, i) => textClause(t, matches[i]));
 
     const location: Prisma.BusinessLocationWhereInput = {};
     if (q.countryCode) location.countryCode = q.countryCode.toUpperCase();
@@ -166,6 +208,7 @@ export class DatabaseSearchProvider extends SearchProvider {
     if (tokens.length === 0) return 0;
     const name = r.name.toLowerCase();
     const tagline = (r.tagline ?? "").toLowerCase();
+    const description = (r.description ?? "").toLowerCase();
     const category = (r.category?.name ?? "").toLowerCase();
     const area = (r.location?.area ?? "").toLowerCase();
     let score = 0;
@@ -175,6 +218,7 @@ export class DatabaseSearchProvider extends SearchProvider {
       if (r.products.some((p) => p.toLowerCase().includes(t))) score += 3;
       if (category.includes(t)) score += 3;
       if (tagline.includes(t)) score += 2;
+      if (description.includes(t)) score += 1;
       if (area.includes(t)) score += 1;
     }
     return score;

@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, OnApplicationBootstrap } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, OnApplicationBootstrap } from "@nestjs/common";
 import { BusinessStatus, ConsumerRequestStatus, Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import type { Principal } from "../common/interfaces/principal";
@@ -44,6 +44,8 @@ export class RequestsService implements OnApplicationBootstrap {
   }
 
   async create(user: Principal, dto: CreateRequestDto) {
+    const me = await this.prisma.user.findUnique({ where: { id: user.id }, select: { requestsRestrictedAt: true } });
+    if (me?.requestsRestrictedAt) throw new ForbiddenException("Your account cannot post new Requests right now. Contact support if you think this is a mistake.");
     if (LINK.test(dto.title + " " + dto.description)) throw new BadRequestException("Requests cannot contain links.");
     const since = new Date(Date.now() - 86_400_000);
     const today = await this.prisma.consumerRequest.count({ where: { userId: user.id, createdAt: { gte: since } } });

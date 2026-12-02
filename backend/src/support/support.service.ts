@@ -74,6 +74,7 @@ export class SupportService implements OnModuleInit, OnModuleDestroy {
         this.prisma.supportTicket.update({ where: { id: open.id }, data: { lastActivityAt: new Date(), state: TicketState.OPEN } }),
       ]);
       void this.email.send({ to: email, ...emailTemplates.supportReceived(open.number) });
+      this.notifySupport(open.number, email, dto.subject, dto.message.trim(), true);
       return { ticketNumber: open.number, joined: true };
     }
     const ticket = await this.prisma.supportTicket.create({
@@ -88,7 +89,14 @@ export class SupportService implements OnModuleInit, OnModuleDestroy {
       select: { number: true },
     });
     void this.email.send({ to: email, ...emailTemplates.supportReceived(ticket.number) });
+    this.notifySupport(ticket.number, email, dto.subject.trim(), dto.message.trim(), false);
     return { ticketNumber: ticket.number, joined: false };
+  }
+
+  /** Heads-up to the SUPPORT_EMAIL inbox, when one is configured. Never delays or fails the request. */
+  private notifySupport(ticketNumber: number, from: string, subject: string, message: string, joined: boolean) {
+    const to = this.config.get("support", { infer: true })?.email;
+    if (typeof to === "string" && to.includes("@")) void this.email.send({ to, ...emailTemplates.supportInbox(ticketNumber, from, subject, message, joined) });
   }
 
   private requireAdmin(principal: Principal, permission: string) {

@@ -11,7 +11,7 @@ import { shortCode, slugify } from "../common/utils/slug";
 import type { Principal } from "../common/interfaces/principal";
 import { CreateListingDto, UpdateListingDto } from "./dto/listing-fields.dto";
 import { ListingQueryDto, ListingSort, MyListingsQueryDto } from "./dto/listing-query.dto";
-import { EDITABLE_STATUSES, validateListing } from "./listing-rules";
+import { EDITABLE_STATUSES, cannotSubmitReason, validateListing } from "./listing-rules";
 
 const listingSelect = {
   id: true,
@@ -88,7 +88,7 @@ export class ListingsService {
     const business = await this.access.requireManage(dto.businessId, user.id);
     const submitting = !dto.draft;
     if (business.status === BusinessStatus.SUSPENDED || business.status === BusinessStatus.REJECTED) throw new ConflictException("This business cannot post right now.");
-    if (submitting && business.status !== BusinessStatus.LIVE) throw new ConflictException("Only a live business can send posts on. Save this as a draft for now.");
+    if (submitting) { const why = cannotSubmitReason(business.status); if (why) throw new ConflictException(why); }
     validateListing(dto, submitting);
     await this.assertCategory(dto.kind, dto.categoryId);
 
@@ -206,7 +206,8 @@ export class ListingsService {
     const submitting = row.status === ListingStatus.PENDING || !!dto.submit;
     if (dto.submit && row.status === ListingStatus.DRAFT) {
       const { role: _r, business } = await this.access.roleOf(row.businessId, user.id);
-      if (business.status !== BusinessStatus.LIVE) throw new ConflictException("Only a live business can send posts on.");
+      const why = cannotSubmitReason(business.status);
+      if (why) throw new ConflictException(why);
     }
     const merged = {
       kind: row.kind,

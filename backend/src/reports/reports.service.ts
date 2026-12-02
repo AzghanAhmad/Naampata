@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional } from "@nestjs/common";
 import { Prisma, ReportStatus } from "@prisma/client";
 import { AuditService } from "../audit/audit.service";
 import { ClientInfoValue } from "../common/decorators";
@@ -8,6 +8,7 @@ import { NotificationsService } from "../notifications/notifications.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { CreateReportDto, ListReportsQueryDto, ReportActionDto, UpdateReportDto } from "./dto/reports.dto";
 import { ACTION_TO_PRISMA, REASONS_BY_ACTION } from "./report-reasons";
+import { CatalogDocsService } from "../catalog/catalog-docs.service";
 import { isRemoved, loadTarget, removeTarget, requireTarget, restoreTarget, TargetInfo } from "./report-targets";
 import { assertReportTransition, OPEN_REPORT_STATUSES } from "./report-transitions";
 
@@ -22,6 +23,7 @@ export class ReportsService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    @Optional() private readonly catalog?: CatalogDocsService,
   ) {}
 
   /** Anyone may report; a signed-in user may have only one open report per target. */
@@ -46,6 +48,7 @@ export class ReportsService {
     const where: Prisma.ReportWhereInput = {
       status: query.status,
       targetType: query.targetType,
+      targetId: query.targetId,
       reason: query.reason,
       createdAt: query.from || query.to ? { gte: query.from, lte: query.to } : undefined,
     };
@@ -126,7 +129,8 @@ export class ReportsService {
 
   /** One decision on one report: ReportAction row, target change, report status, and audit in a single transaction. */
   async act(admin: Principal, id: string, dto: ReportActionDto, client?: ClientInfoValue) {
-    if (!REASONS_BY_ACTION[dto.action].includes(dto.reason)) throw new BadRequestException(`Pick a reason from the ${dto.action.replace("_", " ").toLowerCase()} list.`);
+    const reasonOk = this.catalog ? await this.catalog.reasonAllowed(dto.action.toLowerCase(), dto.reason, REASONS_BY_ACTION[dto.action]) : REASONS_BY_ACTION[dto.action].includes(dto.reason);
+    if (!reasonOk) throw new BadRequestException(`Pick a reason from the ${dto.action.replace("_", " ").toLowerCase()} list.`);
     const report = await this.prisma.report.findUnique({ where: { id } });
     if (!report) throw new NotFoundException("Report not found.");
     const target = await requireTarget(this.prisma, report.targetType, report.targetId);

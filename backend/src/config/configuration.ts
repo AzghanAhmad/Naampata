@@ -13,6 +13,7 @@ export interface AppConfig {
   uploads: { dir: string; publicBase: string };
   google: { clientId: string };
   apple: { clientId: string };
+  support: { email: string };
   email: { provider: "" | "brevo" | "resend" | "smtp" | "console"; apiKey: string; host: string; port: number; secure: boolean; user: string; password: string; from: string };
 }
 
@@ -58,6 +59,7 @@ export default (): AppConfig => ({
     dir: process.env.UPLOAD_DIR ?? "./uploads",
     publicBase: process.env.PUBLIC_API_URL ?? `http://localhost:${process.env.PORT ?? 4000}`,
   },
+  support: { email: process.env.SUPPORT_EMAIL ?? "" },
   email: {
     provider: (process.env.EMAIL_PROVIDER ?? "") as AppConfig["email"]["provider"],
     apiKey: process.env.EMAIL_API_KEY ?? "",

@@ -32,6 +32,8 @@ import { MarketingModule } from "./marketing/marketing.module";
 import { PlacesModule } from "./places/places.module";
 import { SupportModule } from "./support/support.module";
 import { SettingsModule } from "./settings/settings.module";
+import { CatalogModule } from "./catalog/catalog.module";
+import { SystemModule } from "./system/system.module";
 import { RequestsModule } from "./requests/requests.module";
 import { EngagementModule } from "./engagement/engagement.module";
 import { ChatsModule } from "./chats/chats.module";
@@ -82,6 +84,8 @@ import { ChatsModule } from "./chats/chats.module";
     PlacesModule,
     SupportModule,
     SettingsModule,
+    CatalogModule,
+    SystemModule,
     RequestsModule,
     EngagementModule,
     ChatsModule,

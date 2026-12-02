@@ -128,3 +128,12 @@ describe("ListingsService", () => {
     });
   });
 });
+
+import { cannotSubmitReason } from "./listing-rules";
+describe("cannotSubmitReason", () => {
+  it("allows LIVE and explains the other states", () => {
+    expect(cannotSubmitReason("LIVE")).toBeNull();
+    expect(cannotSubmitReason("DEACTIVATED")).toBe("Your listing is switched off. Switch it back on in Settings to send posts.");
+    expect(cannotSubmitReason("DRAFT")).toMatch(/draft/);
+  });
+});

@@ -40,6 +40,11 @@ export class ListReportsQueryDto extends DateRangeQueryDto {
   @IsEnum(ReportReason)
   reason?: ReportReason;
 
+  @ApiPropertyOptional({ description: "Only reports filed against this target (use with targetType)" })
+  @IsOptional()
+  @IsUUID()
+  targetId?: string;
+
   @ApiPropertyOptional({ description: "Sort by createdAt, status, targetType or reason. The queue defaults to oldest first.", default: "asc", enum: ["asc", "desc"] })
   @IsOptional()
   @IsIn(["asc", "desc"])

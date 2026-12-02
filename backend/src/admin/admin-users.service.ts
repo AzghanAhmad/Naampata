@@ -24,6 +24,7 @@ const userSelect = {
   marketingOptIn: true,
   lastLoginAt: true,
   deletionRequestedAt: true,
+  requestsRestrictedAt: true,
   createdAt: true,
   updatedAt: true,
 } satisfies Prisma.UserSelect;
@@ -105,6 +106,32 @@ export class AdminUsersService {
       return { id, status: "SUSPENDED" as const, sessionsEnded: ended.count };
     });
     await this.tell(id, "Your account has been suspended", "Your NAAMPATA account is suspended. You can contact support if you think this is a mistake.");
+    return result;
+  }
+
+  /** Ends every live refresh session of the account; the person has to sign in again (AL 6.4). */
+  async endSessions(principal: Principal, id: string, reason: string, client?: ClientInfoValue) {
+    await this.mustFind(id);
+    return this.prisma.$transaction(async (tx) => {
+      const ended = await revokeUserSessions(tx, id);
+      await this.audit.recordInTx(tx, { ...adminActor(principal, client), action: "USER_SESSIONS_ENDED", resourceType: "User", resourceId: id, reason, metadata: { sessionsEnded: ended.count } });
+      return { id, sessionsEnded: ended.count };
+    });
+  }
+
+  /** Restricts the account from posting Requests, or lifts the restriction. */
+  async setRequestsRestricted(principal: Principal, id: string, restricted: boolean, reason: string, client?: ClientInfoValue) {
+    const user = await this.mustFind(id);
+    if (UNTOUCHABLE.includes(user.status)) throw new BadRequestException("This account is deleted or being deleted.");
+    const row = await this.prisma.user.findUniqueOrThrow({ where: { id }, select: { requestsRestrictedAt: true } });
+    if (restricted && row.requestsRestrictedAt) throw new ConflictException("Requests are already restricted for this account.");
+    if (!restricted && !row.requestsRestrictedAt) throw new BadRequestException("Requests are not restricted for this account.");
+    const result = await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({ where: { id }, data: { requestsRestrictedAt: restricted ? new Date() : null } });
+      await this.audit.recordInTx(tx, { ...adminActor(principal, client), action: restricted ? "USER_REQUESTS_RESTRICTED" : "USER_REQUESTS_RESTRICTION_LIFTED", resourceType: "User", resourceId: id, oldValue: { restricted: !restricted }, newValue: { restricted }, reason });
+      return { id, requestsRestricted: restricted };
+    });
+    await this.tell(id, restricted ? "Posting Requests is paused" : "You can post Requests again", restricted ? "Your account cannot post new Requests for now. You can contact support if you think this is a mistake." : "Your account can post Requests again.");
     return result;
   }
 

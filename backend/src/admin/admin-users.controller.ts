@@ -57,6 +57,32 @@ export class AdminUsersController {
     return this.users.activate(me, id, dto.reason, client);
   }
 
+  @Post(":id/end-sessions")
+  @HttpCode(200)
+  @Permissions(PERMISSIONS.USER_SUSPEND)
+  @ApiOperation({ summary: "End every live session of an account (reason required)" })
+  @ApiResponse({ status: 200, description: "Sessions ended; the count is returned" })
+  endSessions(@CurrentUser() me: Principal, @Param("id", ParseUUIDPipe) id: string, @Body() dto: SuspendUserDto, @ClientInfo() client: ClientInfoValue) {
+    return this.users.endSessions(me, id, dto.reason, client);
+  }
+
+  @Post(":id/restrict-requests")
+  @HttpCode(200)
+  @Permissions(PERMISSIONS.USER_SUSPEND)
+  @ApiOperation({ summary: "Stop an account from posting Requests (reason required)" })
+  @ApiResponse({ status: 409, description: "Already restricted" })
+  restrictRequests(@CurrentUser() me: Principal, @Param("id", ParseUUIDPipe) id: string, @Body() dto: SuspendUserDto, @ClientInfo() client: ClientInfoValue) {
+    return this.users.setRequestsRestricted(me, id, true, dto.reason, client);
+  }
+
+  @Post(":id/lift-requests-restriction")
+  @HttpCode(200)
+  @Permissions(PERMISSIONS.USER_ACTIVATE)
+  @ApiOperation({ summary: "Let an account post Requests again" })
+  liftRequestsRestriction(@CurrentUser() me: Principal, @Param("id", ParseUUIDPipe) id: string, @Body() dto: SuspendUserDto, @ClientInfo() client: ClientInfoValue) {
+    return this.users.setRequestsRestricted(me, id, false, dto.reason, client);
+  }
+
   @Patch(":id")
   @Permissions(PERMISSIONS.USER_UPDATE)
   @ApiOperation({ summary: "Correct limited account fields (display name, country); reason required" })

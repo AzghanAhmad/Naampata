@@ -4,7 +4,7 @@ import { Audience, ClientInfo, ClientInfoValue, CurrentUser, OptionalAuth, Permi
 import { PERMISSIONS } from "../common/constants/permissions";
 import type { Principal } from "../common/interfaces/principal";
 import { PlacesService } from "./places.service";
-import { CreateAreaDto, CreateCityDto, CreateCountryDto, CreateRegionDto, PlacesQueryDto, UpdateAreaDto, UpdateCityDto, UpdateCountryDto, UpdateRegionDto } from "./dto/places.dto";
+import { NearestCityQueryDto, CreateAreaDto, CreateCityDto, CreateCountryDto, CreateRegionDto, PlacesQueryDto, UpdateAreaDto, UpdateCityDto, UpdateCountryDto, UpdateRegionDto } from "./dto/places.dto";
 
 @ApiTags("Places")
 @ApiBearerAuth()
@@ -36,6 +36,14 @@ export class PlacesController {
   @ApiResponse({ status: 200, description: "Paginated cities" })
   cities(@Param("code") code: string, @Query() query: PlacesQueryDto) {
     return this.places.cities(code, query);
+  }
+
+  @Get("nearest")
+  @Public()
+  @ApiOperation({ summary: "The stored city closest to a point (used by \"Use my current location\"; the point is not stored)" })
+  @ApiResponse({ status: 200, description: "The nearest city, or null when none is within range" })
+  nearest(@Query() query: NearestCityQueryDto) {
+    return this.places.nearestCity(query.lat, query.lng);
   }
 
   @Get("cities/:id")

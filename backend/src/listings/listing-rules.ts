@@ -51,3 +51,17 @@ export function validateListing(input: RuleInput, submitting: boolean, now = new
     if (typeof type !== "string" || !type.trim()) throw new BadRequestException("An opportunity needs a type in its details.");
   }
 }
+
+/** Why a business in this state cannot send posts on (null = it can). The wording is shown to the owner as is. */
+export function cannotSubmitReason(status: string): string | null {
+  switch (status) {
+    case "LIVE": return null;
+    case "DEACTIVATED": return "Your listing is switched off. Switch it back on in Settings to send posts.";
+    case "DORMANT": return "Your listing is dormant. Switch it back on in Settings to send posts.";
+    case "DRAFT": return "Your business profile is still a draft. Finish it and publish it before sending posts.";
+    case "PENDING": return "Your business is still being set up. Try again in a moment.";
+    case "SUSPENDED": return "Your business is suspended, so it cannot send posts. Contact support.";
+    case "REJECTED": return "Your business was not approved, so it cannot send posts. Update it and publish it again.";
+    default: return "This business cannot send posts right now.";
+  }
+}

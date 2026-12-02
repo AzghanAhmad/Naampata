@@ -9,6 +9,7 @@ import * as argon2 from "argon2";
 import { PERMISSION_CATALOG, ROLE_DEFINITIONS } from "../src/common/constants/permissions";
 import { DEFAULT_ALERT_RULES } from "../src/alerts/alerts.constants";
 import { seedDemoData } from "./seed-demo";
+import { loadReferencePlaces } from "../src/places/places-data";
 
 const prisma = new PrismaClient();
 
@@ -110,6 +111,9 @@ async function seedCategories() {
 }
 
 async function seedPlaces() {
+  // Full ISO country list and major world cities (Pakistan, India, USA, Canada, UK, UAE, Saudi Arabia...): create-only, safe to re-run.
+  const added = await loadReferencePlaces(prisma);
+  console.log(`Places: added ${added.countries} countries, ${added.cities} cities.`);
   for (const c of PLACES) {
     await prisma.country.upsert({ where: { code: c.code }, update: { name: c.name }, create: { code: c.code, name: c.name, slug: slugify(c.name) } });
     for (const city of c.cities) {

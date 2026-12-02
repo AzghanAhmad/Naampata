@@ -1,10 +1,11 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException, Optional, ServiceUnavailableException } from "@nestjs/common";
 import { BusinessStatus, Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import type { Principal } from "../common/interfaces/principal";
 import { PaginationQueryDto } from "../common/dto/pagination.dto";
 import { pageArgs, paginated } from "../common/utils/pagination";
 import { BusinessAccessService } from "../businesses/business-access.service";
+import { CatalogDocsService } from "../catalog/catalog-docs.service";
 
 type ThreadRow = Prisma.ChatThreadGetPayload<object>;
 type Names = { businesses: Map<string, { name: string; slug: string }>; users: Map<string, string> };
@@ -31,6 +32,7 @@ export class ChatsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly access: BusinessAccessService,
+    @Optional() private readonly emergency?: CatalogDocsService,
   ) {}
 
   /** Start a chat with a business, or add to the one already open (one thread per customer and business). */
@@ -139,6 +141,8 @@ export class ChatsService {
   }
 
   private async post(threadId: string, senderId: string, fromBusiness: boolean, text: string) {
+    // Emergency switch (AP 11.4): no chat message goes out while chat sending is paused.
+    if (await this.emergency?.isPaused("chat")) throw new ServiceUnavailableException("Chat is paused for a moment. Try again soon.");
     const body = text.trim();
     if (!body) throw new BadRequestException("Write a message.");
     const [msg] = await this.prisma.$transaction([

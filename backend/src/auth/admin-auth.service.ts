@@ -1,9 +1,10 @@
 import { randomBytes } from "crypto";
-import { BadRequestException, ForbiddenException, HttpException, HttpStatus, Injectable, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, ForbiddenException, HttpException, HttpStatus, Injectable, Optional, ServiceUnavailableException, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { JwtService } from "@nestjs/jwt";
 import { authenticator } from "otplib";
 import { AuditService } from "../audit/audit.service";
+import { CatalogDocsService } from "../catalog/catalog-docs.service";
 import type { ClientInfoValue } from "../common/decorators";
 import type { Principal } from "../common/interfaces/principal";
 import { safeEqual, sha256 } from "../common/utils/crypto";
@@ -35,6 +36,7 @@ export class AdminAuthService {
     private readonly audit: AuditService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService<AppConfig, true>,
+    @Optional() private readonly emergency?: CatalogDocsService,
   ) {}
 
   private get lockCfg() {
@@ -142,6 +144,7 @@ export class AdminAuthService {
 
   async login(dto: AdminLoginDto, client: ClientInfoValue) {
     const admin = await this.checkPassword(dto.email, dto.password, client);
+    await this.assertLoginsOpen(admin.id);
     if (!this.lockCfg.require2fa) {
       // Two-step sign-in is switched off: the password alone starts the session (a temporary password must be replaced first).
       if (admin.mustResetPassword) return { passwordResetRequired: true, mustResetPassword: true, setupToken: await this.signStep(admin.id, "admin-2fa-setup", SETUP_TTL_SECONDS) };
@@ -152,6 +155,13 @@ export class AdminAuthService {
     }
     // No second factor yet: the person must set one up before getting a session (AP 7.3).
     return { setupRequired: true, mustResetPassword: admin.mustResetPassword, setupToken: await this.signStep(admin.id, "admin-2fa-setup", SETUP_TTL_SECONDS) };
+  }
+
+  /** Emergency switch (AP 11.4): while new admin logins are paused only a Super Admin can still sign in, so the switch can be turned off again. */
+  private async assertLoginsOpen(adminId: string) {
+    if (!(await this.emergency?.isPaused("admin_logins"))) return;
+    const isSuper = await this.prisma.adminUser.count({ where: { id: adminId, roles: { some: { role: { key: "SUPER_ADMIN" } } } } });
+    if (!isSuper) throw new ServiceUnavailableException("New admin sign-ins are paused. Ask a Super Admin.");
   }
 
   /** Two-step sign-in off: replaces a temporary password, then signs the admin in. */

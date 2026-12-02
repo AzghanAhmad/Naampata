@@ -9,7 +9,7 @@ import { GoogleSearchProvider } from "../integrations/google/google-search.provi
 import { sanitiseGoogleResponse } from "../integrations/google/google-response";
 import { OpenSearchSearchProvider } from "../integrations/opensearch/opensearch-search.provider";
 import { ConfigService } from "@nestjs/config";
-import { DatabaseSearchProvider } from "./providers/database-search.provider";
+import { DatabaseSearchProvider, escapeLike, textClause, tokenise } from "./providers/database-search.provider";
 import { selectSearchProvider } from "./search-provider.factory";
 import { SearchProvider } from "./search.provider";
 import { SearchService } from "./search.service";
@@ -25,6 +25,7 @@ const biz = (id: string, over: Record<string, any> = {}) => ({
   slug: `${id}-abcd`,
   name: id,
   tagline: null,
+  description: null,
   products: [],
   priceRange: null,
   ratingAverage: 0,
@@ -69,7 +70,7 @@ describe("DatabaseSearchProvider", () => {
   const shownPoints = new ShownPointService({ get: () => ({ refreshSecret: "x".repeat(40) }) } as never);
 
   beforeEach(async () => {
-    prisma = { business: { findMany: jest.fn().mockResolvedValue([]) }, businessCategory: { findMany: jest.fn().mockResolvedValue([]) } };
+    prisma = { $queryRaw: jest.fn().mockResolvedValue([{ id: "p1" }]), business: { findMany: jest.fn().mockResolvedValue([]) }, businessCategory: { findMany: jest.fn().mockResolvedValue([]) } };
     categories.descendantIds.mockResolvedValue(["cat", "child"]);
     const mod = await Test.createTestingModule({ providers: [DatabaseSearchProvider, { provide: PrismaService, useValue: prisma }, { provide: CategoriesService, useValue: categories }, { provide: ShownPointService, useValue: shownPoints }] }).compile();
     provider = mod.get(DatabaseSearchProvider);
@@ -83,6 +84,20 @@ describe("DatabaseSearchProvider", () => {
     expect(where.priceRange).toEqual({ in: ["$$"] });
     expect(where.location).toEqual({ countryCode: "PK" });
     expect(where.AND).toHaveLength(2);
+  });
+
+  it("tokenises words, partial and case-insensitive, over name, description, category, offers and product matches", async () => {
+    expect(tokenise("  Fresh-BREAD, bread!  ")).toEqual(["fresh", "bread"]);
+    expect(tokenise(undefined)).toEqual([]);
+    expect(escapeLike("50%_off")).toBe(String.raw`50\%\_off`);
+    const clause = textClause("bak", ["p1"]) as { OR: Record<string, any>[] };
+    expect(clause.OR[0]).toEqual({ name: { contains: "bak", mode: "insensitive" } });
+    expect(clause.OR.some((c) => c.description)).toBe(true);
+    expect(clause.OR.some((c) => c.listings?.some?.status === "LIVE")).toBe(true);
+    expect(clause.OR).toContainEqual({ id: { in: ["p1"] } });
+    await provider.search({ ...base, text: "Bak shop" });
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
+    expect(prisma.business.findMany.mock.calls[0][0].where.AND).toHaveLength(2);
   });
 
   it("adds a bounding box only when other cities are switched off", async () => {

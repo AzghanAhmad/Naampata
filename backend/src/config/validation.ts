@@ -40,6 +40,7 @@ export const validationSchema = Joi.object({
   EMAIL_SECURE: Joi.boolean().default(false),
   EMAIL_USER: Joi.string().allow("").default(""),
   EMAIL_PASSWORD: Joi.string().allow("").default(""),
+  SUPPORT_EMAIL: Joi.string().email().allow("").default(""),
   EMAIL_FROM: Joi.string().default("NAAMPATA <no-reply@naampata.test>"),
 
   SEED_ADMIN_EMAIL: Joi.string().email().allow("").default(""),

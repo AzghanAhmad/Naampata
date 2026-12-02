@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, NotFoundException, Optional } from "@nestjs/common";
 import { BusinessMemberRole, BusinessStatus, ListingStatus, Prisma, ReviewStatus } from "@prisma/client";
 import { AnalyticsService } from "../analytics/analytics.service";
 import { AuditService } from "../audit/audit.service";
@@ -9,6 +9,7 @@ import { NotificationsService } from "../notifications/notifications.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ReportsService } from "../reports/reports.service";
 import { REASONS_BY_ACTION } from "../reports/report-reasons";
+import { CatalogDocsService } from "../catalog/catalog-docs.service";
 import { SettingsService } from "../settings/settings.service";
 import { ContentFilterService } from "./content-filter.service";
 import { CreateReviewDto, ListReviewsQueryDto, ModerateReviewDto, MyReviewsQueryDto, ReportReviewDto, UpdateReviewDto } from "./dto/reviews.dto";
@@ -34,6 +35,7 @@ export class ReviewsService {
     private readonly settings: SettingsService,
     private readonly filter: ContentFilterService,
     private readonly reports: ReportsService,
+    @Optional() private readonly catalog?: CatalogDocsService,
   ) {}
 
   private view(r: ReviewRow, markedHelpful = false) {
@@ -133,6 +135,14 @@ export class ReviewsService {
       businessId: query.businessId,
       listingId: query.listingId,
       photos: query.sort === "withPhotos" ? { some: {} } : undefined,
+      // A switched-off, suspended or deleted business keeps its reviews private: only its own team still sees them.
+      AND: [{
+        OR: [
+          { business: { status: BusinessStatus.LIVE } },
+          { listing: { business: { status: BusinessStatus.LIVE } } },
+          ...(viewerId ? [{ business: { OR: [{ ownerId: viewerId }, { members: { some: { userId: viewerId } } }] } }] : []),
+        ],
+      }],
     };
     const orderBy: Prisma.ReviewOrderByWithRelationInput[] =
       query.sort === "highest" ? [{ rating: "desc" }, { createdAt: "desc" }] : query.sort === "lowest" ? [{ rating: "asc" }, { createdAt: "desc" }] : [{ createdAt: "desc" }];
@@ -246,7 +256,8 @@ export class ReviewsService {
 
   /** Admin: REMOVE or RESTORE one review, with status check, rating recalculation, notification and audit in one transaction. */
   async moderate(admin: Principal, id: string, dto: ModerateReviewDto, client?: ClientInfoValue) {
-    if (!REASONS_BY_ACTION[dto.action].includes(dto.reason)) throw new BadRequestException(`Pick a reason from the ${dto.action.toLowerCase()} list.`);
+    const reasonOk = this.catalog ? await this.catalog.reasonAllowed(dto.action.toLowerCase(), dto.reason, REASONS_BY_ACTION[dto.action]) : REASONS_BY_ACTION[dto.action].includes(dto.reason);
+    if (!reasonOk) throw new BadRequestException(`Pick a reason from the ${dto.action.toLowerCase()} list.`);
     const { review, ownerId } = await this.reviewContext(id);
     const to = dto.action === "REMOVE" ? ReviewStatus.REMOVED : ReviewStatus.PUBLISHED;
     assertReviewTransition(review.status, to);
