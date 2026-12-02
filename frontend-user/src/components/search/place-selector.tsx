@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Crosshair, MapPin, Search } from "lucide-react";
 import { Button, Field, Input, Modal, Select, Skeleton } from "@/components/ui";
@@ -10,6 +10,7 @@ import { requestLocation, useLocationStore } from "@/stores/location.store";
 import { LocationDialogs } from "./location-dialogs";
 import { placeAliases } from "@/constants/place-aliases";
 import { cn } from "@/lib/cn";
+import { ApiError } from "@/lib/api-client";
 import type { SearchPlace } from "@/types/search";
 
 /** Country first, then one list of that country's regions and cities; exactly one place (Search S). */
@@ -19,6 +20,19 @@ export function PlaceSelector({ className, compact }: { className?: string; comp
   const setOpen = (v: boolean) => useLocationStore.getState().set({ selectorOpen: v });
   const countries = useQuery({ queryKey: ["geo", "countries"], queryFn: geoService.countries });
   const countryName = countries.data?.find((c) => c.code === place.countryCode)?.name ?? place.countryCode;
+  // A remembered place that our database does not know (old demo data, a removed city) is dropped, never used to filter results.
+  useEffect(() => {
+    if (!countries.data || !place.countryCode) return;
+    if (!countries.data.some((c) => c.code === place.countryCode)) usePlaceStore.getState().clearPlace();
+  }, [countries.data, place.countryCode]);
+  useEffect(() => {
+    if (!place.placeId) return;
+    let live = true;
+    geoService.cityContext(place.placeId).catch((e) => {
+      if (live && e instanceof ApiError && e.status === 404) usePlaceStore.getState().clearPlace();
+    });
+    return () => { live = false; };
+  }, [place.placeId]);
   const label = place.placeName ?? (!place.countryCode ? "Anywhere" : compact ? place.countryCode : `All of ${countryName}`);
 
   return (
@@ -47,6 +61,11 @@ function PlaceDialog({ initial, onClose, onSelect }: { initial: SearchPlace; onC
   const countries = useQuery({ queryKey: ["geo", "countries"], queryFn: geoService.countries });
   const places = useQuery({ queryKey: ["geo", "places", countryCode], queryFn: () => geoService.places(countryCode), enabled: !!countryCode });
 
+  const missing = places.error instanceof ApiError && places.error.status === 404;
+  useEffect(() => {
+    if (missing) { setCountryCode(""); usePlaceStore.getState().clearPlace(); }
+  }, [missing]);
+
   const options = useMemo(() => {
     const q = filter.trim().toLowerCase();
     const rows = [
@@ -56,6 +75,15 @@ function PlaceDialog({ initial, onClose, onSelect }: { initial: SearchPlace; onC
     const alias = placeAliases[q]; // admin place aliases offer the official name (S 4.3.10)
     return q ? rows.filter((r) => r.name.toLowerCase().includes(q) || r.name === alias) : rows;
   }, [places.data, filter]);
+
+  /** The device point goes to our own API, which answers with the nearest stored city; the point itself is not kept. */
+  function pickCurrentLocation() {
+    onClose();
+    void requestLocation().then((ok) => {
+      const city = useLocationStore.getState().gpsCity;
+      if (ok && city) usePlaceStore.getState().setPlace({ countryCode: city.countryCode, placeId: city.id, placeName: city.name, placeKind: "CITY" });
+    });
+  }
 
   return (
     <Modal open onClose={onClose} title="Choose a place" description="Results are shown for the place you choose. You can change it at any time.">
@@ -95,7 +123,12 @@ function PlaceDialog({ initial, onClose, onSelect }: { initial: SearchPlace; onC
                   {initial.placeId === o.id && <Check className="h-4 w-4 text-brand-500" />}
                 </button>
               ))}
-          {countryCode && places.isError && (
+          {countries.isError && !countries.isLoading && (
+            <p className="px-4 py-6 text-center text-meta">
+              Couldn&apos;t load countries. <button type="button" className="font-medium text-brand-600 hover:underline" onClick={() => void countries.refetch()}>Try again</button>
+            </p>
+          )}
+          {countryCode && places.isError && !missing && (
             <p className="px-4 py-6 text-center text-meta">
               Couldn&apos;t load places. <button type="button" className="font-medium text-brand-600 hover:underline" onClick={() => void places.refetch()}>Try again</button>
             </p>
@@ -103,7 +136,7 @@ function PlaceDialog({ initial, onClose, onSelect }: { initial: SearchPlace; onC
           {countryCode && !places.isLoading && !places.isError && options.length === 0 && <p className="px-4 py-6 text-center text-meta">No places match “{filter}”.</p>}
         </div>
         <div className="flex justify-end">
-          <Button variant="outline" className="mr-auto" onClick={() => { onClose(); void requestLocation().then((ok) => { if (ok) usePlaceStore.getState().setPlace({ countryCode: useLocationStore.getState().gpsCity?.countryCode ?? "" }); }); }}><Crosshair className="h-4 w-4" />Use my current location</Button>
+          <Button variant="outline" className="mr-auto" onClick={pickCurrentLocation}><Crosshair className="h-4 w-4" />Use my current location</Button>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
         </div>
       </div>

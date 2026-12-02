@@ -1,4 +1,5 @@
 import { useMocks } from "@/config/env";
+import { api } from "@/lib/api-client";
 import type { PassiveReport, ReportRowAction } from "@/types/report";
 import { delay, fail } from "./mock/delay";
 import { buildPassiveReport } from "./mock/reports";
@@ -6,24 +7,26 @@ import { lists } from "./mock/settings";
 import { recordAudit } from "./mock/audit";
 import { currentActor, nextId } from "./mock/helpers";
 
-/**
- * Passive reports (AP 4.15). Nothing waits on these.
- * NO BACKEND YET: the API has no passive reports (typed languages, new product names, other-category ...). They keep their mock rows
- * in every mode, so they are samples, not the live platform. (/admin/analytics is a different, real feature.)
- */
+/** Passive reports the API computes (GET /admin/analytics/passive/:slug). The others have no data source outside demo mode. */
+const SERVER_REPORTS = ["typed-language", "same-name", "unsorted-products", "new-product-names"];
+
+/** Passive reports (AP 4.15). Nothing waits on these. */
 export const reportsService = {
   async get(slug: string): Promise<PassiveReport> {
+    if (!useMocks && SERVER_REPORTS.includes(slug)) return api.get<PassiveReport>(`/admin/analytics/passive/${slug}`);
     const report = buildPassiveReport(slug);
     if (!report) return fail(404, "NOT_FOUND", "Report not found.");
-    // ADMIN_LIVE_TRIM: no backend yet, so outside demo mode the tables are shown without invented rows.
-    if (!useMocks) return delay({ ...report, tables: report.tables.map((t) => ({ ...t, rows: [] })), rowActions: undefined });
+    // No data source for this report outside demo mode: no invented rows, and the screen says so.
+    if (!useMocks) return delay({ ...report, tables: report.tables.map((t) => ({ ...t, rows: [] })), rowActions: undefined, unavailable: true });
     return delay(report);
   },
 
   /** BL 11.8: one tap adds one typed language; Remove takes one name out of the suggestion pool (BL 4.13.8). */
   async rowAction(action: ReportRowAction): Promise<void> {
-    // NO BACKEND YET: the lists these rows change are not in the API.
-    if (!useMocks) return fail(501, "NOT_AVAILABLE", "This action is not available yet.");
+    if (!useMocks) {
+      await api.post("/admin/analytics/passive-actions", { kind: action.kind, value: action.value });
+      return;
+    }
     {
       if (action.kind === "add_language") {
         const list = lists.find((l) => l.id === "business-languages");

@@ -7,6 +7,7 @@ import { useDebounced } from "@/hooks/use-debounced";
 import type { PlaceEdit, Region } from "@/types/place";
 import { useRegions } from "../hooks/use-places";
 import { ConfirmPlaceEdit } from "./confirm-place-edit";
+import { AddPlace } from "./add-place";
 
 export function RegionsTab({ country }: { country: string }) {
   const [q, setQ] = useState("");
@@ -30,7 +31,7 @@ export function RegionsTab({ country }: { country: string }) {
         onRetry={() => query.refetch()}
         caption="Regions"
         empty={{ title: "No regions match" }}
-        toolbar={<SearchBox label="regions" value={q} onChange={setQ} placeholder="Search regions" />}
+        toolbar={<div className="flex flex-wrap items-center gap-2"><SearchBox label="regions" value={q} onChange={setQ} placeholder="Search regions" /><AddPlace kind="region" country={country} /></div>}
         rowActions={(r) => <Button size="sm" variant="outline" onClick={() => { setName(r.name); setEditing(r); }}>Rename</Button>}
       />
       {editing && (

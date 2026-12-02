@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, ButtonLink, Card, CardBody, CardHeader, Modal, Notice, Radio, Tabs, toast } from "@/components/ui";
 import { PageHeader } from "@/components/layout/page-header";
 import { ApiError, errorMessage } from "@/lib/api-client";
-import { browserZone } from "@/features/items/lib/time";
+import { browserZone, utcToZonedInput } from "@/features/items/lib/time";
 import { AUCTION_CATEGORIES, EVENT_CATEGORIES, ITEM_LABELS, OFFER_CATEGORIES, OPPORTUNITY_TYPES, type ItemKind } from "@/types/item";
 import type { OwnerItem, OwnerItemInput, OwnerListing } from "@/services/business.service";
 import { itemDefaults, itemSchema, type ItemValues } from "../schemas/item.schema";
@@ -18,7 +18,10 @@ import { AuctionFields, EventFields, OfferFields, OpportunityFields } from "./fi
 import { ReachField } from "./fields/reach-field";
 import { changedFields, itemToValues, valuesToInput } from "./item-mapping";
 import { useCityInfo, useItemFlow } from "./use-items";
+import { applyServerErrors } from "./server-errors";
 import { canEdit, liveEditHint } from "./item-rules";
+import { CanonicalPath } from "./canonical-path";
+import { ITEM_LIST_LABEL, itemEditHref, itemHref, itemListHref } from "./item-paths";
 
 const KINDS: ItemKind[] = ["OFFER", "EVENT", "AUCTION", "OPPORTUNITY"];
 const CATS: Record<ItemKind, readonly string[]> = { OFFER: OFFER_CATEGORIES, EVENT: EVENT_CATEGORIES, AUCTION: AUCTION_CATEGORIES, OPPORTUNITY: OPPORTUNITY_TYPES };
@@ -64,7 +67,7 @@ function ConflictDialog({ conflict, onResolve, onClose }: { conflict: Conflict; 
   );
 }
 
-function ItemForm({ kind, listing, item, copyMode, backHref = "/account/business/items" }: { kind: ItemKind; listing: OwnerListing; item?: OwnerItem; copyMode?: boolean; backHref?: string }) {
+function ItemForm({ kind, listing, item, copyMode, backHref = itemListHref(kind) }: { kind: ItemKind; listing: OwnerListing; item?: OwnerItem; copyMode?: boolean; backHref?: string }) {
   const router = useRouter();
   const flow = useItemFlow();
   const initial = useMemo(
@@ -78,6 +81,34 @@ function ItemForm({ kind, listing, item, copyMode, backHref = "/account/business
   const baseAt = useRef(item?.updatedAt);
   const noun = ITEM_LABELS[kind].noun;
 
+  /** One save or submit at a time: a second click (or Draft + Submit together) can't create a duplicate post. */
+  const lock = useRef(false);
+  const [action, setAction] = useState<"draft" | "submit" | null>(null);
+  const working = action !== null;
+  const { dirtyFields } = form.formState;
+
+  /** Field errors from the API go on their fields; anything else is one clear toast. */
+  function report(e: unknown, title: string) {
+    if (applyServerErrors(form, e)) toast.error(title, "Check the highlighted fields, fix them and try again.");
+    else {
+      const msg = errorMessage(e);
+      toast.error(title, msg, /switched off/i.test(msg) ? { label: "Open Settings", href: "/account/business/settings" } : undefined);
+    }
+  }
+
+  /**
+   * "Visible from" (and an offer's start) default to a few minutes from when the form opened, and a saved Draft keeps the
+   * time it was made. Left untouched they go stale and the check says "already passed". An untouched stale time simply
+   * means "now"; one the owner typed is still checked.
+   */
+  function refreshStaleTimes() {
+    const zone = form.getValues("timezone") || browserZone();
+    const now = utcToZonedInput(new Date(Date.now() + 60_000), zone);
+    const stale = (name: "visibleFrom" | "startsAt") => !dirtyFields[name] && !!form.getValues(name) && form.getValues(name) < utcToZonedInput(new Date(Date.now() - 60_000), zone);
+    if (stale("visibleFrom")) form.setValue("visibleFrom", now);
+    if (kind === "OFFER" && stale("startsAt")) form.setValue("startsAt", now);
+  }
+
   async function saveExisting(v: ItemValues, then?: "submit", forced?: Partial<OwnerItemInput>) {
     const next = valuesToInput(v, listing);
     const patch = forced ?? changedFields(baseline.current, next);
@@ -90,31 +121,62 @@ function ItemForm({ kind, listing, item, copyMode, backHref = "/account/business
       if (!then) toast.success("Draft saved");
       if (then === "submit") {
         await flow.submitExisting.mutateAsync(item!.id);
-        router.push(`/account/business/items/${item!.id}`);
+        router.push(itemHref(kind, item!.id));
       }
     } catch (e) {
       if (e instanceof ApiError && e.code === "FIELD_CONFLICT") {
         const d = e.details as { fields: (keyof OwnerItemInput)[]; theirs: Partial<OwnerItemInput> };
         setConflict({ fields: d.fields, theirs: d.theirs, mine: patch, then });
-      } else if (!then) toast.error("Couldn't save the draft", errorMessage(e));
+      } else report(e, then ? "Couldn't submit" : "Couldn't save the draft");
     }
   }
 
-  function onSaveDraft() {
-    const v = form.getValues();
-    if (item) return void saveExisting(v);
-    flow.createDraft.mutate(valuesToInput(v, listing), { onSuccess: (d) => router.replace(`/account/business/items/${d.id}/edit`) });
+  async function onSaveDraft() {
+    if (lock.current) return;
+    lock.current = true;
+    setAction("draft");
+    try {
+      const v = form.getValues();
+      if (item) return await saveExisting(v);
+      try {
+        const d = await flow.createDraft.mutateAsync(valuesToInput(v, listing));
+        router.replace(itemEditHref(kind, d.id));
+      } catch (e) {
+        report(e, "Couldn't save the draft");
+      }
+    } finally {
+      lock.current = false;
+      setAction(null);
+    }
   }
 
-  function onSubmit(v: ItemValues) {
-    if (item) return void saveExisting(v, "submit");
-    flow.submit.mutate(valuesToInput(v, listing), { onSuccess: (created) => router.push(`/account/business/items/${created.id}`) });
+  async function onSubmit(v: ItemValues) {
+    if (lock.current) return;
+    lock.current = true;
+    setAction("submit");
+    try {
+      if (item) return await saveExisting(v, "submit");
+      try {
+        const created = await flow.submit.mutateAsync(valuesToInput(v, listing));
+        router.push(itemHref(kind, created.id));
+      } catch (e) {
+        report(e, "Couldn't submit");
+      }
+    } finally {
+      lock.current = false;
+      setAction(null);
+    }
   }
 
-  const busy = flow.submit.isPending || flow.submitExisting.isPending;
+  function onInvalid() {
+    toast.error("Couldn't submit", "Some fields need attention. They are marked below.");
+    const first = Object.keys(form.formState.errors)[0];
+    if (first) { try { form.setFocus(first as "title"); } catch { /* not focusable */ } }
+  }
+
   return (
     <FormProvider {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-5">
+      <form onSubmit={(e) => { refreshStaleTimes(); return form.handleSubmit(onSubmit, onInvalid)(e); }} noValidate className="space-y-5">
         {copyMode && <Notice tone="info">This is a copy. Pick the new place under Reach, check everything, then submit.</Notice>}
         {item?.checkFailure && <Notice tone="danger" title="Sent back to fix">{item.checkFailure.reason}</Notice>}
         <Card><CardBody><BasicsFields kind={kind} categories={CATS[kind]} titleLabel={TITLE_LABEL[kind]} /></CardBody></Card>
@@ -136,8 +198,8 @@ function ItemForm({ kind, listing, item, copyMode, backHref = "/account/business
         <p className="text-caption">After it passes its check, you buy visibility days in the NAAMPATA app. A live {noun} can&apos;t be edited.</p>
         <div className="flex flex-wrap justify-end gap-2">
           <ButtonLink href={backHref} variant="outline">Back</ButtonLink>
-          <Button variant="secondary" onClick={onSaveDraft} loading={flow.createDraft.isPending || flow.saveFields.isPending}>Save as draft</Button>
-          <Button type="submit" loading={busy}>Submit</Button>
+          <Button variant="secondary" onClick={onSaveDraft} disabled={working} loading={action === "draft"}>Save as draft</Button>
+          <Button type="submit" disabled={working} loading={action === "submit"}>Submit</Button>
         </div>
       </form>
       {conflict && (
@@ -157,11 +219,11 @@ export function ItemCreate({ fixedKind }: { fixedKind?: ItemKind }) {
   const router = useRouter();
   const raw = params.get("kind");
   const kind: ItemKind = fixedKind ?? (KINDS.includes(raw as ItemKind) ? (raw as ItemKind) : "OFFER");
-  const listHref = fixedKind ? `/account/business/${ITEM_LABELS[kind].segment}` : "/account/business/items";
+  const listHref = itemListHref(kind);
   const q = useMyListing();
   return (
     <>
-      <PageHeader title={`New ${ITEM_LABELS[kind].noun}`} breadcrumbs={[{ label: fixedKind ? ITEM_LABELS[kind].plural : "Offers & more", href: listHref }, { label: "New" }]} description="Save as a draft at any point. After the check passes, buy days in the NAAMPATA app to show it." />
+      <PageHeader title={`New ${ITEM_LABELS[kind].noun}`} breadcrumbs={[{ label: ITEM_LIST_LABEL[kind], href: listHref }, { label: "New" }]} description="Save as a draft at any point. After the check passes, buy days in the NAAMPATA app to show it." />
       {!fixedKind && <Tabs className="mb-5" items={KINDS.map((k) => ({ value: k, label: ITEM_LABELS[k].singular }))} value={kind} onChange={(k) => router.replace(`/account/business/items/new?kind=${k}`)} />}
       <QueryBoundary query={q}>{(l) => <ItemForm key={kind} kind={kind} listing={l} backHref={listHref} />}</QueryBoundary>
     </>
@@ -179,11 +241,12 @@ export function ItemEdit({ id }: { id: string }) {
         <QueryBoundary query={item}>
           {(i: OwnerItem) => (
             <>
-              <PageHeader title={`Edit ${ITEM_LABELS[i.kind].noun}`} breadcrumbs={[{ label: "Offers & more", href: "/account/business/items" }, { label: i.title || "Untitled", href: `/account/business/items/${i.id}` }, { label: "Edit" }]} />
+              <CanonicalPath kind={i.kind} id={i.id} edit />
+              <PageHeader title={`Edit ${ITEM_LABELS[i.kind].noun}`} breadcrumbs={[{ label: ITEM_LIST_LABEL[i.kind], href: itemListHref(i.kind) }, { label: i.title || "Untitled", href: itemHref(i.kind, i.id) }, { label: "Edit" }]} />
               {canEdit(i) ? (
                 <ItemForm kind={i.kind} listing={l} item={i} copyMode={params.get("copy") === "1"} />
               ) : (
-                <Notice tone="info" action={<ButtonLink href={`/account/business/items/${i.id}`} size="sm" variant="outline">Back to it</ButtonLink>}>
+                <Notice tone="info" action={<ButtonLink href={itemHref(i.kind, i.id)} size="sm" variant="outline">Back to it</ButtonLink>}>
                   {["SCHEDULED", "LIVE"].includes(i.state) ? liveEditHint(i.kind) : "Only a draft, or an item sent back to fix, can be edited. Duplicate it to make a new version."}
                 </Notice>
               )}

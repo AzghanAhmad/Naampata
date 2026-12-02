@@ -9,7 +9,7 @@ import { QueryBoundary } from "@/components/admin/query-boundary";
 import { FilterBar } from "@/components/analytics/filter-bar";
 import { LockedTile } from "@/components/analytics/locked-tile";
 import { displayCell } from "@/components/analytics/report-table";
-import { Button, Card, CardHeader, toast } from "@/components/ui";
+import { Button, Card, CardHeader, Notice, toast } from "@/components/ui";
 import { findReport } from "@/constants/reports";
 import { ANALYTICS_SECTIONS } from "@/constants/analytics";
 import { usePermissions } from "@/hooks/use-permission";
@@ -45,7 +45,7 @@ function PassiveReportView({ slug, filters }: { slug: string; filters: Analytics
     <QueryBoundary query={query}>
       {(r: PassiveReport) => (
         <div className="space-y-4">
-          <p className="text-caption">Generated {formatDateTime(r.generatedAt)}. Nothing waits on this report.</p>
+          {r.unavailable ? <Notice tone="info" title="No data source yet">This report needs data the platform does not record yet, so nothing is shown. No sample numbers are used.</Notice> : <p className="text-caption">Generated {formatDateTime(r.generatedAt)}. Nothing waits on this report.</p>}
           {r.tables.map((t, ti) => (
             <Card key={t.title}>
               <CardHeader title={t.title} />

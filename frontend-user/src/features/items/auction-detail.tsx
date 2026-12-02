@@ -10,6 +10,7 @@ import { BIDDING_METHOD_LABEL, DELIVERY_LABEL, REACH_BADGE, RESERVE_LABEL } from
 import { AuctionActions } from "./auction-actions";
 import { truthLine, venueAddress } from "./lib/location";
 import { formatViewerDateTime } from "./lib/time";
+import { MediaImg } from "@/components/media-img";
 
 /** AU 8.6 and AU 8.6.1, shown once, below the content (Rule 10.2.6). Neither is dismissable. */
 export function AuctionNoGuarantee() {
@@ -79,8 +80,7 @@ export function AuctionDetailView({ data, preview, hrefForAuction }: { data: Pub
       {item.images.length > 0 && (
         <div className="flex snap-x gap-2 overflow-x-auto pb-1">
           {item.images.map((u, i) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={u} src={u} alt={`${item.title}, photo ${i + 1} of ${item.images.length}`} className="h-56 w-auto shrink-0 snap-start rounded-2xl object-cover sm:h-72" />
+            <MediaImg key={u} src={u} alt={`${item.title}, photo ${i + 1} of ${item.images.length}`} className="h-56 w-auto min-w-24 shrink-0 snap-start rounded-2xl object-cover sm:h-72" />
           ))}
         </div>
       )}

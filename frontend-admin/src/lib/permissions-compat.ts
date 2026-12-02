@@ -26,6 +26,9 @@ const LEGACY_FROM_REAL: Partial<Record<LegacyPermissionKey, readonly BackendPerm
   EXPORT_AUDIT: ["audit.export"],
   VIEW_AUDIT_LOG: ["audit.read"],
   ACK_ALERTS: ["alerts.acknowledge"],
+  OPEN_FOLLOWER_LISTS: ["business.read"],
+  MANAGE_LANGUAGES: ["settings.manage"],
+  MANAGE_PRODUCT_SUGGESTIONS: ["settings.manage"],
 };
 
 export function withLegacyKeys(real: readonly PermissionKey[]): PermissionKey[] {

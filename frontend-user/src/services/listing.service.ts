@@ -118,8 +118,8 @@ export const listingService = {
     await api.post("/reports", { targetType: "BUSINESS", targetId: listingId, reason: toReportReason(reason), note: [reason, note].filter(Boolean).join(": ").slice(0, 500) });
   },
   /** BL 4C.13: reviews are removed only by admin under the review rules; reporting is the route for everyone. */
-  reportReview(reviewId: string, reason: string): Promise<void> {
-    return reviewService.report(reviewId, reason);
+  reportReview(reviewId: string, reason: string, note?: string): Promise<void> {
+    return reviewService.report(reviewId, reason, note);
   },
   /** NO BACKEND YET: blocking a business. */
   setBlocked(_listingId: string, _blocked: boolean): Promise<void> {

@@ -9,6 +9,7 @@ import { Card, Notice } from "@/components/ui";
 import { useLists } from "@/features/settings/hooks/use-settings";
 import { usePermissions } from "@/hooks/use-permission";
 import { LIST_META } from "@/constants/lists";
+import { useMocks } from "@/config/env";
 
 const GROUPS = ["Content lists", "Domains", "Catalogue", "Categories"] as const;
 
@@ -18,7 +19,7 @@ export default function ListsHubPage() {
   return (
     <RequirePermission permission="settings.manage">
       <PageHeader title="Lists" description="Word lists, blocklists, catalogue lists and category lists. Every add, rename and remove is logged." />
-      <Notice tone="warning" title="Sample data" className="mb-5">The list editors are not connected to the backend yet. What you add or remove here is not saved on the server.</Notice>
+      {useMocks && <Notice tone="warning" title="Sample data" className="mb-5">Demo mode: what you add or remove here is not saved on a server.</Notice>}
       <QueryBoundary query={query}>
         {(lists) => (
           <div className="space-y-6">

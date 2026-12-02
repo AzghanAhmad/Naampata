@@ -178,14 +178,20 @@ const REPORT_REASONS = ["Fake", "Spam", "Scam", "Inappropriate", "Stolen photo o
 
 export function ReviewReportModal({ reviewId, onClose }: { reviewId: string; onClose: () => void }) {
   const [reason, setReason] = useState(REPORT_REASONS[0]);
+  const [note, setNote] = useState("");
   const send = useMutation({
-    mutationFn: () => listingService.reportReview(reviewId, reason),
-    onSuccess: () => { toast.success("Report received"); onClose(); },
-    onError: (e) => { toast.info(errorMessage(e)); onClose(); },
+    mutationFn: () => listingService.reportReview(reviewId, reason, note.trim() || undefined),
+    onSuccess: () => { toast.success("Report received", "Our team will look at this review."); onClose(); },
+    onError: (e) => toast.error("Couldn't send the report", errorMessage(e)),
   });
   return (
-    <Modal open onClose={onClose} title="Report this review" footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={send.isPending} onClick={() => send.mutate()}>Report</Button></>}>
-      <Field label="Reason" htmlFor="rv-report"><Select id="rv-report" value={reason} onChange={(e) => setReason(e.target.value)}>{REPORT_REASONS.map((r) => <option key={r}>{r}</option>)}</Select></Field>
+    <Modal open onClose={onClose} title="Report this review" description="Reviews are removed only by our team, under the review rules." footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={send.isPending} onClick={() => send.mutate()}>Report</Button></>}>
+      <div className="space-y-3">
+        <Field label="Reason" htmlFor="rv-report"><Select id="rv-report" value={reason} onChange={(e) => setReason(e.target.value)}>{REPORT_REASONS.map((r) => <option key={r}>{r}</option>)}</Select></Field>
+        <Field label="Note (optional)" htmlFor="rv-report-note" count={{ value: note.length, max: 500 }}>
+          <Textarea id="rv-report-note" rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+        </Field>
+      </div>
     </Modal>
   );
 }

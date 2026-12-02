@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { placesService } from "@/services/places.service";
 import { toast } from "@/components/ui";
 import { errorMessage } from "@/lib/api-client";
-import type { GeoUpdateSource, PlaceEdit } from "@/types/place";
+import type { GeoUpdateSource, PlaceCreate, PlaceEdit } from "@/types/place";
 
 export const useCountries = () => useQuery({ queryKey: ["places", "countries"], queryFn: placesService.countries, staleTime: 5 * 60_000 });
 export const useCities = (country: string, q: string) => useQuery({ queryKey: ["places", "cities", country, q], queryFn: () => placesService.cities(country, q) });
@@ -30,6 +30,19 @@ export function useApplyGeoUpdate(onDone?: () => void) {
 /** Rulebook 4.4.10.2: the confirm names the affected records. The API reports the count after the save, so before it this is null. */
 export const useImpact = (edit: PlaceEdit | null) =>
   useQuery({ queryKey: ["places", "impact", edit], queryFn: () => placesService.previewImpact(), enabled: Boolean(edit), gcTime: 0 });
+
+export function useCreatePlace(onDone?: () => void) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: PlaceCreate) => placesService.create(input),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["places"] });
+      toast.success("Place added", "The addition is logged.");
+      onDone?.();
+    },
+    onError: (e) => toast.error("Not added", errorMessage(e)),
+  });
+}
 
 export function useApplyPlaceEdit(onDone?: () => void) {
   const qc = useQueryClient();

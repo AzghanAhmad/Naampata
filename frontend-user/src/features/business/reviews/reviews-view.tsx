@@ -17,6 +17,7 @@ import { listingService } from "@/services/listing.service";
 import { formatDate } from "@/lib/format";
 import type { Review } from "@/types/engagement";
 import type { OwnerListing } from "@/services/business.service";
+import { ReviewReportModal } from "@/features/listing/reviews-section";
 import { useMyListing, useOwnerReviews, useReplyToReview } from "../hooks/use-business";
 
 const replySchema = z.object({ text: z.string().trim().min(1, "Write your reply.").max(LIMITS.review.reply) });
@@ -130,6 +131,7 @@ export function ReviewsView() {
           ))
         )}
       </div>
+      {reportId && <ReviewReportModal reviewId={reportId} onClose={() => setReportId(null)} />}
     </>
   );
 }

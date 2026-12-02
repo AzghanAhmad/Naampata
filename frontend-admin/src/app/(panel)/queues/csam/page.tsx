@@ -2,6 +2,7 @@
 
 import { ShieldAlert } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { NoSourceNotice } from "@/components/admin/no-source-notice";
 import { RequirePermission } from "@/components/auth/require-permission";
 import { QueryBoundary } from "@/components/admin/query-boundary";
 import { Notice } from "@/components/ui";
@@ -20,6 +21,7 @@ export default function CsamQueuePage() {
     <RequirePermission permission="VIEW_CSAM">
       <div className="select-none" onContextMenu={block} onCopy={block} onCut={block} onDragStart={block}>
         <PageHeader title="CSAM Queue" description="Restricted. Every open is logged. Confirm files the legal report and permanent-bans the account; Clear returns the item to the normal review queue as a non-CSAM item." />
+      <NoSourceNotice what="The platform has no image scanner that flags content for this queue yet." />
         <Notice tone="danger" title="Restricted screen" className="mb-4">
           Do not photograph, copy, download or share anything on this screen. Content is never shown here — only the flag.
         </Notice>

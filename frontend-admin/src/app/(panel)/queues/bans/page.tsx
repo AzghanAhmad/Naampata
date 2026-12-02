@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ShieldBan, Timer } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { NoSourceNotice } from "@/components/admin/no-source-notice";
 import { RequirePermission } from "@/components/auth/require-permission";
 import { QueryBoundary } from "@/components/admin/query-boundary";
 import { Badge, Card, Notice } from "@/components/ui";
@@ -20,6 +21,7 @@ export default function BanConfirmationsPage() {
         title="Ban Confirmations"
         description={`Tier-1 cases must be confirmed within ${TIER1_CONFIRM_HOURS} hours. Unconfirmed at ${TIER1_CONFIRM_HOURS} hours, the suspension lifts by itself and content stays blocked. CSAM cases are confirmed only in the CSAM Queue.`}
       />
+      <NoSourceNotice what="Tier-1 ban confirmations need a ban-tier decision that the platform does not record yet." />
       <QueryBoundary query={query} isEmpty={(d) => d.length === 0} empty={{ title: "No bans waiting", icon: <ShieldBan className="h-6 w-6" /> }}>
         {(bans) => (
           <div className="space-y-4">

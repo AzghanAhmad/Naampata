@@ -160,6 +160,9 @@ function toDemandSupply(res: DemandSupplyResponse): DemandSupplyTable {
   return { generatedAt: new Date().toISOString(), cities, categories, cells };
 }
 
+/** Reports the API computes from the platform tables (GET /admin/analytics/sections/:id). */
+const SERVER_SECTIONS: AnalyticsSectionId[] = ["queue-health", "fraud", "duplicates", "offers", "events", "opportunities", "requests", "chat", "deletions", "marketing-email", "business-reports", "plan-money"];
+
 export const analyticsService = {
   /** Home counters: GET /admin/dashboard. */
   async home(): Promise<HomeSummary> {
@@ -173,6 +176,7 @@ export const analyticsService = {
     // business reports, marketing email, offers, events, opportunities, requests, chat, plan money, deletions and
     // maps have no analytics endpoint. The screen shows sample data and says so.
     if (!useMocks) {
+      if (SERVER_SECTIONS.includes(id)) return api.get<AnalyticsSection>(`/admin/analytics/sections/${id}`, { query: { window: filters.window } });
       return { id, generatedAt: new Date().toISOString(), tiles: [], note: "This report has no data source yet, so nothing is shown. No sample numbers are used." };
     }
     return { ...buildSection(id, filters), demo: true };

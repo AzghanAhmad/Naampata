@@ -28,7 +28,6 @@ export type PeopleSource = { type: "listing" | "item"; id: string };
 export const usePeopleList = (source: PeopleSource, kind: "followers" | "saved", cursor: string | undefined, enabled: boolean) =>
   useQuery({
     queryKey: listingKeys.people(`${source.type}:${source.id}`, kind, cursor),
-    // NO BACKEND YET: follower and saved-by lists; the screens that call this are hidden outside mock mode.
     queryFn: () => listingsService.people(source.id, kind, cursor),
     enabled,
     refetchInterval: false,

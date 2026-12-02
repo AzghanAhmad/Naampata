@@ -7,6 +7,7 @@ import { useDebounced } from "@/hooks/use-debounced";
 import type { City, PlaceEdit } from "@/types/place";
 import { useCities, useRegions } from "../hooks/use-places";
 import { ConfirmPlaceEdit } from "./confirm-place-edit";
+import { AddPlace } from "./add-place";
 
 function CityForm({ city, onClose, onReview }: { city: City; onClose: () => void; onReview: (edit: PlaceEdit, summary: string) => void }) {
   const [form, setForm] = useState({ name: city.name, region: city.region, radiusKm: String(city.radiusKm) });
@@ -76,7 +77,7 @@ export function CitiesTab({ country }: { country: string }) {
         onRetry={() => query.refetch()}
         caption="Cities"
         empty={{ title: "No cities match" }}
-        toolbar={<SearchBox label="cities" value={q} onChange={setQ} placeholder="Search cities" />}
+        toolbar={<div className="flex flex-wrap items-center gap-2"><SearchBox label="cities" value={q} onChange={setQ} placeholder="Search cities" /><AddPlace kind="city" country={country} /></div>}
         rowActions={(c) => (
           <div className="flex flex-wrap justify-end gap-1.5">
             <Button size="sm" variant="outline" onClick={() => setEditing(c)}>Edit</Button>

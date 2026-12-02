@@ -1,6 +1,6 @@
 import { api } from "@/lib/api-client";
 import { useMocks } from "@/config/env";
-import type { Area, City, Country, GeoUpdateSource, GeoUpdateStatus, PlaceEdit, Region, UpdateReportRow } from "@/types/place";
+import type { Area, City, Country, GeoUpdateSource, GeoUpdateStatus, PlaceCreate, PlaceEdit, Region, UpdateReportRow } from "@/types/place";
 import { delay, fail } from "./mock/delay";
 import { geoUpdates, updateReport } from "./mock/places";
 import { matches } from "./mock/helpers";
@@ -116,6 +116,25 @@ export const placesService = {
     if (!status) return fail(404, "NOT_FOUND", "Update not found.");
     status.lastAppliedAt = new Date().toISOString();
     return delay(status, 600);
+  },
+
+  /** Adds a country, region, city or area (POST /places/...). */
+  async create(input: PlaceCreate): Promise<void> {
+    if (useMocks) return fail(501, "NOT_AVAILABLE", "Adding places is not available in demo mode.");
+    switch (input.kind) {
+      case "country":
+        await api.post("/places/countries", { code: input.code, name: input.name });
+        return;
+      case "region":
+        await api.post("/places/regions", { countryCode: input.countryCode, name: input.name });
+        return;
+      case "city":
+        await api.post("/places/cities", { countryCode: input.countryCode, name: input.name, regionId: input.regionId, latitude: input.latitude, longitude: input.longitude, radiusKm: input.radiusKm });
+        return;
+      case "area":
+        await api.post("/places/areas", { cityId: input.cityId, name: input.name });
+        return;
+    }
   },
 
   /** The API reports how many records an edit touched only after saving it, so there is no count before the confirm. */

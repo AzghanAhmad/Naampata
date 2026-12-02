@@ -11,6 +11,7 @@ import {
   rawReviewId,
   reviewItemId,
   row,
+  humanizeKey,
   toCursorPage,
   type ListingKind,
   type ListingStatus,
@@ -144,6 +145,17 @@ async function listingDetail(id: string): Promise<ItemDetail> {
       .then((p) => p.items.map<ItemReview>((r) => ({ id: r.id, author: r.author.displayName, rating: r.rating, text: r.body ?? "", at: r.createdAt })))
       .catch(() => [] as ItemReview[]),
   ]);
+  const zone = typeof l.details?.timezone === "string" ? l.details.timezone : undefined;
+  const placeId = typeof l.details?.reachPlaceId === "string" ? l.details.reachPlaceId : undefined;
+  const placeName = placeId ? await api.get<{ name: string }>(`/places/cities/${placeId}`).then((c) => c.name).catch(() => null) : null;
+  const { reachPlaceId: _rp, timezone: _tz, values, ...otherDetails } = l.details ?? {};
+  const detailRows = [
+    ...Object.entries(otherDetails).map(([k, v]) => row(humanizeKey(k), v, zone)),
+    ...Object.entries((values as Record<string, unknown> | undefined) ?? {}).map(([k, v]) => row(humanizeKey(k), v, zone)),
+    ...(zone ? [row("Time zone", zone)] : []),
+    ...(placeName ? [row("Reach place", placeName)] : []),
+    ...(placeId && !placeName ? [row("Technical id (reach place)", placeId)] : []),
+  ];
   return {
     id: l.id,
     type: KIND_TO_TYPE[l.kind],
@@ -161,16 +173,16 @@ async function listingDetail(id: string): Promise<ItemDetail> {
       row("Description", l.description),
       row("Category", l.category?.name),
       row("Business", l.business.name),
-      row("Reach", [l.reachLevel, l.reachPlace].filter(Boolean).join(" · ")),
-      row("Visible from", l.visibleFrom),
-      row("Visible until", l.visibleUntil),
-      row("Starts", l.startsAt),
-      row("Ends", l.endsAt),
+      row("Reach", [l.reachLevel ? title(l.reachLevel) : "", (l.reachPlace ?? "").replace(/[\s,]+$/, "")].filter(Boolean).join(" · ")),
+      row("Visible from", l.visibleFrom, zone),
+      row("Visible until", l.visibleUntil, zone),
+      row("Starts", l.startsAt, zone),
+      row("Ends", l.endsAt, zone),
       row("Search words", l.searchTerms),
       row("Days bought", l.daysBought),
       row("Days used", l.daysUsed),
       row("Removal reason", l.removedReason),
-      row("Details", l.details && Object.keys(l.details).length ? l.details : null),
+      ...(detailRows.length ? detailRows : [row("Details", null)]),
     ],
     // NO BACKEND YET: versions, the days ledger, per-item numbers and saved-by lists are not in the API.
     versions: [],

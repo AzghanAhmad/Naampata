@@ -49,17 +49,27 @@ function DeleteListing({ l }: { l: OwnerListing }) {
   );
 }
 
-/** BL 5.5: deactivating is one tap, reversible, and never asks why. */
+/** BL 5.5: switching off hides the listing everywhere public (search, browse, detail, map, requests, chat); it is reversible and never asks why. */
 function Activation({ l }: { l: OwnerListing }) {
   const { setActive } = useListingLifecycle();
+  const [confirm, setConfirm] = useState(false);
   const live = l.state === "LIVE";
   if (!live && l.state !== "DEACTIVATED") return null;
   return (
     <Card>
       <CardHeader
-        title={live ? "Deactivate listing" : "Switch back on"}
+        title={live ? "Switch off listing" : "Switch back on"}
         description={live ? "Hide your listing from customers. Switch it back on at any time." : "Your listing is hidden. Switch it back on to be found again."}
-        action={<Button variant={live ? "outline" : "navy"} size="sm" loading={setActive.isPending} onClick={() => setActive.mutate(!live)}>{live ? "Deactivate" : "Switch back on"}</Button>}
+        action={<Button variant={live ? "outline" : "navy"} size="sm" loading={setActive.isPending} onClick={() => (live ? setConfirm(true) : setActive.mutate(true))}>{live ? "Switch off" : "Switch back on"}</Button>}
+      />
+      <ConfirmDialog
+        open={confirm}
+        onClose={() => setConfirm(false)}
+        title="Switch off your listing?"
+        description="Customers will no longer find it in search or browse, and it will not open for them. Your reviews, messages and plan stay as they are. You can switch it back on at any time."
+        confirmLabel="Switch off"
+        loading={setActive.isPending}
+        onConfirm={() => setActive.mutate(false, { onSuccess: () => setConfirm(false) })}
       />
     </Card>
   );

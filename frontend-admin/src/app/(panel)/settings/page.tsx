@@ -21,7 +21,6 @@ function SettingsScreen() {
   const params = useSearchParams();
   const items: TabItem<Tab>[] = [
     ...(held.includes("settings.read") || held.includes("settings.manage") ? [{ value: "settings" as const, label: "Settings" }, { value: "affiliates" as const, label: "Affiliates" }] : []),
-    // NO BACKEND YET: reason lists, templates and legal pages show sample data.
     ...(held.includes("settings.manage") ? [{ value: "reasons" as const, label: "Reason lists" }, { value: "templates" as const, label: "Templates" }, { value: "legal" as const, label: "Legal pages" }] : []),
   ];
   const requested = params.get("tab") as Tab | null;

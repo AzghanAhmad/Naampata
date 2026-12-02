@@ -40,17 +40,19 @@ export function itemStatusBadge(i: Pick<ItemBase, "state" | "daysExhausted" | "d
   if (i.daysExhausted && (i.state === "LIVE" || i.state === "SCHEDULED")) {
     return (i.daysBought ?? 0) > 0 ? { label: "Live · not showing — buy days", tone: "warning" } : { label: "Approved · not showing — buy days", tone: "warning" };
   }
-  if (i.state === "PENDING") return i.checkFailure ? { label: "Pending · sent back to fix", tone: "danger" } : { label: "Pending · Checking…", tone: "info" };
+  // The API's own statuses: a sent-back post is a Draft with the reviewer's reason (Declined); PENDING is waiting for review.
+  if (i.checkFailure && (i.state === "DRAFT" || i.state === "PENDING")) return { label: "Declined · fix and resubmit", tone: "danger" };
+  if (i.state === "PENDING") return { label: "Pending review", tone: "info" };
   const map: Record<ItemState, { label: string; tone: BadgeTone }> = {
     DRAFT: { label: "Draft", tone: "neutral" },
-    PENDING: { label: "Pending", tone: "info" },
+    PENDING: { label: "Pending review", tone: "info" },
     SCHEDULED: { label: "Scheduled", tone: "navy" },
     LIVE: { label: "Live", tone: "success" },
     CANCELLED: { label: "Cancelled", tone: "neutral" },
     ENDED: { label: "Ended", tone: "neutral" },
     ARCHIVED: { label: "Past", tone: "neutral" },
     DELETED: { label: "Deleted", tone: "danger" },
-    REMOVED: { label: "Removed", tone: "danger" },
+    REMOVED: { label: "Declined", tone: "danger" },
   };
   return map[i.state];
 }
@@ -58,12 +60,12 @@ export function itemStatusBadge(i: Pick<ItemBase, "state" | "daysExhausted" | "d
 /** AU 4.4 groups, in order. Deleted items never show anywhere (Rule 6.2.1). */
 export const STATE_GROUPS: { state: ItemState; label: string }[] = [
   { state: "DRAFT", label: "Draft" },
-  { state: "PENDING", label: "Pending" },
+  { state: "PENDING", label: "Pending review" },
   { state: "SCHEDULED", label: "Scheduled" },
   { state: "LIVE", label: "Live" },
   { state: "CANCELLED", label: "Cancelled" },
   { state: "ENDED", label: "Ended" },
-  { state: "REMOVED", label: "Removed" },
+  { state: "REMOVED", label: "Declined" },
   { state: "ARCHIVED", label: "Past" },
 ];
 

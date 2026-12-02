@@ -56,6 +56,12 @@ export interface GeoUpdateStatus {
   lastAppliedBy: string | null;
 }
 
+export type PlaceCreate =
+  | { kind: "country"; code: string; name: string }
+  | { kind: "region"; countryCode: string; name: string }
+  | { kind: "city"; countryCode: string; name: string; regionId?: string; latitude?: number; longitude?: number; radiusKm?: number }
+  | { kind: "area"; cityId: string; name: string };
+
 export type PlaceEdit =
   | { kind: "city"; id: string; changes: Partial<Pick<City, "name" | "region" | "district" | "radiusKm" | "countryCode">> }
   | { kind: "city_auto_radius"; id: string }

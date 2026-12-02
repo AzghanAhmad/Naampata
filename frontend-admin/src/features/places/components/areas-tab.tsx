@@ -7,6 +7,7 @@ import { useDebounced } from "@/hooks/use-debounced";
 import type { Area, PlaceEdit } from "@/types/place";
 import { useAreas } from "../hooks/use-places";
 import { ConfirmPlaceEdit } from "./confirm-place-edit";
+import { AddPlace } from "./add-place";
 
 /** AP 4.18 Areas: name and city. (The API holds no centre point, source or usage counts for areas yet.) */
 export function AreasTab({ country }: { country: string }) {
@@ -32,7 +33,7 @@ export function AreasTab({ country }: { country: string }) {
         onRetry={() => query.refetch()}
         caption="Areas"
         empty={{ title: "No areas match" }}
-        toolbar={<SearchBox label="areas" value={q} onChange={setQ} placeholder="Search areas or cities" />}
+        toolbar={<div className="flex flex-wrap items-center gap-2"><SearchBox label="areas" value={q} onChange={setQ} placeholder="Search areas or cities" /><AddPlace kind="area" country={country} /></div>}
         rowActions={(a) => (
           <div className="flex flex-wrap justify-end gap-1.5">
             <Button size="sm" variant="outline" onClick={() => { setName(a.name); setRenaming(a); }}>Rename</Button>

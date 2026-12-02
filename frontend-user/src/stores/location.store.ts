@@ -60,7 +60,7 @@ function readPoint(): Promise<boolean> {
         else st().set({ permission: "unavailable", dialog: "off" });
         resolve(false);
       },
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 },
     );
   });
 }

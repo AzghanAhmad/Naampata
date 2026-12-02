@@ -126,7 +126,12 @@ async function ownerName(ownerId: string): Promise<string> {
 const joinNote = (reason: string, note?: string) => [reason, note?.trim()].filter(Boolean).join(": ").slice(0, 500);
 
 async function businessDetail(id: string): Promise<ListingDetail> {
-  const [b, history] = await Promise.all([api.get<BusinessRecord>(`/businesses/${id}`), auditHistory("Business", id)]);
+  const [b, history, reports] = await Promise.all([
+    api.get<BusinessRecord>(`/businesses/${id}`),
+    auditHistory("Business", id),
+    // The reports filed against this business (the Review Queue shows all of them, this tab only this one's).
+    api.page<{ id: string; reason: string; weight: number; createdAt: string }>("/reports", { query: { targetType: "BUSINESS", targetId: id, limit: 50, sortBy: "createdAt", sortOrder: "desc" } }).then((r) => r.items).catch(() => []),
+  ]);
   const owner = await ownerName(b.ownerId);
   const loc = b.location;
   return {
@@ -164,8 +169,7 @@ async function businessDetail(id: string): Promise<ListingDetail> {
       row("Published", b.publishedAt),
     ],
     history,
-    // NO BACKEND YET: the API cannot list the reports filed against one business; the Review Queue shows them all.
-    reports: [],
+    reports: reports.map((r) => ({ id: r.id, reason: r.reason.replace(/_/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase()), weight: r.weight, reporterTrust: 1, reportedAt: r.createdAt })),
   };
 }
 
@@ -182,8 +186,7 @@ export const listingsService = {
   },
 
   async analytics(id: string, window: AnalyticsWindow): Promise<ListingAnalytics> {
-    // NO BACKEND YET: per-business analytics (views, saves, comparison) are not in the API; the screen hides this tab outside mock mode.
-    if (!useMocks) return fail(501, "NOT_AVAILABLE", "Business analytics are not available yet.");
+    if (!useMocks) return api.get<ListingAnalytics>(`/admin/businesses/${id}/analytics`, { query: { window } });
     {
       const listing = findListing(id);
       if (!listing) return fail(404, "NOT_FOUND", "Listing not found.");
@@ -248,8 +251,11 @@ export const listingsService = {
 
   /** AP 12.6.3: 50 per page, newest first; opening the list writes one audit row. Never exported. */
   async people(id: string, kind: "followers" | "saved", cursor?: string): Promise<{ items: PersonListRow[]; nextCursor: string | null; total: number }> {
-    // NO BACKEND YET: follower and saved-by lists are not in the API.
-    if (!useMocks) return fail(501, "NOT_AVAILABLE", "Follower lists are not available yet.");
+    if (!useMocks) {
+      const page = Number(cursor ?? "1") || 1;
+      const res = await api.page<PersonListRow>(`/admin/businesses/${id}/${kind === "followers" ? "followers" : "saved-by"}`, { query: { page, limit: 50 } });
+      return { items: res.items, nextCursor: res.meta.page < res.meta.totalPages ? String(res.meta.page + 1) : null, total: res.meta.total };
+    }
     {
       if (!cursor) recordAudit({ action: kind === "followers" ? "Follower list opened" : "Saved by list opened", target: `Listing ${id}` });
       const rows = personList(id, kind).map((r, i) => ({ ...r, id: String(i) }));
@@ -260,8 +266,11 @@ export const listingsService = {
 
   /** AP 12.6.3: opening a person from a follower or Saved by list writes its own audit row. */
   async openPersonFromList(source: string, kind: "followers" | "saved", accountId: string): Promise<void> {
-    // NO BACKEND YET: see people().
-    if (!useMocks) return fail(501, "NOT_AVAILABLE", "Follower lists are not available yet.");
+    if (!useMocks) {
+      const businessId = source.split(" ").pop() ?? "";
+      await api.post(`/admin/businesses/${businessId}/people-opened`, { kind, accountId });
+      return;
+    }
     {
       recordAudit({ action: kind === "followers" ? "Person opened from follower list" : "Person opened from Saved by list", target: `Account ${accountId}`, note: `From ${source}` });
       return delay(undefined, 100);

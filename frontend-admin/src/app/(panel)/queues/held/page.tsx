@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Hourglass } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { NoSourceNotice } from "@/components/admin/no-source-notice";
 import { RequirePermission } from "@/components/auth/require-permission";
 import { QueryBoundary } from "@/components/admin/query-boundary";
 import { Badge, Card } from "@/components/ui";
@@ -34,6 +35,7 @@ export default function HeldItemsPage() {
   return (
     <RequirePermission permission="VIEW_REVIEW_QUEUE">
       <PageHeader title="Held Items" description="Outage holds, held items, held deletions and impersonation-held profile changes. Release or refuse, one at a time." />
+      <NoSourceNotice what="The platform does not hold items for outages, profile changes or deletions yet." />
       <QueryBoundary query={query} isEmpty={(d) => d.length === 0} empty={{ title: "Nothing is held", icon: <Hourglass className="h-6 w-6" /> }}>
         {(items) => (
           <div className="space-y-4">

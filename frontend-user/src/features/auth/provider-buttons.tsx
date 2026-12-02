@@ -123,7 +123,7 @@ export function ProviderButtons({ returnTo }: { returnTo: string }) {
           },
         });
         slot.current.innerHTML = "";
-        id.renderButton(slot.current, { type: "standard", theme: "outline", size: "large", text: "continue_with", shape: "rectangular", logo_alignment: "center", width: Math.min(400, slot.current.clientWidth || 320) });
+        id.renderButton(slot.current, { type: "standard", theme: "outline", size: "large", text: "signin_with", shape: "rectangular", logo_alignment: "center", width: Math.min(400, slot.current.clientWidth || 320) });
       })
       .catch(() => alive && setError("Google sign-in could not load. Check your connection and try again."));
     return () => {
@@ -169,24 +169,26 @@ export function ProviderButtons({ returnTo }: { returnTo: string }) {
   const notConfigured = !env.googleClientId;
   return (
     <div className="space-y-2">
-      {notConfigured ? (
-        <Button variant="outline" className="w-full" disabled>
-          <GoogleMark /> Google sign-in is not set up yet
-        </Button>
-      ) : (
-        <div className={busy ? "pointer-events-none opacity-60" : ""}>
-          <div ref={slot} className="flex min-h-10 w-full justify-center" />
-        </div>
-      )}
-      {!env.appleClientId ? (
-        <Button variant="outline" className="w-full" disabled>
-          <AppleMark /> Apple sign-in is not set up yet
-        </Button>
-      ) : (
-        <Button variant="outline" className="w-full" disabled={busy} onClick={appleClick}>
-          <AppleMark /> Continue with Apple
-        </Button>
-      )}
+      <div className="grid grid-cols-2 gap-2">
+        {notConfigured ? (
+          <Button variant="outline" className="h-10 w-full" disabled title="Google sign-in is not set up yet">
+            <GoogleMark /> Google
+          </Button>
+        ) : (
+          <div className={busy ? "pointer-events-none opacity-60" : ""}>
+            <div ref={slot} className="flex h-10 w-full items-center justify-center overflow-hidden" />
+          </div>
+        )}
+        {!env.appleClientId ? (
+          <Button variant="outline" className="h-10 w-full" disabled title="Apple sign-in is not set up yet">
+            <AppleMark /> Apple
+          </Button>
+        ) : (
+          <Button variant="outline" className="h-10 w-full" disabled={busy} onClick={appleClick}>
+            <AppleMark /> Apple
+          </Button>
+        )}
+      </div>
       {error && <Notice tone="danger">{error}</Notice>}
     </div>
   );

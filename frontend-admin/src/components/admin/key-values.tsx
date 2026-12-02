@@ -8,7 +8,7 @@ export function KeyValues({ rows, columns = 2, className }: { rows: (LabeledValu
       {rows.map((r) => (
         <div key={r.label} className="min-w-0">
           <dt className="text-caption">{r.label}</dt>
-          <dd className="mt-0.5 text-sm break-words text-ink">{r.value}</dd>
+          <dd className="mt-0.5 text-sm break-words whitespace-pre-line text-ink">{r.value}</dd>
         </div>
       ))}
     </dl>

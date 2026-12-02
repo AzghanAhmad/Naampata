@@ -26,20 +26,19 @@ export function useItemFlow() {
       onSuccess: () => { toast.success("Appeal sent", "You'll be told the result."); refresh(); },
       onError: fail("Couldn't send the appeal"),
     }),
-    createDraft: useMutation({ mutationFn: (input: OwnerItemInput) => businessService.createDraftItem(input), onSuccess: () => { toast.success("Draft saved"); refresh(); }, onError: fail("Couldn't save the draft") }),
+    createDraft: useMutation({ mutationFn: (input: OwnerItemInput) => businessService.createDraftItem(input), onSuccess: (d) => { qc.setQueryData(businessKeys.item(d.id), d); toast.success("Draft saved"); refresh(); } }),
     saveFields: useMutation({
       mutationFn: ({ id, patch, base }: { id: string; patch: Partial<OwnerItemInput>; base?: string }) => businessService.saveItemFields(id, patch, base),
       onSuccess: refresh,
     }),
     submit: useMutation({
       mutationFn: (input: OwnerItemInput) => businessService.createOwnerItem(input),
-      onSuccess: () => { toast.success("Submitted", "It is being checked. You can leave this page."); refresh(); },
-      onError: fail("Couldn't submit"),
+      // Errors are shown by the form, next to the fields they belong to.
+      onSuccess: (d) => { qc.setQueryData(businessKeys.item(d.id), d); toast.success("Submitted", "It is waiting for review. You can leave this page."); refresh(); },
     }),
     submitExisting: useMutation({
       mutationFn: businessService.submitItem,
-      onSuccess: () => { toast.success("Submitted", "It is being checked. You can leave this page."); refresh(); },
-      onError: fail("Couldn't submit"),
+      onSuccess: (d) => { qc.setQueryData(businessKeys.item(d.id), d); toast.success("Submitted", "It is waiting for review. You can leave this page."); refresh(); },
     }),
   };
 }

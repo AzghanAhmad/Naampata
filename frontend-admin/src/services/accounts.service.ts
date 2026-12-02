@@ -37,6 +37,7 @@ interface UserDto {
 }
 
 interface UserDetailDto extends UserDto {
+  requestsRestrictedAt?: string | null;
   profile: { avatarUrl: string | null; bio: string | null; timeZone: string | null } | null;
   roles: { key: string; name: string }[];
   business: AccountBusiness | null;
@@ -145,6 +146,7 @@ export const accountsService = {
       lastName: u.lastName,
       marketingOptIn: u.marketingOptIn,
       deletionRequestedAt: u.deletionRequestedAt,
+      requestsRestricted: Boolean(u.requestsRestrictedAt),
       updatedAt: u.updatedAt,
       roles: u.roles,
       profile: u.profile,
@@ -183,7 +185,7 @@ export const accountsService = {
     };
   },
 
-  /** Suspend or lift a suspension. The API supports no other account action. */
+  /** Suspend, lift a suspension, end sessions, restrict or free Requests. */
   async act(input: AccountActionInput): Promise<void> {
     if (input.kind === "suspend") {
       await api.post<unknown>(`/admin/users/${input.accountId}/suspend`, { reason: reasonText(input) });
@@ -193,7 +195,19 @@ export const accountsService = {
       await api.post<unknown>(`/admin/users/${input.accountId}/activate`, { reason: reasonText(input) });
       return;
     }
-    // NO BACKEND YET: request restriction, purchase block, end sessions and under-18 confirmation have no endpoint.
+    if (input.kind === "end_sessions") {
+      await api.post<unknown>(`/admin/users/${input.accountId}/end-sessions`, { reason: reasonText(input) });
+      return;
+    }
+    if (input.kind === "restrict_requests") {
+      await api.post<unknown>(`/admin/users/${input.accountId}/restrict-requests`, { reason: reasonText(input) });
+      return;
+    }
+    if (input.kind === "lift_requests_restriction") {
+      await api.post<unknown>(`/admin/users/${input.accountId}/lift-requests-restriction`, { reason: reasonText(input) });
+      return;
+    }
+    // NO BACKEND YET: store purchases and an under-18 flag are not modelled, so lifting a purchase block and confirming under 18 stay off.
     throw new ApiError(501, "NOT_AVAILABLE", "This action is not available yet.");
   },
 

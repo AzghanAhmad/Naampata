@@ -91,17 +91,40 @@ export function targetHref(type: ReportTargetType, id: string): string {
   return `/accounts/${id}`;
 }
 
-/** Plain display of a JSON value inside a label/value row. */
-export function show(value: unknown): string {
-  if (value === null || value === undefined || value === "") return "—";
-  if (value instanceof Date) return value.toISOString();
-  if (Array.isArray(value)) return value.length ? value.map(show).join(", ") : "—";
-  if (typeof value === "object") return JSON.stringify(value);
+const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/;
+
+/** "Nov 30, 2026, 01:21 AM GMT+5" in the record's time zone when it names one, else the viewer's. */
+export function showDateTime(iso: string, zone?: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" };
+  try { return d.toLocaleString("en-US", zone ? { ...opts, timeZone: zone } : opts); } catch { return d.toLocaleString("en-US", opts); }
+}
+
+/** "reachPlaceId" -> "Reach place id", "timezone" -> "Time zone". */
+export function humanizeKey(key: string): string {
+  if (key.toLowerCase() === "timezone") return "Time zone";
+  const words = key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").trim().toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+const isEmpty = (v: unknown) => v === null || v === undefined || v === "" || (Array.isArray(v) && v.length === 0) || (typeof v === "object" && !Array.isArray(v) && Object.keys(v as object).length === 0);
+
+/** Plain display of a JSON value inside a label/value row: readable dates, objects as "Label: value" lines, empty as a dash. */
+export function show(value: unknown, zone?: string): string {
+  if (isEmpty(value)) return "—";
+  if (value instanceof Date) return showDateTime(value.toISOString(), zone);
+  if (typeof value === "string") return ISO.test(value) ? showDateTime(value, zone) : value;
+  if (Array.isArray(value)) return value.map((v) => show(v, zone)).join(", ");
+  if (typeof value === "object") {
+    const lines = Object.entries(value as Record<string, unknown>).filter(([, v]) => !isEmpty(v)).map(([k, v]) => `${humanizeKey(k)}: ${show(v, zone)}`);
+    return lines.length ? lines.join("\n") : "—";
+  }
   return String(value);
 }
 
-export function row(label: string, value: unknown): LabeledValue {
-  return { label, value: show(value) };
+export function row(label: string, value: unknown, zone?: string): LabeledValue {
+  return { label, value: show(value, zone) };
 }
 
 export interface BackendActor {

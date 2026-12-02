@@ -10,6 +10,7 @@ import { ListingCard } from "@/components/business/listing-card";
 import { PlaceSelector } from "@/components/search/place-selector";
 import { FilterPanel } from "./filter-panel";
 import { useSearchResults } from "./use-search-results";
+import { SEARCH_EXTRA_FILTERS_AVAILABLE } from "@/constants/features";
 import { DEFAULT_RADIUS_KM, SORTS, activeFilterCount, parseSearchParams, toSearchParams, type BusinessSearchFilters, type SearchUrlState } from "./search-params";
 import { usePlaceStore } from "@/stores/place.store";
 import { requestLocation, useLocationStore } from "@/stores/location.store";
@@ -124,6 +125,8 @@ export function SearchResultsView() {
 
   const f = state.filters;
   const chips: { key: string; label: string; remove: () => void }[] = [];
+  if (place.placeName) chips.push({ key: "place", label: `In ${place.placeName}`, remove: () => { useLocationStore.getState().set({ gpsCity: null }); usePlaceStore.getState().setPlace({ countryCode: place.countryCode }); } });
+  else if (place.countryCode) chips.push({ key: "country", label: `Country ${place.countryCode}`, remove: () => { useLocationStore.getState().set({ gpsCity: null }); usePlaceStore.getState().clearPlace(); } });
   if (f.categoryId) chips.push({ key: "cat", label: categories.data?.find((c) => c.id === f.categoryId)?.name ?? "Category", remove: () => setFilters({ ...f, categoryId: undefined }) });
   if (f.radiusKm && f.radiusKm !== DEFAULT_RADIUS_KM) chips.push({ key: "radius", label: `Within ${f.radiusKm} km`, remove: () => setFilters({ ...f, radiusKm: undefined }) });
   if (!f.includeOtherCities) chips.push({ key: "others", label: "This place only", remove: () => setFilters({ ...f, includeOtherCities: true }) });
@@ -173,7 +176,7 @@ export function SearchResultsView() {
 
       <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Filters">
         <Chip active={!!f.openNow} onClick={() => setFilters({ ...f, openNow: !f.openNow || undefined })}>Open now</Chip>
-        <Chip active={!!f.onlineNow} onClick={() => setFilters({ ...f, onlineNow: !f.onlineNow || undefined })}>Online now</Chip>
+        {SEARCH_EXTRA_FILTERS_AVAILABLE && <Chip active={!!f.onlineNow} onClick={() => setFilters({ ...f, onlineNow: !f.onlineNow || undefined })}>Online now</Chip>}
         {chips.map((c) => (
           <button key={c.key} type="button" onClick={c.remove} aria-label={`Remove filter ${c.label}`} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-navy-900 bg-navy-900 px-3 text-sm font-medium text-white">
             {c.label}
@@ -183,8 +186,8 @@ export function SearchResultsView() {
         <Button variant="outline" size="sm" className="lg:hidden" onClick={() => setFiltersOpen(true)}>
           <SlidersHorizontal className="h-4 w-4" /> Filters{filterCount ? ` (${filterCount})` : ""}
         </Button>
-        {(filterCount > 0 || f.openNow || f.onlineNow) && (
-          <Button variant="ghost" size="sm" onClick={() => setFilters({ includeOtherCities: true })}>
+        {(filterCount > 0 || f.openNow || f.onlineNow || place.countryCode) && (
+          <Button variant="ghost" size="sm" onClick={() => { useLocationStore.getState().set({ gpsCity: null }); usePlaceStore.getState().clearPlace(); setFilters({ includeOtherCities: true }); }}>
             <X className="h-4 w-4" /> Clear all
           </Button>
         )}

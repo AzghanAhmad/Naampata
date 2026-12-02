@@ -18,8 +18,11 @@ import { useItem, useMyListing } from "../hooks/use-business";
 import { QueryBoundary, StatTile } from "../components/primitives";
 import { ItemActions } from "./item-actions";
 import { FLAG_NOTICE, allowedActions, itemStatusBadge, liveEditHint } from "./item-rules";
+import { CanonicalPath } from "./canonical-path";
 import { PackScreen } from "./pack-screen";
+import { ITEM_LIST_LABEL, itemHref, itemListHref } from "./item-paths";
 import { useItemWindowStats } from "./use-items";
+import { MediaImg } from "@/components/media-img";
 
 function Facts({ item }: { item: OwnerItem }) {
   const a = item.auction;
@@ -108,23 +111,24 @@ function OwnerItemView({ item, listing }: { item: OwnerItem; listing: OwnerListi
     <AuctionDetailView
       preview
       data={{ item: { ...item, state: item.state === "DRAFT" || item.state === "PENDING" || item.state === "SCHEDULED" ? "LIVE" : item.state }, business: { id: listing.id, name: listing.name, rating: listing.rating, contact: listing.contact }, reviews: [] }}
-      hrefForAuction={(id) => `/account/business/items/${id}`}
+      hrefForAuction={(id) => itemHref("AUCTION", id)}
     />
   ) : (
     <ItemDetailView
       preview
       data={{ item: { ...item, state: item.state === "DRAFT" || item.state === "PENDING" || item.state === "SCHEDULED" ? "LIVE" : item.state }, business: { id: listing.id, name: listing.name, rating: listing.rating, contact: listing.contact, yearEstablished: listing.yearEstablished }, reviews: [] }}
-      hrefBase="/account/business/items"
+      hrefBase={itemListHref(item.kind)}
     />
   );
 
   return (
     <>
+      <CanonicalPath kind={item.kind} id={item.id} />
       <PageHeader
         title={item.title || "Untitled draft"}
-        breadcrumbs={[{ label: "Offers & more", href: "/account/business/items" }, { label: ITEM_LABELS[item.kind].singular }]}
+        breadcrumbs={[{ label: ITEM_LIST_LABEL[item.kind], href: itemListHref(item.kind) }, { label: item.title || "Untitled draft" }]}
         description={<span className="flex flex-wrap items-center gap-2"><Badge tone={badge.tone}>{badge.label}</Badge><span>{ITEM_LABELS[item.kind].singular}</span></span>}
-        actions={<ItemActions item={item} onBuyDays={() => setBuyOpen(true)} afterDelete={() => router.push("/account/business/items")} />}
+        actions={<ItemActions item={item} onBuyDays={() => setBuyOpen(true)} afterDelete={() => router.push(itemListHref(item.kind))} />}
       />
       <div className="mb-5 space-y-3">
         {item.state === "PENDING" && !item.checkFailure && (
@@ -138,7 +142,7 @@ function OwnerItemView({ item, listing }: { item: OwnerItem; listing: OwnerListi
         )}
         {item.flags?.map((f) => <Notice key={f} tone={FLAG_NOTICE[f].tone}>{FLAG_NOTICE[f].text}</Notice>)}
         {item.state === "CANCELLED" && item.republishedAsId && (
-          <Notice tone="info">Its page shows <Link href={`/account/business/items/${item.republishedAsId}`} className="font-medium underline">Re-published with new details</Link>.</Notice>
+          <Notice tone="info">Its page shows <Link href={itemHref(item.kind, item.republishedAsId)} className="font-medium underline">Re-published with new details</Link>.</Notice>
         )}
         {can.editGreyed && (
           <Notice tone="info">{liveEditHint(item.kind)} Buying days is not an edit.</Notice>
@@ -148,8 +152,7 @@ function OwnerItemView({ item, listing }: { item: OwnerItem; listing: OwnerListi
         <div className="space-y-6">
           {item.images.length > 0 && (
             <div className="flex gap-2 overflow-x-auto">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {item.images.map((u, i) => <img key={u} src={u} alt={`${item.title} image ${i + 1}`} className="h-40 rounded-xl object-cover" />)}
+              {item.images.map((u, i) => <MediaImg key={u} src={u} alt={`${item.title} image ${i + 1}`} className="h-40 min-w-24 rounded-xl object-cover" />)}
             </div>
           )}
           <Card><CardHeader title="Details" /><CardBody className="space-y-4">{item.description && <p className="text-body whitespace-pre-line">{item.description}</p>}<Facts item={item} /></CardBody></Card>

@@ -18,11 +18,17 @@ import { useAccountAction, useEditAccount } from "../hooks/use-accounts";
 const KEY: Partial<Record<AccountActionKind, PermissionKey>> = {
   suspend: "user.suspend",
   unsuspend: "user.activate",
+  end_sessions: "user.suspend",
+  restrict_requests: "user.suspend",
+  lift_requests_restriction: "user.activate",
 };
 
 const EFFECT: Partial<Record<AccountActionKind, string>> = {
   suspend: "The person is signed out everywhere and cannot sign in until a suspension is lifted. They are told by notification.",
   unsuspend: "The account becomes Active again (or Unverified if the email was never confirmed).",
+  end_sessions: "Every device the person is signed in on is signed out. They can sign in again with their password.",
+  restrict_requests: "The person cannot post new Requests until the restriction is lifted. They are told by notification.",
+  lift_requests_restriction: "The person can post Requests again.",
 };
 
 const editSchema = z.object({
@@ -86,7 +92,7 @@ function EditDialog({ account, onClose }: { account: AccountDetail; onClose: () 
   );
 }
 
-/** AP 4.6: only what the API allows: suspend, lift a suspension, correct the name or country. Each needs a reason and is logged. */
+/** AP 4.6: suspend, lift a suspension, end sessions, restrict Requests, correct the name or country. Each needs a reason and is logged. */
 export function AccountActions({ account }: { account: AccountDetail }) {
   const held = usePermissions();
   const reasonsFor = useReasonLists();
@@ -96,7 +102,7 @@ export function AccountActions({ account }: { account: AccountDetail }) {
 
   // Deleted and deletion-pending accounts have no actions at all: nobody can restore them (AL 6.4).
   const closed = account.state === "deletion_pending" || account.state === "deleted";
-  const available: AccountActionKind[] = closed ? [] : [account.state === "suspended" ? "unsuspend" : "suspend"];
+  const available: AccountActionKind[] = closed ? [] : [account.state === "suspended" ? "unsuspend" : "suspend", "end_sessions", account.requestsRestricted ? "lift_requests_restriction" : "restrict_requests"];
   const allowed = available.filter((k) => {
     const key = KEY[k];
     return key !== undefined && held.includes(key);
@@ -109,7 +115,7 @@ export function AccountActions({ account }: { account: AccountDetail }) {
       <CardHeader title="Actions" description="Each needs a reason and is logged." />
       <CardBody className="flex flex-col gap-2">
         {allowed.map((k) => (
-          <Button key={k} variant={k === "suspend" ? "danger" : "outline"} onClick={() => setActive(k)} className="justify-start">
+          <Button key={k} variant={k === "suspend" || k === "restrict_requests" ? "danger" : "outline"} onClick={() => setActive(k)} className="justify-start">
             {ACCOUNT_ACTION_LABELS[k]}
           </Button>
         ))}
@@ -127,7 +133,7 @@ export function AccountActions({ account }: { account: AccountDetail }) {
           description={EFFECT[active]}
           reasons={reasonsFor(`account:${active}`)}
           confirmLabel={ACCOUNT_ACTION_LABELS[active]}
-          tone={active === "suspend" ? "danger" : "default"}
+          tone={active === "suspend" || active === "restrict_requests" ? "danger" : "default"}
           pending={action.isPending}
           onConfirm={(v) => action.mutate({ accountId: account.id, kind: active, reason: v.reason, note: v.note || undefined })}
         />

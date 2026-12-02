@@ -1,17 +1,17 @@
 import { Clock, Mail, MapPin, Phone } from "lucide-react";
 import { ContactForm } from "@/features/support/contact-form";
 import { Reveal } from "@/components/ui";
+import { SUPPORT, telHref } from "@/constants/site";
 
 export const metadata = { title: "Contact Us", alternates: { canonical: "/contact" } };
 
-// Details as published on naampata.com/contact.
-// TODO(spec): the legal pages list a different office and phone; the client must confirm the public contact details.
+// Every detail comes from constants/site.ts (NEXT_PUBLIC_SUPPORT_*); a row with no value is not shown.
 const CARDS = [
-  { icon: <Mail className="h-5 w-5" />, title: "Email Us", lines: ["hello@naampata.com", "We reply within 24 hours"], href: "mailto:hello@naampata.com" },
-  { icon: <Phone className="h-5 w-5" />, title: "Call Us", lines: ["+91 98765 43210", "Mon – Sat, 9 AM – 6 PM IST"], href: "tel:+919876543210" },
-  { icon: <MapPin className="h-5 w-5" />, title: "Our Office", lines: ["Bandra West, Mumbai 400050", "Maharashtra, India"] },
-  { icon: <Clock className="h-5 w-5" />, title: "Support Hours", lines: ["Mon – Sat: 9 AM – 6 PM", "Closed on national holidays"] },
-];
+  SUPPORT.email && { icon: <Mail className="h-5 w-5" />, title: "Email Us", lines: [SUPPORT.email, "We reply by email"], href: `mailto:${SUPPORT.email}` },
+  SUPPORT.phone && { icon: <Phone className="h-5 w-5" />, title: "Call Us", lines: [SUPPORT.phone], href: telHref(SUPPORT.phone) },
+  SUPPORT.address.length > 0 && { icon: <MapPin className="h-5 w-5" />, title: "Our Office", lines: SUPPORT.address },
+  SUPPORT.hours && { icon: <Clock className="h-5 w-5" />, title: "Support Hours", lines: [SUPPORT.hours] },
+].filter(Boolean) as { icon: React.ReactNode; title: string; lines: string[]; href?: string }[];
 
 // TODO(spec): the published FAQ answers are not in the page source; these describe how this app works.
 const FAQS = [
@@ -55,11 +55,13 @@ export default function ContactPage() {
       <section className="container-page grid gap-10 py-20 lg:grid-cols-[1fr_1.2fr]">
         <Reveal>
           <h2 className="text-4xl font-black tracking-tighter text-navy-900">Send Us a <span className="text-brand-500">Message</span></h2>
-          <p className="mt-4 text-lg text-muted">Fill in the form and our team will get back to you within 24 hours.</p>
-          <p className="mt-8 flex items-start gap-3 text-muted">
-            <MapPin className="mt-1 h-5 w-5 shrink-0 text-brand-500" />
-            <span>Bandra West, Mumbai<br />Maharashtra, India 400050</span>
-          </p>
+          <p className="mt-4 text-lg text-muted">Fill in the form and our team will reply by email.</p>
+          {SUPPORT.address.length > 0 && (
+            <p className="mt-8 flex items-start gap-3 text-muted">
+              <MapPin className="mt-1 h-5 w-5 shrink-0 text-brand-500" />
+              <span>{SUPPORT.address.map((l, i) => <span key={l}>{i > 0 && <br />}{l}</span>)}</span>
+            </p>
+          )}
         </Reveal>
         <ContactForm />
       </section>

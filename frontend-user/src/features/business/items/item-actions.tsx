@@ -7,6 +7,7 @@ import { Button, ConfirmDialog, Dropdown, Field, Textarea, Tooltip, type Dropdow
 import { ITEM_LABELS, type ItemBase } from "@/types/item";
 import { allowedActions, liveEditHint } from "./item-rules";
 import { useItemFlow } from "./use-items";
+import { itemEditHref, itemHref, itemListHref } from "./item-paths";
 
 type Confirm = "cancel" | "end" | "delete" | "appeal" | null;
 
@@ -19,8 +20,8 @@ export function ItemActions({ item, compact, afterDelete, onBuyDays }: { item: I
   const can = allowedActions(item);
   const noun = ITEM_LABELS[item.kind].noun;
   const lost = item.daysLeft > 0 ? ` Its ${item.daysLeft} unused day${item.daysLeft === 1 ? " is" : "s are"} lost.` : "";
-  const detail = `/account/business/items/${item.id}`;
-  const goEdit = (id: string, copy = false) => router.push(`/account/business/items/${id}/edit${copy ? "?copy=1" : ""}`);
+  const detail = itemHref(item.kind, item.id);
+  const goEdit = (id: string, copy = false) => router.push(itemEditHref(item.kind, id, copy));
   const editHint = liveEditHint(item.kind);
   const buy = () => (onBuyDays ? onBuyDays() : router.push(`${detail}?buy=1`));
 

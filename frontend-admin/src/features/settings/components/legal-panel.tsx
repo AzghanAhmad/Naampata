@@ -11,7 +11,7 @@ import { useLegalPages, usePublishLegal } from "../hooks/use-settings";
 /** PRD-02 5.5: publish a new legal page version, marked "material" or "small" in one action. */
 export function LegalPanel() {
   const query = useLegalPages();
-  const canPublish = usePermission("PUBLISH_LEGAL_PAGE");
+  const canPublish = usePermission("settings.manage");
   const [target, setTarget] = useState<LegalPage | null>(null);
   const [body, setBody] = useState("");
   const [history, setHistory] = useState<string | null>(null);
@@ -26,7 +26,7 @@ export function LegalPanel() {
               <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
                 <div>
                   <p className="text-sm font-medium">{p.title} <span className="font-mono text-xs text-muted">{p.path}</span></p>
-                  <p className="text-caption">Version {p.version} · published {formatDate(p.publishedAt)} · <Badge tone={p.lastChange === "material" ? "warning" : "neutral"}>{p.lastChange}</Badge></p>
+                  <p className="text-caption">{p.version === 0 ? "Not published yet" : <>Version {p.version} · published {formatDate(p.publishedAt)} · <Badge tone={p.lastChange === "material" ? "warning" : "neutral"}>{p.lastChange}</Badge></>}</p>
                 </div>
                 <div className="flex gap-2">
                   <Button size="sm" variant="ghost" onClick={() => setHistory(history === p.id ? null : p.id)}>Version history</Button>

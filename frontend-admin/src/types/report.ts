@@ -9,4 +9,6 @@ export interface PassiveReport {
   tables: TableBlock[];
   /** Per-row action for the first table, by row index. */
   rowActions?: (ReportRowAction | null)[];
+  /** The API has no data source for this report, so nothing is shown (never sample rows). */
+  unavailable?: boolean;
 }

@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { RequirePermission } from "@/components/auth/require-permission";
 import { Select, Tabs } from "@/components/ui";
 import { useMocks } from "@/config/env";
+import { AddPlace } from "@/features/places/components/add-place";
 import { useCountries } from "@/features/places/hooks/use-places";
 import { CitiesTab } from "@/features/places/components/cities-tab";
 import { RegionsTab } from "@/features/places/components/regions-tab";
@@ -23,6 +24,8 @@ export default function PlacesPage() {
         title="Places"
         description="The geo database. Every edit shows how many records it affects and asks to confirm, and is logged."
         actions={
+          <div className="flex flex-wrap items-center gap-3">
+          {!useMocks && <AddPlace kind="country" />}
           <label className="flex items-center gap-2 text-sm">
             <span className="text-muted">Country</span>
             <Select value={country} onChange={(e) => setCountry(e.target.value)} className="w-56" disabled={countries.isPending}>
@@ -30,6 +33,7 @@ export default function PlacesPage() {
               {countries.data?.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
             </Select>
           </label>
+          </div>
         }
       />
       <Tabs<Tab>

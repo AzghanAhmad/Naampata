@@ -142,7 +142,7 @@ export function useCreateItem() {
   return useMutation({
     mutationFn: (input: OwnerItemInput) => businessService.createOwnerItem(input),
     onSuccess: () => { qc.invalidateQueries({ queryKey: businessKeys.all }); toast.success("Submitted", "It is being checked. Buy days in the NAAMPATA app to show it."); },
-    onError: (e) => toast.error("Couldn't submit", errMsg(e)),
+    onError: (e) => { const m = errMsg(e); toast.error("Couldn't submit", m, /switched off/i.test(m) ? { label: "Open Settings", href: "/account/business/settings" } : undefined); },
   });
 }
 
@@ -264,7 +264,7 @@ export function useListingLifecycle() {
   const setActive = useMutation({
     mutationFn: (active: boolean) => businessService.setActive(id!, active),
     onSuccess: (_, active) => {
-      toast.success(active ? "Listing switched back on" : "Listing deactivated", active ? "It is public again." : "It is hidden until you switch it back on.");
+      toast.success(active ? "Listing switched back on" : "Listing switched off", active ? "It is public again." : "It is hidden from customers until you switch it back on.");
       qc.invalidateQueries({ queryKey: businessKeys.all });
     },
     onError: (e) => toast.error("Couldn't change the listing", errMsg(e)),

@@ -28,12 +28,6 @@ async function allCities(countryCode: string): Promise<ApiCity[]> {
   return out;
 }
 
-const km = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
-  const r = (d: number) => (d * Math.PI) / 180;
-  const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
-  return 12742 * Math.asin(Math.sqrt(h));
-};
-
 export interface CityContext {
   lat: number;
   lng: number;
@@ -65,7 +59,7 @@ export const geoService = {
     if (!isUuid(cityId)) return null;
     const c = await cached(`city:${cityId}`, () => api.get<ApiCity>(`/places/cities/${cityId}`, { anonymous: true }));
     if (c.latitude == null || c.longitude == null) return null;
-    return { lat: c.latitude, lng: c.longitude, timezone: c.timeZone ?? "UTC", radiusKm: c.radiusKm };
+    return { lat: c.latitude, lng: c.longitude, timezone: c.timeZone ?? "UTC", radiusKm: c.radiusKm ?? 25 };
   },
 
   /** Up to 5 stored areas of a city whose name matches `q` (BL 4.4.12). */
@@ -76,20 +70,12 @@ export const geoService = {
   },
 
   /**
-   * The point is used only for this call and never stored (ML 5.3.1, Rulebook 4.4.10). The API has no
-   * "which city is this point in" endpoint, so the nearest city whose own radius holds the point is found here.
-   * NO BACKEND YET: server-side point-to-city lookup.
+   * "Use my current location": our own API picks the stored city nearest to the point (no Google Geocoding or Places).
+   * The point is used only for this call and never stored (ML 5.3.1, Rulebook 4.4.10). Null when no city is close.
    */
   async cityForPoint(point: { lat: number; lng: number }): Promise<City | null> {
-    const countries = await geoService.countries();
-    const lists = await Promise.all(countries.map((c) => cached(`cities-raw:${c.code}`, () => allCities(c.code))));
-    let best: { city: ApiCity; d: number } | null = null;
-    for (const city of lists.flat()) {
-      if (city.hidden || city.latitude == null || city.longitude == null) continue;
-      const d = km(point, { lat: city.latitude, lng: city.longitude });
-      if (d <= city.radiusKm && (!best || d < best.d)) best = { city, d };
-    }
-    return best ? toCity(best.city) : null;
+    const city = await api.get<ApiCity | null>("/places/nearest", { query: { lat: point.lat, lng: point.lng }, anonymous: true });
+    return city && !city.hidden ? toCity(city) : null;
   },
 
   async cityBySlug(countrySlug: string, citySlug: string): Promise<City | null> {

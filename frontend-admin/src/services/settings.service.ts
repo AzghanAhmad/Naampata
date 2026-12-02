@@ -1,5 +1,7 @@
 import { api, type Page } from "@/lib/api-client";
 import type { EditableList, EmergencyState, EmergencySwitch, LegalPage, ListId, PlatformSetting, ReasonList, SettingPreview, SettingVersion, Template } from "@/types/setting";
+import { useMocks } from "@/config/env";
+import { ACCOUNT_ACTION_LABELS, ACCOUNT_ACTION_REASONS, ACTION_LABELS, ACTION_REASONS, CHAT_OPEN_REASONS, DAYS_REASONS, LISTING_ACTION_LABELS, LISTING_ACTION_REASONS } from "@/constants/reasons";
 import { delay, fail } from "./mock/delay";
 import { emergency, legalPages, lists, reasonLists, templates } from "./mock/settings";
 import { recordAudit } from "./mock/audit";
@@ -69,6 +71,35 @@ function toVersion(v: SettingDetailDto["versions"][number]): SettingVersion {
   return { version: v.version, value: formatSettingValue(v.value), changedBy: v.changedBy?.name ?? "Launch value", changedAt: v.createdAt, reason: v.reason ?? undefined };
 }
 
+/** The reason lists every action offers at launch (AP 4.4). A Super Admin edit is stored on the server and replaces the list of the same id. */
+const LAUNCH_REASON_LISTS: ReasonList[] = [
+  ...Object.entries(ACTION_REASONS).map(([id, reasons]) => ({ id: `action:${id}`, label: ACTION_LABELS[id as keyof typeof ACTION_LABELS], reasons: [...reasons] })),
+  ...Object.entries(ACCOUNT_ACTION_REASONS).map(([id, reasons]) => ({ id: `account:${id}`, label: ACCOUNT_ACTION_LABELS[id as keyof typeof ACCOUNT_ACTION_LABELS], reasons: [...reasons] })),
+  ...Object.entries(LISTING_ACTION_REASONS).map(([id, reasons]) => ({ id: `listing:${id}`, label: LISTING_ACTION_LABELS[id as keyof typeof LISTING_ACTION_LABELS], reasons: [...reasons] })),
+  { id: "days", label: "Add or remove days", reasons: [...DAYS_REASONS] },
+  { id: "chat_open", label: "Open a chat", reasons: [...CHAT_OPEN_REASONS] },
+];
+
+/** Message templates at launch; the server keeps an edited copy by id. */
+const LAUNCH_TEMPLATES: Template[] = [
+  { id: "tpl-comeback", name: "Come-back email", subject: "We miss you on NAAMPATA", body: "Hi {name},\n\nThere is new activity near you on NAAMPATA. Come and see what is new in {city}.", updatedAt: "", updatedBy: "" },
+  { id: "tpl-removal", name: "Removal notice", subject: "Your {item_type} was removed", body: "Your {item_type} “{title}” was removed because: {reason}. {decided_by}. You can appeal from the app.", updatedAt: "", updatedBy: "" },
+  { id: "tpl-days", name: "Days changed", subject: "Days changed on your {item_type}", body: "NAAMPATA team changed the days on “{title}” by {quantity}. Reason: {reason}.", updatedAt: "", updatedBy: "" },
+];
+
+/** The legal pages (PRD-02). Nothing is published until a Super Admin publishes version 1. */
+const LAUNCH_LEGAL_PAGES: LegalPage[] = [
+  ["lg-privacy", "Privacy Policy", "/privacy"],
+  ["lg-terms", "Terms of Service (Users)", "/terms"],
+  ["lg-business-terms", "Business Terms of Service", "/business-terms"],
+  ["lg-refunds", "Subscription Refund Policy", "/refunds"],
+  ["lg-content-policy", "Content Moderation Policy", "/content-policy"],
+  ["lg-cookies", "Cookie Policy", "/cookies"],
+  ["lg-dpa", "Data Processing Agreement", "/dpa"],
+  ["lg-affiliate-policy", "Affiliate Commission Policy", "/affiliate-policy"],
+  ["lg-copyright", "IP, Copyright and DMCA Policy", "/copyright"],
+].map(([id, title, path]) => ({ id, title, path, version: 0, publishedAt: "", lastChange: "small" as const, body: "", reserved: id === "lg-affiliate-policy" || undefined, history: [] }));
+
 export interface SettingsFilters {
   search?: string;
   group?: string;
@@ -109,21 +140,23 @@ export const settingsService = {
   },
 
   /* ----------------------------------------------------------------------------------------------
-   * NO BACKEND YET: everything below has no endpoint (editable word lists, ADMIN_REASON_LISTS, notification and email
-   * templates, legal pages, emergency switches). It keeps the sample data in services/mock/settings.ts and works the
-   * same whatever NEXT_PUBLIC_DATA_SOURCE says: nothing here calls the API.
+   * Editable lists, reason lists, message templates, legal pages and emergency switches:
+   * /admin/catalog/* (backend/src/catalog). In mock mode they keep the sample data in services/mock/settings.ts.
    * -------------------------------------------------------------------------------------------- */
 
   async lists(): Promise<EditableList[]> {
+    if (!useMocks) return api.get<EditableList[]>("/admin/catalog/lists");
     return delay(lists);
   },
 
   async getList(id: ListId): Promise<EditableList> {
+    if (!useMocks) return api.get<EditableList>(`/admin/catalog/lists/${id}`);
     const list = lists.find((l) => l.id === id);
     return list ? delay(list) : fail(404, "NOT_FOUND", "List not found.");
   },
 
   async addListEntry(id: ListId, value: string): Promise<EditableList> {
+    if (!useMocks) return api.post<EditableList>(`/admin/catalog/lists/${id}/entries`, { value: value.trim() });
     const list = lists.find((l) => l.id === id);
     if (!list) return fail(404, "NOT_FOUND", "List not found.");
     if (list.entries.some((e) => e.value.toLowerCase() === value.trim().toLowerCase())) return fail(409, "DUPLICATE", "This entry is already on the list.");
@@ -133,6 +166,7 @@ export const settingsService = {
   },
 
   async removeListEntry(id: ListId, entryId: string): Promise<EditableList> {
+    if (!useMocks) return api.delete<EditableList>(`/admin/catalog/lists/${id}/entries/${entryId}`);
     const list = lists.find((l) => l.id === id);
     const entry = list?.entries.find((e) => e.id === entryId);
     if (!list || !entry) return fail(404, "NOT_FOUND", "Entry not found.");
@@ -143,6 +177,7 @@ export const settingsService = {
 
   /** Category lists only: rename keeps the entry, logged (BL 4.3.15). */
   async renameListEntry(id: ListId, entryId: string, value: string): Promise<EditableList> {
+    if (!useMocks) return api.patch<EditableList>(`/admin/catalog/lists/${id}/entries/${entryId}`, { value: value.trim() });
     const list = lists.find((l) => l.id === id);
     const entry = list?.entries.find((e) => e.id === entryId);
     if (!list || !entry) return fail(404, "NOT_FOUND", "Entry not found.");
@@ -153,12 +188,23 @@ export const settingsService = {
     return delay(list);
   },
 
+  /** The launch reason lists, replaced by what a Super Admin saved on the server (AP 4.4). */
   async reasonLists(): Promise<ReasonList[]> {
+    if (!useMocks) {
+      const saved = await api.get<{ id: string; reasons: string[] }[]>("/admin/catalog/reason-lists");
+      const byId = new Map(saved.map((s) => [s.id, s.reasons]));
+      return LAUNCH_REASON_LISTS.map((l) => ({ ...l, reasons: byId.get(l.id) ?? l.reasons }));
+    }
     return delay(reasonLists, 150);
   },
 
   /** ADMIN_REASON_LISTS (AP 4.4): Super Admin only; a list always keeps at least one reason. */
   async updateReasonList(id: string, reasons: string[]): Promise<ReasonList> {
+    if (!useMocks) {
+      const saved = await api.put<{ id: string; reasons: string[] }>(`/admin/catalog/reason-lists/${encodeURIComponent(id)}`, { reasons });
+      const base = LAUNCH_REASON_LISTS.find((l) => l.id === id);
+      return { id, label: base?.label ?? id, reasons: saved.reasons };
+    }
     const list = reasonLists.find((l) => l.id === id);
     if (!list) return fail(404, "NOT_FOUND", "Reason list not found.");
     const clean = Array.from(new Set(reasons.map((r) => r.trim()).filter(Boolean)));
@@ -169,10 +215,20 @@ export const settingsService = {
   },
 
   async templates(): Promise<Template[]> {
+    if (!useMocks) {
+      const saved = await api.get<{ id: string; subject: string; body: string; updatedAt: string; updatedBy: string }[]>("/admin/catalog/templates");
+      const byId = new Map(saved.map((s) => [s.id, s]));
+      return LAUNCH_TEMPLATES.map((t) => ({ ...t, ...(byId.get(t.id) ?? {}) }));
+    }
     return delay(templates);
   },
 
   async updateTemplate(id: string, subject: string, body: string): Promise<Template> {
+    if (!useMocks) {
+      const saved = await api.put<{ subject: string; body: string; updatedAt: string; updatedBy: string }>(`/admin/catalog/templates/${encodeURIComponent(id)}`, { subject, body });
+      const base = LAUNCH_TEMPLATES.find((t) => t.id === id);
+      return { id, name: base?.name ?? id, ...saved };
+    }
     const t = templates.find((x) => x.id === id);
     if (!t) return fail(404, "NOT_FOUND", "Template not found.");
     recordAudit({ action: "Template edited", target: t.name, oldValue: t.subject, newValue: subject });
@@ -181,11 +237,21 @@ export const settingsService = {
   },
 
   async legalPages(): Promise<LegalPage[]> {
+    if (!useMocks) {
+      const saved = await api.get<{ id: string; version: number; publishedAt: string; lastChange: "material" | "small"; body: string; history: LegalPage["history"] }[]>("/admin/catalog/legal-pages");
+      const byId = new Map(saved.map((s) => [s.id, s]));
+      return LAUNCH_LEGAL_PAGES.map((p) => ({ ...p, ...(byId.get(p.id) ?? {}) }));
+    }
     return delay(legalPages);
   },
 
   /** PRD-02 5.5: one action that marks the new version "material" or "small". */
   async publishLegal(id: string, change: "material" | "small", body: string): Promise<LegalPage> {
+    if (!useMocks) {
+      const saved = await api.post<{ version: number; publishedAt: string; lastChange: "material" | "small"; body: string; history: LegalPage["history"] }>(`/admin/catalog/legal-pages/${encodeURIComponent(id)}/publish`, { change, body });
+      const base = LAUNCH_LEGAL_PAGES.find((p) => p.id === id);
+      return { ...(base as LegalPage), ...saved, id };
+    }
     const p = legalPages.find((x) => x.id === id);
     if (!p) return fail(404, "NOT_FOUND", "Page not found.");
     if (p.reserved) return fail(400, "RESERVED", "This page stays reserved and unpublished.");
@@ -200,11 +266,17 @@ export const settingsService = {
   },
 
   async emergency(): Promise<EmergencyState> {
+    if (!useMocks) return api.get<EmergencyState>("/admin/catalog/emergency");
     return delay(emergency, 150);
   },
 
-  /** AP 11.4 emergency switches (sample data only: no chat, admin-login or marketing pause exists in the API). */
+  /** AP 11.4 emergency switches. Marketing email is paused through its own endpoints; chat and new admin logins through the catalogue ones. */
   async setEmergency(which: EmergencySwitch, on: boolean): Promise<EmergencyState> {
+    if (!useMocks) {
+      if (which === "marketing") await api.post(on ? "/marketing/pause" : "/marketing/restart");
+      else await api.put(`/admin/catalog/emergency/${which}`, { paused: on });
+      return api.get<EmergencyState>("/admin/catalog/emergency");
+    }
     const actor = currentActor();
     if (which === "chat") emergency.chatPaused = on;
     if (which === "admin_logins") emergency.adminLoginsPaused = on;

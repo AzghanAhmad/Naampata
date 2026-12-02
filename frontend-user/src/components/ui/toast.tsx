@@ -10,6 +10,7 @@ interface ToastItem {
   tone: ToastTone;
   title: string;
   description?: string;
+  action?: { label: string; href: string };
 }
 
 interface ToastStore {
@@ -29,7 +30,7 @@ const useToastStore = create<ToastStore>((set, get) => ({
   dismiss: (id) => set({ toasts: get().toasts.filter((x) => x.id !== id) }),
 }));
 
-const make = (tone: ToastTone) => (title: string, description?: string) => useToastStore.getState().push({ tone, title, description });
+const make = (tone: ToastTone) => (title: string, description?: string, action?: ToastItem["action"]) => useToastStore.getState().push({ tone, title, description, action });
 
 export const toast = {
   success: make("success"),
@@ -59,6 +60,7 @@ export function Toaster() {
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-ink">{t.title}</p>
             {t.description && <p className="mt-0.5 text-sm text-muted">{t.description}</p>}
+            {t.action && <a href={t.action.href} className="mt-1 inline-block text-sm font-semibold text-brand underline">{t.action.label}</a>}
           </div>
           <button onClick={() => dismiss(t.id)} className="rounded p-0.5 text-muted hover:text-ink" aria-label="Dismiss">
             <X className="h-4 w-4" />

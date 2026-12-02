@@ -72,6 +72,8 @@ export interface AccountDetail extends AccountSummary {
   lastName: string | null;
   marketingOptIn: boolean;
   deletionRequestedAt: string | null;
+  /** True while posting Requests is restricted for this account. */
+  requestsRestricted?: boolean;
   updatedAt: string;
   /** Roles held in the app (not admin roles), e.g. USER, BUSINESS_OWNER. */
   roles: { key: string; name: string }[];

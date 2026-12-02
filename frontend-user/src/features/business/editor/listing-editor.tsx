@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { Card, CardBody, CardHeader, Notice } from "@/components/ui";
 import { PageHeader } from "@/components/layout/page-header";
 import { businessService, type OwnerListing } from "@/services/business.service";
@@ -14,6 +13,7 @@ import { ContactForm } from "./contact-form";
 import { HoursForm } from "./hours-form";
 import { AboutForm, LinksForm, ProductsForm, ProfileForm } from "./content-forms";
 import { PhotosForm } from "./photos-form";
+import { SectionTabs } from "./section-tabs";
 import { PinSection, type PinCity } from "./pin-section";
 import * as M from "./mappers";
 
@@ -22,6 +22,7 @@ const NAV = [
   ["basics", "Name"], ["operate", "Operate"], ["category", "Category"], ["location", "Address & pin"], ["service", "Service area"], ["contact", "Contact"],
   ["products", "Products"], ["hours", "Hours"], ["about", "Description"], ["photos", "Photos"], ["profile", "Price & profile"], ["links", "Links & FAQs"],
 ] as const;
+const TABS = NAV.map(([id, label]) => ({ id, label }));
 
 function Section({ id, title, description, children }: { id: string; title: string; description?: string; children: React.ReactNode }) {
   return (
@@ -129,11 +130,7 @@ export function ListingEditor() {
         description="Each section saves on its own."
       />
       <Notice tone="info" className="mb-5">Edits keep the listing Live. The old value stays public until the new one passes the check.</Notice>
-      <nav aria-label="Sections" className="sticky top-16 z-10 -mx-1 mb-5 flex gap-1 overflow-x-auto rounded-xl border border-line bg-surface/95 p-1 backdrop-blur [scrollbar-width:none]">
-        {NAV.map(([id, label]) => (
-          <Link key={id} href={`#${id}`} className="shrink-0 rounded-lg px-3 py-1.5 text-sm text-muted hover:bg-navy-50 hover:text-ink">{label}</Link>
-        ))}
-      </nav>
+      <SectionTabs tabs={TABS} />
       <QueryBoundary query={q}>{(l) => <Editor l={l} />}</QueryBoundary>
     </>
   );

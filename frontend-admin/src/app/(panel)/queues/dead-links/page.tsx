@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Link2Off } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { NoSourceNotice } from "@/components/admin/no-source-notice";
 import { RequirePermission } from "@/components/auth/require-permission";
 import { QueryBoundary } from "@/components/admin/query-boundary";
 import { Badge, Card } from "@/components/ui";
@@ -17,6 +18,7 @@ export default function DeadLinksPage() {
   return (
     <RequirePermission permission="VIEW_REVIEW_QUEUE">
       <PageHeader title="Dead Links" description="Links still broken after 7 days. Remove ends the item and records a violation only when the link is unsafe. Leave hidden changes nothing." />
+      <NoSourceNotice what="The platform has no link checker yet, so no link is marked broken." />
       <QueryBoundary query={query} isEmpty={(d) => d.length === 0} empty={{ title: "No dead links waiting", icon: <Link2Off className="h-6 w-6" /> }}>
         {(rows) => (
           <div className="space-y-4">

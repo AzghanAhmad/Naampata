@@ -12,6 +12,7 @@ import { AuctionActions } from "./auction-actions";
 import { venueAddress } from "./lib/location";
 import { boDisplayRows } from "./lib/opportunity-fields";
 import { formatViewerDateTime } from "./lib/time";
+import { MediaImg } from "@/components/media-img";
 
 /** OF 8.6 / EV 8.6 / BO 8.6, shown once, below the content (Rule 10.2.6). The word "verified" is never used (Rule 10.2.1). */
 const NO_GUARANTEE: Record<SharedItemKind, React.ReactNode> = {
@@ -102,8 +103,7 @@ export function ItemDetailView({ data, preview, hrefBase }: { data: PublicAuctio
       {item.images.length > 0 && (
         <div className="flex snap-x gap-2 overflow-x-auto pb-1">
           {item.images.map((u, i) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={u} src={u} alt={`${item.title}, photo ${i + 1} of ${item.images.length}`} className="h-56 w-auto shrink-0 snap-start rounded-2xl object-cover sm:h-72" />
+            <MediaImg key={u} src={u} alt={`${item.title}, photo ${i + 1} of ${item.images.length}`} className="h-56 w-auto min-w-24 shrink-0 snap-start rounded-2xl object-cover sm:h-72" />
           ))}
         </div>
       )}

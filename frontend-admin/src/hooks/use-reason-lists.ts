@@ -2,7 +2,6 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { settingsService } from "@/services/settings.service";
-import { useMocks } from "@/config/env";
 import { ACCOUNT_ACTION_REASONS, ACTION_REASONS, CHAT_OPEN_REASONS, DAYS_REASONS, LISTING_ACTION_REASONS } from "@/constants/reasons";
 
 /** Launch lists, used until the editable lists load (AP 4.4 launch reasons). */
@@ -19,7 +18,7 @@ const LAUNCH: Record<string, readonly string[]> = {
  * Keys: `action:<moderation action>`, `account:<kind>`, `listing:<kind>`, `days`, `chat_open`.
  */
 export function useReasonLists(): (id: string) => readonly string[] {
-  // The API takes its reasons from fixed server lists (backend/src/reports/report-reasons.ts), so the launch lists are the truth there.
-  const query = useQuery({ queryKey: ["reason-lists"], queryFn: settingsService.reasonLists, refetchInterval: false, staleTime: 60_000, enabled: useMocks });
+  // The launch lists, replaced by what a Super Admin saved (the API checks a decision reason against the same saved list).
+  const query = useQuery({ queryKey: ["reason-lists"], queryFn: settingsService.reasonLists, refetchInterval: false, staleTime: 60_000 });
   return (id: string) => query.data?.find((l) => l.id === id)?.reasons ?? LAUNCH[id] ?? [];
 }

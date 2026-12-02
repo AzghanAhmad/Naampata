@@ -9,6 +9,8 @@ import { usePermissions } from "@/hooks/use-permission";
 import type { ItemDetail } from "@/types/item";
 import type { ModerationAction } from "@/types/moderation";
 import type { PermissionKey } from "@/types/permission";
+import { useQueryClient } from "@tanstack/react-query";
+import { useOfferAction } from "@/features/offers/hooks/use-offers";
 import { useItemDecision } from "../hooks/use-items";
 
 /** The API moves a post REMOVED from Pending, Scheduled or Live and back only from Removed; a review is removed or restored the same way. */
@@ -28,21 +30,47 @@ export function ItemActions({ item }: { item: ItemDetail }) {
   const reasonsFor = useReasonLists();
   const [action, setAction] = useState<ModerationAction | null>(null);
   const decide = useItemDecision(() => setAction(null));
+  const qc = useQueryClient();
+  const [review, setReview] = useState<"approve" | "decline" | null>(null);
+  const reviewAct = useOfferAction(() => {
+    setReview(null);
+    qc.invalidateQueries({ queryKey: ["items"] });
+  });
 
   const key: PermissionKey = item.type === "review" ? "review.moderate" : "listing.moderate";
+  const canDecide = item.type !== "review" && item.backendStatus === "PENDING" && held.includes(key);
   const actions = held.includes(key) ? validActions(item) : [];
-  if (actions.length === 0) return null;
+  if (actions.length === 0 && !canDecide) return null;
 
   return (
     <Card>
       <CardHeader title="Actions" description="One item, one decision, one log entry." />
       <CardBody className="flex flex-wrap gap-2">
+        {canDecide && (
+          <>
+            <Button variant="navy" size="sm" onClick={() => setReview("approve")}>Approve</Button>
+            <Button variant="danger" size="sm" onClick={() => setReview("decline")}>Decline</Button>
+          </>
+        )}
         {actions.map((a) => (
           <Button key={a} variant={a === "remove" ? "danger" : "navy"} size="sm" onClick={() => setAction(a)}>
             {ACTION_LABELS[a]}
           </Button>
         ))}
       </CardBody>
+      {review && (
+        <ReasonDialog
+          open
+          onClose={() => setReview(null)}
+          title={`${review === "approve" ? "Approve" : "Decline"}: ${item.title}`}
+          description={review === "approve" ? "Approves the post. It becomes public once it also has paid days. The owner is notified." : "Sends the post back to the owner as a draft with your reason. The owner is notified."}
+          reasons={review === "approve" ? ["Passed the check"] : ["Misleading or unclear", "Photo or wording not allowed", "Wrong place or scope", "Missing information", "Other"]}
+          confirmLabel={review === "approve" ? "Approve" : "Decline"}
+          tone={review === "decline" ? "danger" : "default"}
+          pending={reviewAct.isPending}
+          onConfirm={(v) => reviewAct.mutate({ offerId: item.id, kind: review, reason: v.reason, note: v.note || undefined })}
+        />
+      )}
       {action && (
         <ReasonDialog
           open

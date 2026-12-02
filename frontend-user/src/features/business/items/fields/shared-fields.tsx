@@ -13,6 +13,7 @@ import type { ItemKind } from "@/types/item";
 import { computedAuctionEnd, validateSearchTerm, type ItemValues } from "../../schemas/item.schema";
 import { TagInput } from "../../components/primitives";
 import { ChoiceField, useErr } from "./field-utils";
+import { MediaImg } from "@/components/media-img";
 
 const I = LIMITS.item;
 /** Rule 4.3.1 table: which delivery types each feature offers. HYBRID is shown as "In person and online". */
@@ -46,8 +47,7 @@ function ImagesField({ required }: { required: boolean }) {
         <div className="flex flex-wrap gap-2">
           {field.value.map((url, i) => (
             <div key={url} className="relative h-20 w-20 overflow-hidden rounded-xl bg-canvas">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={url} alt={`Image ${i + 1}${i === 0 ? " (thumbnail)" : ""}`} className="h-full w-full object-cover" />
+              <MediaImg src={url} alt={`Image ${i + 1}${i === 0 ? " (thumbnail)" : ""}`} className="h-full w-full object-cover" />
               <button type="button" aria-label={`Remove image ${i + 1}`} className="absolute top-1 right-1 rounded bg-white/90 p-0.5" onClick={() => field.onChange(field.value.filter((u) => u !== url))}><X className="h-3.5 w-3.5" /></button>
             </div>
           ))}

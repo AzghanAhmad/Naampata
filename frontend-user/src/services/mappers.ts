@@ -285,10 +285,21 @@ type StoredDetails = {
 
 export const storedDetails = (l: Pick<ApiListing, "details">): StoredDetails => (l.details ?? {}) as StoredDetails;
 
-/** An upload path such as /uploads/x.jpg is made absolute against the API origin so it loads from any page. */
+/**
+ * An upload path such as /uploads/x.jpg is made absolute against the API origin so it loads from any page. A stored
+ * absolute URL that points at an /uploads/ file on some other origin (a localhost address saved while the API's
+ * PUBLIC_API_URL was unset, or an old host) is moved onto the current API origin, so a wrong stored origin never breaks the photo.
+ */
 export function absoluteMediaUrl(url: string): string {
-  if (!url.startsWith("/")) return url;
-  try { return new URL(url, env.apiUrl).toString(); } catch { return url; }
+  if (!url || url.startsWith("data:") || url.startsWith("blob:")) return url;
+  const apiOrigin = (() => { try { return env.apiUrl ? new URL(env.apiUrl).origin : ""; } catch { return ""; } })();
+  if (url.startsWith("/")) return apiOrigin ? `${apiOrigin}${url}` : url;
+  try {
+    const u = new URL(url);
+    const m = u.pathname.match(/\/uploads\/[^/]+$/);
+    if (apiOrigin && m && u.origin !== apiOrigin) return `${apiOrigin}${m[0]}`;
+  } catch { /* not a URL: leave it for the browser */ }
+  return url;
 }
 
 export function toItem(l: ApiListing): ItemBase & { details?: ItemDetails } {

@@ -10,7 +10,9 @@ import { computeVisibleUntil } from "@/features/items/lib/time";
 import { ITEM_LABELS, REACH_BADGE, type ItemBase, type ItemKind } from "@/types/item";
 import { useItems } from "../hooks/use-business";
 import { ItemActions } from "./item-actions";
+import { itemHref } from "./item-paths";
 import { itemStatusBadge, STATE_GROUPS } from "./item-rules";
+import { MediaImg } from "@/components/media-img";
 
 const KINDS: ItemKind[] = ["OFFER", "EVENT", "AUCTION", "OPPORTUNITY"];
 const START_LABEL: Record<ItemKind, string> = { OFFER: "Deal starts", EVENT: "Event starts", AUCTION: "Auction starts", OPPORTUNITY: "Visible from" };
@@ -26,11 +28,10 @@ function columns(kind: ItemKind): Column<ItemBase>[] {
       cell: (i) => (
         <div className="flex min-w-0 items-center gap-3">
           {i.images[0] ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={i.images[0]} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" />
+            <MediaImg src={i.images[0]} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" />
           ) : null}
           <div className="min-w-0">
-          <Link href={`/account/business/items/${i.id}`} className="font-medium text-ink hover:underline">{i.title || "Untitled draft"}</Link>
+          <Link href={itemHref(i.kind, i.id)} className="font-medium text-ink hover:underline">{i.title || "Untitled draft"}</Link>
           {i.removal && <p className="mt-0.5 text-caption text-danger">{i.removal.reason}</p>}
           {i.state === "PENDING" && i.checkFailure && <p className="mt-0.5 text-caption text-danger">{i.checkFailure.reason}</p>}
           {i.appealSubmittedAt && <p className="mt-0.5 text-caption">Appeal sent</p>}

@@ -4,6 +4,11 @@ export interface IndexStatus {
   lastRebuildBy: string | null;
   /** Rows that differ between the index and the database (S 11.2.1). */
   mismatches: number;
+  /** False when search reads the database (or an outside engine) directly: there is no index here to rebuild. */
+  rebuildAvailable?: boolean;
+  /** Why a rebuild is not offered. */
+  note?: string;
+  provider?: string;
 }
 
 export interface CacheClear {
@@ -39,11 +44,12 @@ export interface SearchHealth {
   indexed: number;
   searchableInDatabase: number;
   requestsPerMinute: number;
-  medianAnswerMs: number;
-  p95AnswerMs: number;
-  failures24h: number;
-  indexLagSeconds: number;
-  cache: { hitRatePercent: number; clearsFired: number; warmJobsDone: number };
+  /** null: the API does not record this measure. */
+  medianAnswerMs: number | null;
+  p95AnswerMs: number | null;
+  failures24h: number | null;
+  indexLagSeconds: number | null;
+  cache: { hitRatePercent: number; clearsFired: number; warmJobsDone: number } | null;
   rateLimitHits: { who: string; kind: "account" | "IP"; limit: string; hits: number }[];
   /** S 11.2.2: only accounts already flagged for abuse; never a free look-up. */
   flaggedAccountSearches: { accountId: string; searches30d: number; flaggedFor: string }[];

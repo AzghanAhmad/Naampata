@@ -16,7 +16,6 @@ import { ListingActions } from "@/features/listings/components/listing-actions";
 import { HistoryList } from "@/features/accounts/components/account-records";
 import { COUNTRY_NAME } from "@/constants/geo";
 import { formatDate } from "@/lib/format";
-import { useMocks } from "@/config/env";
 
 type Tab = "overview" | "details" | "history" | "reports" | "analytics" | "actions";
 
@@ -44,8 +43,7 @@ export default function ListingDetailPage() {
                 { value: "details", label: "Details" },
                 { value: "history", label: "History" },
                 { value: "reports", label: "Reports", count: l.reports.length },
-                // NO BACKEND YET: per-business analytics exist only in mock mode.
-                ...(useMocks ? [{ value: "analytics" as const, label: "Analytics" }] : []),
+                { value: "analytics", label: "Analytics" },
                 { value: "actions", label: "Actions" },
               ]}
             />

@@ -28,7 +28,7 @@ export interface ApiCity {
   slug: string;
   latitude: number | null;
   longitude: number | null;
-  radiusKm: number;
+  radiusKm: number | null;
   timeZone: string | null;
   hidden: boolean;
   region: { id: string; name: string } | null;
