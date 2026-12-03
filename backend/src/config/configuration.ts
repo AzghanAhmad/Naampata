@@ -10,7 +10,7 @@ export interface AppConfig {
   throttle: { ttlSeconds: number; limit: number };
   adminLock: { attempts: number; windowMinutes: number; lockMinutes: number; totpIssuer: string; require2fa: boolean };
   search: { provider: "database" | "google" | "opensearch"; googleApiKey: string; googleEngineId: string; opensearchUrl: string };
-  uploads: { dir: string; publicBase: string };
+  uploads: { dir: string; publicBase: string; cloudinary: { cloudName: string; apiKey: string; apiSecret: string; folder: string } };
   google: { clientId: string };
   apple: { clientId: string };
   support: { email: string };
@@ -58,6 +58,13 @@ export default (): AppConfig => ({
   uploads: {
     dir: process.env.UPLOAD_DIR ?? "./uploads",
     publicBase: process.env.PUBLIC_API_URL ?? `http://localhost:${process.env.PORT ?? 4000}`,
+    // When all three Cloudinary values are set, images go to Cloudinary instead of the local disk.
+    cloudinary: {
+      cloudName: process.env.CLOUDINARY_CLOUD_NAME ?? "",
+      apiKey: process.env.CLOUDINARY_API_KEY ?? "",
+      apiSecret: process.env.CLOUDINARY_API_SECRET ?? "",
+      folder: process.env.CLOUDINARY_FOLDER ?? "naampata",
+    },
   },
   support: { email: process.env.SUPPORT_EMAIL ?? "" },
   email: {

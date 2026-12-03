@@ -29,6 +29,8 @@ const nextConfig: NextConfig = {
       // Mock imagery only. Production photos come from the public storage area through Cloudflare (TS 4.5.1).
       { protocol: "https", hostname: "picsum.photos" },
       { protocol: "https", hostname: "fastly.picsum.photos" },
+      // Photos stored on Cloudinary.
+      { protocol: "https", hostname: "res.cloudinary.com" },
       // Photos uploaded through the API (POST /uploads) are served from the API's own /uploads path.
       ...(apiUrl ? [{ protocol: apiUrl.protocol.replace(":", "") as "http" | "https", hostname: apiUrl.hostname, port: apiUrl.port, pathname: "/uploads/**" }] : []),
     ],

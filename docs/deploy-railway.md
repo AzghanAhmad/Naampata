@@ -189,3 +189,16 @@ If the Google button does not appear or says the origin is not allowed: the fron
 2. Edit the Services ID, enable *Sign in with Apple* -> Configure: Primary App ID = the App ID above; **Domains** = `<frontend-user-domain>` (no https://); **Return URLs** = `https://<frontend-user-domain>/` (the popup flow needs one registered HTTPS URL; localhost is not accepted, so test on the deployed domain).
 3. Railway: backend `APPLE_CLIENT_ID=<services id>`; frontend-user `NEXT_PUBLIC_APPLE_CLIENT_ID=<same services id>` and `NEXT_PUBLIC_APPLE_REDIRECT_URI=https://<frontend-user-domain>/`. Redeploy both (the frontend must be rebuilt).
 4. Apple sends the user's name only on the first sign-in, and may give a private relay email (`...@privaterelay.appleid.com`); both are handled. Without the variables the page shows a disabled "Apple sign-in is not set up yet" button.
+
+## Image storage with Cloudinary (recommended)
+
+Set these on the **backend** service (no Railway Volume is needed). When all three are set, uploads go to Cloudinary and the returned URL is a `https://res.cloudinary.com/...` link:
+
+```
+CLOUDINARY_CLOUD_NAME=<cloud name>
+CLOUDINARY_API_KEY=<api key>
+CLOUDINARY_API_SECRET=<api secret>   # secret: never commit it, never put it on the frontend
+CLOUDINARY_FOLDER=naampata           # optional
+```
+
+Without them the API falls back to local disk (`UPLOAD_DIR`), which needs a Volume.
