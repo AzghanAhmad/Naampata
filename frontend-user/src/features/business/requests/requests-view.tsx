@@ -78,6 +78,7 @@ function LeadCard({ lead, paid, tab }: { lead: ConsumerRequest; paid: boolean; t
             {lead.categories.map((c) => <Badge key={c} tone="navy">{c}</Badge>)}
             {lead.unseen && !ended && <Badge tone="success" dot>New</Badge>}
             {lead.wider && <Badge tone="warning">Wider match</Badge>}
+            {lead.edited && <Badge tone="neutral">Edited</Badge>}
             {endBadge && <Badge tone="neutral">{endBadge}</Badge>}
           </div>
         </div>

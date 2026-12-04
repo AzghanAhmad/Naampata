@@ -71,7 +71,7 @@ export default function MyRequestsPage() {
               <li key={r.id} className={isActive(r) ? "rounded-2xl border border-line bg-surface p-5 shadow-card" : "rounded-2xl border border-line bg-surface p-5 opacity-80"}>
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <h2 className="text-card-title">{r.title}</h2>
+                    <h2 className="text-card-title">{r.title}{r.edited && <span className="ml-2 align-middle text-caption font-normal">Edited</span>}</h2>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5">
                       <Badge tone="brand">{reachBadge(r.where)}</Badge>
                       {r.categories.map((c) => <Badge key={c} tone="navy">{c}</Badge>)}
@@ -95,6 +95,7 @@ export default function MyRequestsPage() {
                   <div className="flex flex-wrap gap-2">
                     {r.responses > 0 && r.state !== "REMOVED" && <ButtonLink href="/account/messages" variant="outline" size="sm">View responses</ButtonLink>}
                     {r.state === "LIVE" && <Button size="sm" variant="secondary" onClick={() => setConfirm({ kind: "solve", r })}>Mark as Solved</Button>}
+                    {r.state === "LIVE" && !locked && <ButtonLink size="sm" variant="outline" href={`/account/requests/${r.id}/edit`}>Edit</ButtonLink>}
                     {canRepost && <ButtonLink size="sm" variant="outline" href={`/account/requests/new?from=${r.id}`}>Repost</ButtonLink>}
                     {r.state !== "REMOVED" && <Button size="sm" variant="ghost" onClick={() => setConfirm({ kind: "delete", r })}>Delete</Button>}
                   </div>

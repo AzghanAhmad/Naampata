@@ -19,7 +19,7 @@ const LINK = /(https?:\/\/|www\.)\S+/i;
 
 const select = {
   id: true, title: true, description: true, categoryId: true, cityId: true, countryCode: true, budget: true, status: true, createdAt: true,
-  scope: true, categoryIds: true, cityIds: true, radiusKm: true, matchedCount: true, responseCount: true, matchedAt: true, expiresAt: true, photos: true,
+  scope: true, categoryIds: true, cityIds: true, radiusKm: true, matchedCount: true, responseCount: true, matchedAt: true, expiresAt: true, photos: true, editedAt: true,
 } satisfies Prisma.ConsumerRequestSelect;
 
 @Injectable()
@@ -77,18 +77,11 @@ export class RequestsService implements OnApplicationBootstrap {
     return { requests: rows.length, matched };
   }
 
-  async create(user: Principal, dto: CreateRequestDto) {
-    const me = await this.prisma.user.findUnique({ where: { id: user.id }, select: { requestsRestrictedAt: true } });
-    if (me?.requestsRestrictedAt) throw new ForbiddenException("Your account cannot post new Requests right now. Contact support if you think this is a mistake.");
+  /** Validation shared by create and edit: same text rules, photo rules, category / city checks and scope handling. */
+  private async prepare(userId: string, dto: CreateRequestDto, excludeId?: string) {
     if (LINK.test(dto.title + " " + dto.description)) throw new BadRequestException("Requests cannot contain links.");
-    const since = new Date(Date.now() - 86_400_000);
-    const mine = await this.prisma.business.findUnique({ where: { ownerId: user.id }, select: { plan: true } });
-    const perDay = mine?.plan === PlanTier.PAID ? REQUESTS_PER_DAY.PAID : REQUESTS_PER_DAY.FREE;
-    // Every row counts, closed or deleted ones too (RQ 6.2).
-    const today = await this.prisma.consumerRequest.count({ where: { userId: user.id, createdAt: { gte: since } } });
-    if (today >= perDay) throw new ConflictException(`You've reached today's limit of ${perDay} requests. Try again tomorrow.${perDay === REQUESTS_PER_DAY.FREE ? ` Paid Plan allows up to ${REQUESTS_PER_DAY.PAID} a day.` : ""}`);
     const same = (t: string) => t.toLowerCase().replace(/\s+/g, " ").trim();
-    const open = (await this.prisma.consumerRequest.findMany({ where: { userId: user.id, status: ConsumerRequestStatus.OPEN, expiresAt: { gt: new Date() } }, select: { title: true, description: true }, take: 50 })) ?? [];
+    const open = (await this.prisma.consumerRequest.findMany({ where: { userId, status: ConsumerRequestStatus.OPEN, expiresAt: { gt: new Date() }, ...(excludeId ? { id: { not: excludeId } } : {}) }, select: { title: true, description: true }, take: 50 })) ?? [];
     if (open.some((r) => same(r.title + r.description) === same(dto.title + dto.description)))
       throw new ConflictException("You already have a request with the same text. Change the text, or manage the existing request in My Requests.");
     const photos = [...new Set(dto.photos ?? [])].slice(0, MAX_REQUEST_PHOTOS);
@@ -109,12 +102,25 @@ export class RequestsService implements OnApplicationBootstrap {
     const scope = dto.scope ?? (cityIds.length ? "LOCAL" : countryCode ? "NATIONAL" : "INTERNATIONAL");
     if (scope === "LOCAL" && !cityIds.length) throw new BadRequestException("Choose a city for a local request.");
 
+    return { photos, cityIds, categoryIds, countryCode: scope === "INTERNATIONAL" ? null : countryCode ?? null, scope, radiusKm: scope === "LOCAL" ? dto.radiusKm ?? null : null };
+  }
+
+  async create(user: Principal, dto: CreateRequestDto) {
+    const me = await this.prisma.user.findUnique({ where: { id: user.id }, select: { requestsRestrictedAt: true } });
+    if (me?.requestsRestrictedAt) throw new ForbiddenException("Your account cannot post new Requests right now. Contact support if you think this is a mistake.");
+    const since = new Date(Date.now() - 86_400_000);
+    const mine = await this.prisma.business.findUnique({ where: { ownerId: user.id }, select: { plan: true } });
+    const perDay = mine?.plan === PlanTier.PAID ? REQUESTS_PER_DAY.PAID : REQUESTS_PER_DAY.FREE;
+    // Every row counts, closed or deleted ones too (RQ 6.2).
+    const today = await this.prisma.consumerRequest.count({ where: { userId: user.id, createdAt: { gte: since } } });
+    if (today >= perDay) throw new ConflictException(`You've reached today's limit of ${perDay} requests. Try again tomorrow.${perDay === REQUESTS_PER_DAY.FREE ? ` Paid Plan allows up to ${REQUESTS_PER_DAY.PAID} a day.` : ""}`);
+    const { photos, cityIds, categoryIds, countryCode, scope, radiusKm } = await this.prepare(user.id, dto);
+
     const row = await this.prisma.consumerRequest.create({
       data: {
         userId: user.id, title: dto.title, description: dto.description,
         categoryId: categoryIds[0] ?? null, cityId: cityIds[0] ?? null, categoryIds, cityIds,
-        countryCode: scope === "INTERNATIONAL" ? null : countryCode ?? null,
-        scope, radiusKm: scope === "LOCAL" ? dto.radiusKm ?? null : null, budget: dto.budget ?? null,
+        countryCode, scope, radiusKm, budget: dto.budget ?? null,
         expiresAt: new Date(Date.now() + REQUEST_LIFETIME_MS),
         photos,
       },
@@ -127,6 +133,35 @@ export class RequestsService implements OnApplicationBootstrap {
     } catch (e) {
       this.log.error(`Matching request ${row.id} failed: ${(e as Error).message}`);
       return row;
+    }
+  }
+
+  /**
+   * Edit my own open request. Matching is re-run: businesses already matched keep their lead (and are told it was edited by the "Edited" marker),
+   * new fits are notified once, and leads that no longer fit are dropped only when the business never responded. An edit is not a new daily post.
+   */
+  async update(user: Principal, id: string, dto: CreateRequestDto) {
+    const row = await this.prisma.consumerRequest.findUnique({ where: { id }, select: { userId: true, status: true, expiresAt: true } });
+    if (!row || row.userId !== user.id) throw new NotFoundException("Request not found.");
+    if (row.status !== ConsumerRequestStatus.OPEN || (row.expiresAt && row.expiresAt <= new Date()))
+      throw new ConflictException("Only an open request can be edited. Post it again to start a new one.");
+    const { photos, cityIds, categoryIds, countryCode, scope, radiusKm } = await this.prepare(user.id, dto, id);
+    const updated = await this.prisma.consumerRequest.update({
+      where: { id },
+      data: { title: dto.title, description: dto.description, categoryId: categoryIds[0] ?? null, cityId: cityIds[0] ?? null, categoryIds, cityIds, countryCode, scope, radiusKm, budget: dto.budget ?? null, photos, editedAt: new Date() },
+      select,
+    });
+    try {
+      const found = await findMatches(this.prisma, { userId: user.id, scope, categoryIds, cityIds, countryCode, radiusKm });
+      const keep = new Set(found.map((f) => f.id));
+      const existing = (await this.prisma.requestMatch.findMany({ where: { requestId: id }, select: { businessId: true, threadId: true, respondedAt: true } })) ?? [];
+      const drop = existing.filter((m) => !keep.has(m.businessId) && !m.threadId && !m.respondedAt).map((m) => m.businessId);
+      if (drop.length) await this.prisma.requestMatch.deleteMany({ where: { requestId: id, businessId: { in: drop } } });
+      const matched = await this.match({ id, userId: user.id, title: updated.title, scope, categoryIds, cityIds, countryCode, radiusKm });
+      return { ...updated, matchedCount: matched, matchedAt: new Date() };
+    } catch (e) {
+      this.log.error(`Re-matching edited request ${id} failed: ${(e as Error).message}`);
+      return updated;
     }
   }
 

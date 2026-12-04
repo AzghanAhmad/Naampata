@@ -11,7 +11,7 @@ import { shortCode, slugify } from "../common/utils/slug";
 import type { Principal } from "../common/interfaces/principal";
 import { CreateListingDto, UpdateListingDto } from "./dto/listing-fields.dto";
 import { ListingQueryDto, ListingSort, MyListingsQueryDto } from "./dto/listing-query.dto";
-import { EDITABLE_STATUSES, cannotSubmitReason, validateListing } from "./listing-rules";
+import { APPROVED_STATUSES, EDITABLE_STATUSES, bidCount, bidLockedChanges, cannotSubmitReason, materialChanges, validateListing, type EditableState } from "./listing-rules";
 
 const listingSelect = {
   id: true,
@@ -201,10 +201,27 @@ export class ListingsService {
     const row = await this.findRow(id);
     await this.access.requireManage(row.businessId, user.id);
     if (!EDITABLE_STATUSES.includes(row.status)) {
-      throw new ConflictException("A live or scheduled item cannot be edited. Duplicate it, change the copy and send that instead.");
+      throw new ConflictException("This post has ended or been removed, so it cannot be edited. Duplicate it, change the copy and send that instead.");
     }
-    const submitting = row.status === ListingStatus.PENDING || !!dto.submit;
+    const approved = APPROVED_STATUSES.includes(row.status);
+    // A Draft (including a declined one) is free to edit; Pending stays Pending; a Live or Scheduled post is re-reviewed if the edit is material.
+    const submitting = row.status !== ListingStatus.DRAFT || !!dto.submit;
     if (dto.submit && row.status === ListingStatus.DRAFT) {
+      const { role: _r, business } = await this.access.roleOf(row.businessId, user.id);
+      const why = cannotSubmitReason(business.status);
+      if (why) throw new ConflictException(why);
+    }
+    const edit: Partial<EditableState> = {
+      title: dto.title, categoryId: dto.categoryId, reachLevel: dto.reachLevel, reachPlace: dto.reachPlace, reachCountries: dto.reachCountries, reachCityOther: dto.reachCityOther,
+      visibleFrom: dto.visibleFrom, visibleUntil: dto.visibleUntil, startsAt: dto.startsAt, endsAt: dto.endsAt, details: dto.details,
+    };
+    if (approved && row.kind === ListingKind.AUCTION && bidCount(row.details) > 0) {
+      const locked = bidLockedChanges(row, edit);
+      if (locked.length) throw new ConflictException(`This auction already has bids, so its ${locked.join(", ")} cannot be changed.`);
+    }
+    const material = approved ? materialChanges(row, edit) : [];
+    const sendBack = material.length > 0;
+    if (sendBack) {
       const { role: _r, business } = await this.access.roleOf(row.businessId, user.id);
       const why = cannotSubmitReason(business.status);
       if (why) throw new ConflictException(why);
@@ -224,12 +241,13 @@ export class ListingsService {
     validateListing(merged, submitting);
     await this.assertCategory(row.kind, dto.categoryId);
 
+    const nextStatus = sendBack ? ListingStatus.PENDING : dto.submit && row.status === ListingStatus.DRAFT ? ListingStatus.PENDING : undefined;
     return this.prisma.$transaction(async (tx) => {
       if (dto.images) {
         await tx.listingMedia.deleteMany({ where: { listingId: id } });
         await tx.listingMedia.createMany({ data: dto.images.map((url, i) => ({ listingId: id, url, sortOrder: i })) });
       }
-      return tx.listing.update({
+      const saved = await tx.listing.update({
         where: { id },
         data: {
           title: dto.title?.trim(),
@@ -245,10 +263,23 @@ export class ListingsService {
           endsAt: dto.endsAt,
           searchTerms: dto.searchTerms?.map((t) => t.toLowerCase()),
           details: dto.details as Prisma.InputJsonValue | undefined,
-          status: dto.submit && row.status === ListingStatus.DRAFT ? ListingStatus.PENDING : undefined,
+          status: nextStatus,
         },
         select: listingSelect,
       });
+      // Changes to an approved post are audited; a material one also puts it back in the admin Review Queue (PENDING). Paid days are untouched.
+      if (approved) {
+        await this.audit.recordInTx(tx, {
+          actorId: user.id,
+          actorType: ActorType.USER,
+          action: sendBack ? "LISTING_SENT_BACK_FOR_REVIEW" : "LISTING_UPDATED",
+          resourceType: "Listing",
+          resourceId: id,
+          oldValue: { status: row.status, daysBought: row.daysBought, daysUsed: row.daysUsed },
+          newValue: { status: nextStatus ?? row.status, changed: sendBack ? material : Object.keys(dto).filter((k) => k !== "submit") },
+        });
+      }
+      return saved;
     });
   }
 

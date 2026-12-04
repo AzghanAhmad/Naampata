@@ -52,6 +52,44 @@ describe("selectByPlace", () => {
 });
 
 describe("RequestsService", () => {
+  describe("update", () => {
+    const dto = { title: "Piano tuning again", description: "Upright piano needs tuning", countryCode: "PK" };
+    const open = { userId: "u1", status: "OPEN", expiresAt: new Date(Date.now() + 86_400_000) };
+
+    it("edits an open request without counting a new daily post, marks it edited and drops only unanswered leads that no longer fit", async () => {
+      const { svc, prisma } = setup();
+      prisma.consumerRequest.findUnique.mockResolvedValue(open);
+      prisma.consumerRequest.update.mockResolvedValue({ id: "r1", title: dto.title });
+      prisma.business.findMany.mockResolvedValue([{ id: "bz", ownerId: "o1", serviceArea: null, location: { countryCode: "PK", cityId: null, latitude: null, longitude: null } }]);
+      prisma.requestMatch.findMany.mockResolvedValue([
+        { businessId: "gone", threadId: null, respondedAt: null },
+        { businessId: "answered", threadId: "t1", respondedAt: new Date() },
+        { businessId: "bz", threadId: null, respondedAt: null },
+      ]);
+      prisma.requestMatch.deleteMany = jest.fn();
+      await svc.update(user, "r1", dto);
+      expect(prisma.consumerRequest.count).not.toHaveBeenCalled();
+      expect(prisma.consumerRequest.update.mock.calls[0][0].data.editedAt).toBeInstanceOf(Date);
+      expect(prisma.requestMatch.deleteMany).toHaveBeenCalledWith({ where: { requestId: "r1", businessId: { in: ["gone"] } } });
+    });
+
+    it("refuses someone else's, closed and expired requests", async () => {
+      const { svc, prisma } = setup();
+      prisma.consumerRequest.findUnique.mockResolvedValue({ ...open, userId: "other" });
+      await expect(svc.update(user, "r1", dto)).rejects.toThrow(/not found/);
+      prisma.consumerRequest.findUnique.mockResolvedValue({ ...open, status: "CLOSED" });
+      await expect(svc.update(user, "r1", dto)).rejects.toBeInstanceOf(ConflictException);
+      prisma.consumerRequest.findUnique.mockResolvedValue({ ...open, expiresAt: new Date(Date.now() - 1000) });
+      await expect(svc.update(user, "r1", dto)).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it("blocks links like create does", async () => {
+      const { svc, prisma } = setup();
+      prisma.consumerRequest.findUnique.mockResolvedValue(open);
+      await expect(svc.update(user, "r1", { ...dto, description: "see https://x.com for details" })).rejects.toBeInstanceOf(BadRequestException);
+    });
+  });
+
   it("creates an open request, takes the country from the city, matches businesses and notifies their owners", async () => {
     const { svc, prisma, notifications } = setup();
     prisma.city.findMany.mockResolvedValue([{ countryCode: "PK", id: "khi", latitude: 24.86, longitude: 67.0 }]);

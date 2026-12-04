@@ -87,6 +87,9 @@ export function itemToValues(item: OwnerItem, listing: OwnerListing): ItemValues
     reachCityOther: item.reach.cityOther ?? "",
     farDeclaration: item.farCityDeclaration ?? "",
     timezone: tz,
+    approved: item.state === "LIVE" || item.state === "SCHEDULED",
+    // An opportunity was confirmed when it was first sent; editing it does not ask again.
+    confirm: item.kind === "OPPORTUNITY" ? true : base.confirm,
     visibleFrom: local(item.visibleFrom),
     startsAt: local(item.startsAt),
     endsAt: item.endsComputed ? "" : local(item.endsAt),

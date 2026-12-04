@@ -72,6 +72,9 @@ export interface ConsumerRequest {
   budget?: string;
   where: { kind: "CITIES"; cities: string[]; radiusKm?: number } | { kind: "COUNTRY"; country: string } | { kind: "WORLDWIDE" };
   photos: string[];
+  /** The poster changed it after posting; matched businesses see an "Edited" marker. */
+  edited?: boolean;
+  countryCode?: string;
   state: RequestState;
   responses: number;
   /** How many businesses the request was delivered to (set by the API). */

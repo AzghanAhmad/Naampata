@@ -17,7 +17,7 @@ import type { TimeWindow } from "@/types/common";
 import { useItem, useMyListing } from "../hooks/use-business";
 import { QueryBoundary, StatTile } from "../components/primitives";
 import { ItemActions } from "./item-actions";
-import { FLAG_NOTICE, allowedActions, itemStatusBadge, liveEditHint } from "./item-rules";
+import { FLAG_NOTICE, allowedActions, itemStatusBadge } from "./item-rules";
 import { CanonicalPath } from "./canonical-path";
 import { PackScreen } from "./pack-screen";
 import { ITEM_LIST_LABEL, itemHref, itemListHref } from "./item-paths";
@@ -143,9 +143,6 @@ function OwnerItemView({ item, listing }: { item: OwnerItem; listing: OwnerListi
         {item.flags?.map((f) => <Notice key={f} tone={FLAG_NOTICE[f].tone}>{FLAG_NOTICE[f].text}</Notice>)}
         {item.state === "CANCELLED" && item.republishedAsId && (
           <Notice tone="info">Its page shows <Link href={itemHref(item.kind, item.republishedAsId)} className="font-medium underline">Re-published with new details</Link>.</Notice>
-        )}
-        {can.editGreyed && (
-          <Notice tone="info">{liveEditHint(item.kind)} Buying days is not an edit.</Notice>
         )}
       </div>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">

@@ -65,6 +65,8 @@ export const itemSchema = z
       terms: z.string().max(AUCTION_LIMITS.terms),
     }),
     confirm: z.boolean(),
+    /** Editing a Live or Scheduled item: its Visible from has already passed on purpose, so that check is skipped. */
+    approved: z.boolean(),
     details: z.record(z.string(), z.union([z.string(), z.array(z.string()), z.boolean()]).optional()),
   })
   .superRefine((v, ctx) => {
@@ -91,7 +93,7 @@ export const itemSchema = z
     if (v.farRequired && !v.farDeclaration) add("farDeclaration", "Say how you serve this city.");
 
     if (!v.visibleFrom) add("visibleFrom", "This time has already passed.");
-    else if (toMs(v.visibleFrom) < Date.now() - 60_000) add("visibleFrom", "This time has already passed.");
+    else if (!v.approved && toMs(v.visibleFrom) < Date.now() - 60_000) add("visibleFrom", "This time has already passed.");
     const from = toMs(v.visibleFrom);
     const start = toMs(v.startsAt);
     const end = toMs(v.endsAt);
@@ -180,6 +182,6 @@ export function itemDefaults(kind: ItemKind, place: { cityId: string; cityName: 
     // AU 4.1 field 17: Auction starts has no default.
     startsAt: kind === "OFFER" ? now : "", endsAt: kind === "OPPORTUNITY" ? boEnd : "",
     auction: { biddingLink: "", biddingMethod: "", reserve: "", startingPrice: "", viewingTimes: "", howToTakePart: "", terms: "" },
-    confirm: false, details: {},
+    confirm: false, approved: false, details: {},
   };
 }

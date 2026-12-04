@@ -23,6 +23,7 @@ export interface ApiRequest {
   responseCount?: number;
   expiresAt?: string | null;
   photos?: string[];
+  editedAt?: string | null;
   /** Business feed only. */
   wider?: boolean;
   unseen?: boolean;
@@ -82,6 +83,8 @@ async function toRequest(r: ApiRequest): Promise<ConsumerRequest> {
     budget: r.budget ?? undefined,
     where,
     photos: r.photos ?? [],
+    edited: !!r.editedAt || undefined,
+    countryCode: r.countryCode ?? undefined,
     photoCount: r.photoCount ?? r.photos?.length ?? 0,
     detailsLocked: r.detailsLocked || undefined,
     wider: r.wider || undefined,
@@ -103,6 +106,10 @@ const many = async (rows: ApiRequest[]) => Promise.all(rows.map(toRequest));
 export const requestsService = {
   async create(input: NewRequestInput): Promise<ConsumerRequest> {
     return toRequest(await api.post<ApiRequest>("/requests", input));
+  },
+  /** Edit my open request; matching is re-run on the server and the request is marked Edited. */
+  async update(id: string, input: NewRequestInput): Promise<ConsumerRequest> {
+    return toRequest(await api.patch<ApiRequest>(`/requests/${id}`, input));
   },
   async mine(): Promise<ConsumerRequest[]> {
     return many((await api.page<ApiRequest>("/requests/mine", { query: { limit: 100 } })).items);

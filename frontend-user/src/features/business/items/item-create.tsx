@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Button, ButtonLink, Card, CardBody, CardHeader, Modal, Notice, Radio, Tabs, toast } from "@/components/ui";
+import { Button, ButtonLink, Card, CardBody, CardHeader, ConfirmDialog, Modal, Notice, Radio, Tabs, toast } from "@/components/ui";
 import { PageHeader } from "@/components/layout/page-header";
 import { ApiError, errorMessage } from "@/lib/api-client";
 import { browserZone, utcToZonedInput } from "@/features/items/lib/time";
@@ -19,7 +19,7 @@ import { ReachField } from "./fields/reach-field";
 import { changedFields, itemToValues, valuesToInput } from "./item-mapping";
 import { useCityInfo, useItemFlow } from "./use-items";
 import { applyServerErrors } from "./server-errors";
-import { canEdit, liveEditHint } from "./item-rules";
+import { REVIEW_WARNING, canEdit, isApproved, needsReview } from "./item-rules";
 import { CanonicalPath } from "./canonical-path";
 import { ITEM_LIST_LABEL, itemEditHref, itemHref, itemListHref } from "./item-paths";
 
@@ -27,7 +27,7 @@ const KINDS: ItemKind[] = ["OFFER", "EVENT", "AUCTION", "OPPORTUNITY"];
 const CATS: Record<ItemKind, readonly string[]> = { OFFER: OFFER_CATEGORIES, EVENT: EVENT_CATEGORIES, AUCTION: AUCTION_CATEGORIES, OPPORTUNITY: OPPORTUNITY_TYPES };
 const TITLE_LABEL: Record<ItemKind, string> = { OFFER: "Headline", EVENT: "Title", AUCTION: "Title", OPPORTUNITY: "Title" };
 
-type Conflict = { fields: (keyof OwnerItemInput)[]; theirs: Partial<OwnerItemInput>; mine: Partial<OwnerItemInput>; then?: "submit" };
+type Conflict = { fields: (keyof OwnerItemInput)[]; theirs: Partial<OwnerItemInput>; mine: Partial<OwnerItemInput>; then?: "submit" | "keep" };
 
 /**
  * Rule 6.7.2 / AU 5.6: the item's zone is the venue city's for Events and Auctions, the business city's for an
@@ -78,6 +78,10 @@ function ItemForm({ kind, listing, item, copyMode, backHref = itemListHref(kind)
   const zoneLabel = useItemZone(kind, listing, form);
   const baseline = useRef<OwnerItemInput>(valuesToInput(initial, listing));
   const [conflict, setConflict] = useState<Conflict | null>(null);
+  const [reviewAsk, setReviewAsk] = useState<ItemValues | null>(null);
+  // Pending, Scheduled and Live items are saved in place (no Draft / Submit steps); a Live one may go back to review.
+  const inPlace = !!item && !copyMode && item.state !== "DRAFT";
+  const approved = !!item && isApproved(item);
   const baseAt = useRef(item?.updatedAt);
   const noun = ITEM_LABELS[kind].noun;
 
@@ -109,7 +113,7 @@ function ItemForm({ kind, listing, item, copyMode, backHref = itemListHref(kind)
     if (kind === "OFFER" && stale("startsAt")) form.setValue("startsAt", now);
   }
 
-  async function saveExisting(v: ItemValues, then?: "submit", forced?: Partial<OwnerItemInput>) {
+  async function saveExisting(v: ItemValues, then?: "submit" | "keep", forced?: Partial<OwnerItemInput>) {
     const next = valuesToInput(v, listing);
     const patch = forced ?? changedFields(baseline.current, next);
     try {
@@ -119,6 +123,10 @@ function ItemForm({ kind, listing, item, copyMode, backHref = itemListHref(kind)
       }
       baseline.current = next;
       if (!then) toast.success("Draft saved");
+      if (then === "keep") {
+        toast.success(approved && needsReview(patch, item) ? "Sent back for review" : "Changes saved", approved && needsReview(patch, item) ? "It stays hidden until approved; your paid days are kept." : undefined);
+        router.push(itemHref(kind, item!.id));
+      }
       if (then === "submit") {
         await flow.submitExisting.mutateAsync(item!.id);
         router.push(itemHref(kind, item!.id));
@@ -155,6 +163,11 @@ function ItemForm({ kind, listing, item, copyMode, backHref = itemListHref(kind)
     lock.current = true;
     setAction("submit");
     try {
+      if (item && inPlace) {
+        // A material change to a Live item asks first (the server re-checks).
+        if (approved && needsReview(changedFields(baseline.current, valuesToInput(v, listing)), baseline.current) && !reviewAsk) { setReviewAsk(v); return; }
+        return await saveExisting(v, "keep");
+      }
       if (item) return await saveExisting(v, "submit");
       try {
         const created = await flow.submit.mutateAsync(valuesToInput(v, listing));
@@ -178,6 +191,8 @@ function ItemForm({ kind, listing, item, copyMode, backHref = itemListHref(kind)
     <FormProvider {...form}>
       <form onSubmit={(e) => { refreshStaleTimes(); return form.handleSubmit(onSubmit, onInvalid)(e); }} noValidate className="space-y-5">
         {copyMode && <Notice tone="info">This is a copy. Pick the new place under Reach, check everything, then submit.</Notice>}
+        {approved && <Notice tone="warning" title="This post is approved">{REVIEW_WARNING} Changing a description, photos, search words, a link or price text applies straight away.</Notice>}
+        {item?.state === "PENDING" && !item.checkFailure && <Notice tone="info">This post is waiting for review. Saving changes keeps it in review.</Notice>}
         {item?.checkFailure && <Notice tone="danger" title="Sent back to fix">{item.checkFailure.reason}</Notice>}
         <Card><CardBody><BasicsFields kind={kind} categories={CATS[kind]} titleLabel={TITLE_LABEL[kind]} /></CardBody></Card>
         {kind !== "OFFER" && (
@@ -195,13 +210,22 @@ function ItemForm({ kind, listing, item, copyMode, backHref = itemListHref(kind)
             <DateFields kind={kind} zoneLabel={zoneLabel} />
           </CardBody>
         </Card>
-        <p className="text-caption">After it passes its check, you buy visibility days in the NAAMPATA app. A live {noun} can&apos;t be edited.</p>
+        <p className="text-caption">After it passes its check, you buy visibility days in the NAAMPATA app.</p>
         <div className="flex flex-wrap justify-end gap-2">
           <ButtonLink href={backHref} variant="outline">Back</ButtonLink>
-          <Button variant="secondary" onClick={onSaveDraft} disabled={working} loading={action === "draft"}>Save as draft</Button>
-          <Button type="submit" disabled={working} loading={action === "submit"}>Submit</Button>
+          {!inPlace && <Button variant="secondary" onClick={onSaveDraft} disabled={working} loading={action === "draft"}>Save as draft</Button>}
+          <Button type="submit" disabled={working} loading={action === "submit"}>{inPlace ? "Save changes" : "Submit"}</Button>
         </div>
       </form>
+      <ConfirmDialog
+        open={!!reviewAsk}
+        onClose={() => setReviewAsk(null)}
+        title={`Send this ${noun} back for review?`}
+        description={REVIEW_WARNING}
+        confirmLabel="Save and send for review"
+        loading={working}
+        onConfirm={() => { const v = reviewAsk!; void onSubmit(v).finally(() => setReviewAsk(null)); }}
+      />
       {conflict && (
         <ConflictDialog
           conflict={conflict}
@@ -230,7 +254,7 @@ export function ItemCreate({ fixedKind }: { fixedKind?: ItemKind }) {
   );
 }
 
-/** Rule 6.5.1: a Draft, or an item sent back to fix, is edited; nothing else is. */
+/** Draft, Pending, Scheduled and Live items are edited; ended, cancelled, past and removed ones are duplicated instead. */
 export function ItemEdit({ id }: { id: string }) {
   const params = useSearchParams();
   const listing = useMyListing();
@@ -247,7 +271,7 @@ export function ItemEdit({ id }: { id: string }) {
                 <ItemForm kind={i.kind} listing={l} item={i} copyMode={params.get("copy") === "1"} />
               ) : (
                 <Notice tone="info" action={<ButtonLink href={itemHref(i.kind, i.id)} size="sm" variant="outline">Back to it</ButtonLink>}>
-                  {["SCHEDULED", "LIVE"].includes(i.state) ? liveEditHint(i.kind) : "Only a draft, or an item sent back to fix, can be edited. Duplicate it to make a new version."}
+                  This {ITEM_LABELS[i.kind].noun} has ended or been removed, so it can&apos;t be edited. Duplicate it to make a new version.
                 </Notice>
               )}
             </>

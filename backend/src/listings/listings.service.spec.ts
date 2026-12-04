@@ -59,11 +59,54 @@ describe("ListingsService", () => {
     service = mod.get(ListingsService);
   });
 
-  it.each([ListingStatus.LIVE, ListingStatus.SCHEDULED])("refuses to edit a %s item with 409 and a duplicate hint", async (status) => {
+  it.each([ListingStatus.ENDED, ListingStatus.REMOVED, ListingStatus.CANCELLED, ListingStatus.ARCHIVED])("refuses to edit a %s item with 409 and a duplicate hint", async (status) => {
     prisma.listing.findUnique.mockResolvedValue(row({ status }));
     await expect(service.update("l1", user, { title: "New" })).rejects.toThrow(/Duplicate/);
     await expect(service.update("l1", user, { title: "New" })).rejects.toBeInstanceOf(ConflictException);
     expect(prisma.listing.update).not.toHaveBeenCalled();
+  });
+
+  describe("editing an approved post", () => {
+    beforeEach(() => {
+      access.roleOf.mockResolvedValue({ role: "OWNER", business: { status: BusinessStatus.LIVE } });
+      prisma.listing.update.mockResolvedValue(row());
+    });
+
+    it("applies a description fix to a LIVE post immediately, keeps it live and audits it", async () => {
+      prisma.listing.findUnique.mockResolvedValue(row({ status: ListingStatus.LIVE }));
+      await service.update("l1", user, { description: "Fixed typo" });
+      expect(prisma.listing.update.mock.calls[0][0].data.status).toBeUndefined();
+      expect(audit.recordInTx).toHaveBeenCalledWith(prisma, expect.objectContaining({ action: "LISTING_UPDATED" }));
+    });
+
+    it.each([ListingStatus.LIVE, ListingStatus.SCHEDULED])("sends a %s post back to PENDING when the title changes, keeping the days", async (status) => {
+      prisma.listing.findUnique.mockResolvedValue(row({ status }));
+      await service.update("l1", user, { title: "Another title" });
+      const data = prisma.listing.update.mock.calls[0][0].data;
+      expect(data.status).toBe(ListingStatus.PENDING);
+      expect(data.daysBought).toBeUndefined();
+      expect(audit.recordInTx).toHaveBeenCalledWith(prisma, expect.objectContaining({ action: "LISTING_SENT_BACK_FOR_REVIEW", oldValue: expect.objectContaining({ daysBought: 5, daysUsed: 1 }) }));
+    });
+
+    it("treats price text and booking link as safe but a changed entry type as material", async () => {
+      prisma.listing.findUnique.mockResolvedValue(row({ status: ListingStatus.LIVE, kind: ListingKind.EVENT, startsAt: new Date("2027-01-01"), details: { values: { price: "5", entry: "Paid" } } }));
+      await service.update("l1", user, { details: { values: { price: "7", entry: "Paid", bookingLink: "https://x.com" } } });
+      expect(prisma.listing.update.mock.calls[0][0].data.status).toBeUndefined();
+      await service.update("l1", user, { details: { values: { price: "7", entry: "Free" } } });
+      expect(prisma.listing.update.mock.calls[1][0].data.status).toBe(ListingStatus.PENDING);
+    });
+
+    it("blocks price and start changes on an auction that has bids", async () => {
+      prisma.listing.findUnique.mockResolvedValue(row({ status: ListingStatus.LIVE, kind: ListingKind.AUCTION, endsAt: new Date("2027-01-01"), details: { bidCount: 2, auction: { startingPrice: "10" } } }));
+      await expect(service.update("l1", user, { details: { auction: { startingPrice: "5" } } })).rejects.toThrow(/bids/);
+      expect(prisma.listing.update).not.toHaveBeenCalled();
+    });
+
+    it("keeps a PENDING post pending", async () => {
+      prisma.listing.findUnique.mockResolvedValue(row({ status: ListingStatus.PENDING }));
+      await service.update("l1", user, { title: "New" });
+      expect(prisma.listing.update.mock.calls[0][0].data.status).toBeUndefined();
+    });
   });
 
   it("edits a DRAFT", async () => {

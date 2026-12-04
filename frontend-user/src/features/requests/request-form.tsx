@@ -35,7 +35,8 @@ const schema = z
   .refine((v) => v.whereKind !== "CITIES" || v.cities.length > 0, { path: ["cities"], message: "Tell us where you need it." });
 type Values = z.infer<typeof schema>;
 
-export function RequestForm() {
+/** `editId`: edit that open request instead of posting a new one. */
+export function RequestForm({ editId }: { editId?: string } = {}) {
   const router = useRouter();
   const from = useSearchParams().get("from");
   const [countryCode, setCountryCode] = useState(usePlaceStore.getState().place.countryCode);
@@ -48,28 +49,23 @@ export function RequestForm() {
     resolver: zodResolver(schema),
     defaultValues: { categories: [], title: "", description: "", budget: "", whereKind: "CITIES", cities: [], radiusKm: 10 },
   });
-  // RQ 5.2 Repost: a NEW request pre-filled from the old one; nothing is ever edited (Rule 6.5.1).
+  // RQ 5.2 Repost (?from=) starts a NEW request pre-filled from an old one; Edit (editId) changes the open request itself.
+  const sourceId = editId ?? from;
   useEffect(() => {
-    if (!from) return;
-    userService.request(from).then((r) => {
+    if (!sourceId || !categories.data) return;
+    userService.request(sourceId).then((r) => {
       if (!r) return;
+      if (r.countryCode) setCountryCode(r.countryCode);
+      if (editId) setPhotos(r.photos);
       reset({ categories: r.categories.map((n) => categories.data?.find((c) => c.name === n)?.id).filter((x): x is string => !!x), title: r.title, description: r.description, budget: r.budget ?? "", whereKind: r.where.kind, cities: r.where.kind === "CITIES" ? r.where.cities : [], radiusKm: r.where.kind === "CITIES" ? r.where.radiusKm ?? 10 : 10 });
     });
-  }, [from, reset, categories.data]);
-  // RQ 5.2 Repost: a NEW request pre-filled from the old one; nothing is ever edited (Rule 6.5.1).
-  useEffect(() => {
-    if (!from) return;
-    userService.request(from).then((r) => {
-      if (!r) return;
-      reset({ categories: r.categories.map((n) => categories.data?.find((c) => c.name === n)?.id).filter((x): x is string => !!x), title: r.title, description: r.description, budget: r.budget ?? "", whereKind: r.where.kind, cities: r.where.kind === "CITIES" ? r.where.cities : [], radiusKm: r.where.kind === "CITIES" ? r.where.radiusKm ?? 10 : 10 });
-    });
-  }, [from, reset, categories.data]);
+  }, [sourceId, editId, reset, categories.data]);
   const [photos, setPhotos] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const { guard } = usePostGuard();
   const post = useMutation({
     mutationFn: (v: Values) =>
-      userService.createRequest({
+      (editId ? (a: Parameters<typeof userService.createRequest>[0], b: Parameters<typeof userService.createRequest>[1]) => userService.updateRequest(editId, a, b) : userService.createRequest)({
         title: v.title,
         description: v.description,
         // Display names are looked up from the ids so the request always shows the same names as the category list.
@@ -87,6 +83,11 @@ export function RequestForm() {
       }),
     onSuccess: (r) => {
       const n = r.matchedCount ?? 0;
+      if (editId) {
+        toast.success("Your request was updated.", n > 0 ? `It is visible to ${n} matching ${n === 1 ? "business" : "businesses"}.` : undefined);
+        router.push("/account/requests");
+        return;
+      }
       toast.success(n > 0 ? `Your request is live. We sent it to ${n} matching ${n === 1 ? "business" : "businesses"}.` : "Your request is live. No matching business yet; it stays open for 7 days.");
       router.push("/account/requests");
     },
@@ -101,6 +102,7 @@ export function RequestForm() {
 
   return (
     <form noValidate onSubmit={handleSubmit((x) => guard(() => post.mutate(x)))} className="space-y-6">
+      {editId && <Notice tone="info">Editing your open request. Businesses it already reached keep it and see it marked Edited; new matches are told once. This does not count as a new post today.</Notice>}
       {post.isError && <Notice tone="danger">{errorMessage(post.error)}</Notice>}
       <Card>
         <CardBody className="space-y-5">
@@ -170,7 +172,7 @@ export function RequestForm() {
       <div className="flex flex-col items-end gap-2">
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={() => router.back()}>Cancel</Button>
-          <Button type="submit" loading={post.isPending} disabled={uploading}>{uploading ? "Uploading photos…" : "Post Request"}</Button>
+          <Button type="submit" loading={post.isPending} disabled={uploading}>{uploading ? "Uploading photos…" : editId ? "Save changes" : "Post Request"}</Button>
         </div>
         <p className="text-meta">Your request is sent only to businesses that match it.</p>
         {/* L14: the Request's life is no longer printed in the Terms, so the form shows its end time. TODO(spec): REQUEST_LIFE_DAYS value. */}

@@ -1191,6 +1191,8 @@ model ConsumerRequest {
   expiresAt   DateTime?
   /// Up to 3 photo URLs (our upload host); optional.
   photos      String[]              @default([])
+  /// Set when the poster edits the request after posting (shown as "Edited" to matched businesses).
+  editedAt    DateTime?
   createdAt   DateTime              @default(now())
   updatedAt   DateTime              @updatedAt
 

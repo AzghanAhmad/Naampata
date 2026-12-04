@@ -1,8 +1,28 @@
 import type { BadgeTone } from "@/components/ui";
 import type { ItemBase, ItemState } from "@/types/item";
 
-/** Rule 6.5.1: only a Draft, or a Pending item sent back to fix, is editable. */
-export const canEdit = (i: Pick<ItemBase, "state" | "checkFailure">) => i.state === "DRAFT" || (i.state === "PENDING" && !!i.checkFailure);
+/** Every state that is not final can be edited: Draft (incl. declined), Pending, Scheduled and Live. Ended, cancelled, past, declined-for-good and deleted ones are duplicated instead. */
+export const canEdit = (i: Pick<ItemBase, "state">) => i.state === "DRAFT" || i.state === "PENDING" || i.state === "SCHEDULED" || i.state === "LIVE";
+
+/** An item that has already been approved: material edits send it back for review. */
+export const isApproved = (i: Pick<ItemBase, "state">) => i.state === "LIVE" || i.state === "SCHEDULED";
+
+export const REVIEW_WARNING = "Changing the title, dates or place sends this post back for review. It stays hidden until approved; your paid days are kept.";
+
+const SAFE_VALUE_KEYS = ["price", "priceText", "bookingLink", "joinLink", "contactLink", "link", "website", "phone", "whatsapp", "contact"];
+const SAFE_AUCTION_KEYS = ["biddingLink", "viewingTimes", "howToTakePart", "terms", "startingPrice"];
+const differs = (a: unknown, b: unknown) => JSON.stringify(a ?? null) !== JSON.stringify(b ?? null);
+
+/** Mirrors the server: true when this edit changes a material field (title, category, dates, place, core terms), so a Live item goes back to review. */
+export function needsReview(patchIn: object, beforeIn: object): boolean {
+  const patch = patchIn as Record<string, unknown>;
+  const before = beforeIn as Record<string, unknown>;
+  if (["title", "category", "reach", "visibleFrom", "startsAt", "endsAt", "delivery", "venue", "farCityDeclaration"].some((k) => k in patch && differs(patch[k], before[k]))) return true;
+  const unsafe = (a: Record<string, unknown> | undefined, b: Record<string, unknown> | undefined, safe: string[]) => [...new Set([...Object.keys(a ?? {}), ...Object.keys(b ?? {})])].some((k) => !safe.includes(k) && differs(a?.[k], b?.[k]));
+  if ("details" in patch && unsafe(patch.details as Record<string, unknown> | undefined, before.details as Record<string, unknown> | undefined, SAFE_VALUE_KEYS)) return true;
+  if ("auction" in patch && unsafe(patch.auction as Record<string, unknown> | undefined, before.auction as Record<string, unknown> | undefined, SAFE_AUCTION_KEYS)) return true;
+  return false;
+}
 
 /** Rule 6.6.5 / 3.12.5: End, Delete, Duplicate and Cancel lock while Under Review or emergency-hidden. */
 export const isFlagLocked = (i: Pick<ItemBase, "flags">) => !!i.flags?.some((f) => f === "UNDER_REVIEW" || f === "EMERGENCY_HIDDEN");
@@ -16,8 +36,6 @@ export function allowedActions(i: ItemBase, now = Date.now()) {
   const started = hasStarted(i, now);
   return {
     edit: canEdit(i),
-    /** Shown greyed on a Scheduled or Live item, with the AU 5.5 hint. */
-    editGreyed: live,
     submit: i.state === "DRAFT",
     buyDays: live,
     cancel: i.kind !== "OPPORTUNITY" && live && !started && !locked,
@@ -77,9 +95,3 @@ export const FLAG_NOTICE: Record<NonNullable<ItemBase["flags"]>[number], { tone:
   RULE_HIDDEN: { tone: "warning", text: "Hidden because a word list changed. Its days are paused. You can publish a corrected copy now; its unused days move to the copy." },
   LINK_HIDDEN: { tone: "danger", text: "Hidden because a link in it is dead or unsafe. Its days keep running. It comes back by itself once the link works." },
 };
-
-/** AU 5.5 / EV 5.5 / OF 5.5 / BO 5.5: the hint on the greyed Edit button of a Scheduled or Live item. */
-export function liveEditHint(kind: ItemBase["kind"]) {
-  if (kind === "OPPORTUNITY") return "Live posts can't be edited. End it and duplicate to make changes.";
-  return `Live ${kind === "EVENT" ? "events" : kind === "OFFER" ? "offers" : "auctions"} can't be edited. Cancel it and duplicate to make changes.`;
-}

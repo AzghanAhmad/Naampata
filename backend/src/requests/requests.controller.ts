@@ -65,6 +65,13 @@ export class RequestsController {
     return this.requests.setLeadState(user, id, dto.businessId, "NEW");
   }
 
+  @Patch(":id")
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @ApiOperation({ summary: "Edit my open request (re-runs matching; not a new daily post)" })
+  update(@CurrentUser() user: Principal, @Param("id", ParseUUIDPipe) id: string, @Body() dto: CreateRequestDto) {
+    return this.requests.update(user, id, dto);
+  }
+
   @Patch(":id/close")
   @ApiOperation({ summary: "Close one of my requests" })
   close(@CurrentUser() user: Principal, @Param("id", ParseUUIDPipe) id: string) {

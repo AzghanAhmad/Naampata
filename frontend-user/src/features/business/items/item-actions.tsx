@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Ban, Copy, Eye, Gavel, MapPinned, MoreHorizontal, Pencil, RotateCcw, ShoppingBag, Square, Trash2, XCircle } from "lucide-react";
-import { Button, ConfirmDialog, Dropdown, Field, Textarea, Tooltip, type DropdownItem } from "@/components/ui";
+import { Button, ConfirmDialog, Dropdown, Field, Textarea, type DropdownItem } from "@/components/ui";
 import { ITEM_LABELS, type ItemBase } from "@/types/item";
-import { allowedActions, liveEditHint } from "./item-rules";
+import { allowedActions } from "./item-rules";
 import { useItemFlow } from "./use-items";
 import { itemEditHref, itemHref, itemListHref } from "./item-paths";
 
@@ -22,7 +22,6 @@ export function ItemActions({ item, compact, afterDelete, onBuyDays }: { item: I
   const lost = item.daysLeft > 0 ? ` Its ${item.daysLeft} unused day${item.daysLeft === 1 ? " is" : "s are"} lost.` : "";
   const detail = itemHref(item.kind, item.id);
   const goEdit = (id: string, copy = false) => router.push(itemEditHref(item.kind, id, copy));
-  const editHint = liveEditHint(item.kind);
   const buy = () => (onBuyDays ? onBuyDays() : router.push(`${detail}?buy=1`));
 
   const menu: DropdownItem[] = [
@@ -45,11 +44,6 @@ export function ItemActions({ item, compact, afterDelete, onBuyDays }: { item: I
       ) : (
         <div className="flex flex-wrap gap-2">
           {can.edit && <Button size="sm" onClick={() => goEdit(item.id)}><Pencil className="h-4 w-4" />Edit</Button>}
-          {can.editGreyed && (
-            <Tooltip content={editHint}>
-              <span tabIndex={0}><Button size="sm" variant="outline" disabled aria-disabled><Pencil className="h-4 w-4" />Edit</Button></span>
-            </Tooltip>
-          )}
           {can.buyDays && <Button size="sm" variant="navy" onClick={buy}><ShoppingBag className="h-4 w-4" />Buy days</Button>}
           {can.appeal && <Button size="sm" variant="outline" onClick={() => setConfirm("appeal")}><Gavel className="h-4 w-4" />Appeal</Button>}
           {can.fixAndRepublish && <Button size="sm" variant="outline" loading={flow.fixAndRepublish.isPending} onClick={() => flow.fixAndRepublish.mutate(item.id, { onSuccess: (c) => goEdit(c.id) })}><RotateCcw className="h-4 w-4" />Fix and republish</Button>}

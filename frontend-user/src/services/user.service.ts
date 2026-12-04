@@ -384,6 +384,14 @@ export const userService = {
     return delay(requests);
   },
   /** Requests are private and free; they go to Pending while checked, then Live for 7 days (RQ). NO BACKEND YET. */
+  /** Edit my open request (the API re-runs matching; an edit is not a new daily post). */
+  updateRequest(id: string, input: Pick<ConsumerRequest, "title" | "description" | "categories" | "budget" | "where">, ids?: { categoryIds?: string[]; cityIds?: string[]; countryCode?: string; scope?: "LOCAL" | "NATIONAL" | "INTERNATIONAL"; radiusKm?: number; photos?: string[] }): Promise<ConsumerRequest> {
+    if (!useMocks) return requestsService.update(id, { title: input.title, description: input.description, budget: input.budget, ...ids });
+    const i = requests.findIndex((x) => x.id === id);
+    if (i < 0) return fail(404, "NOT_FOUND", "Request not found.");
+    requests[i] = { ...requests[i], ...input, photos: ids?.photos ?? requests[i].photos, edited: true };
+    return delay(requests[i], 400);
+  },
   createRequest(input: Pick<ConsumerRequest, "title" | "description" | "categories" | "budget" | "where">, ids?: { categoryIds?: string[]; cityIds?: string[]; countryCode?: string; scope?: "LOCAL" | "NATIONAL" | "INTERNATIONAL"; radiusKm?: number; photos?: string[] }): Promise<ConsumerRequest> {
     if (!useMocks) return requestsService.create({ title: input.title, description: input.description, budget: input.budget, ...ids });
     const now = Date.now();
@@ -399,6 +407,7 @@ export const userService = {
   },
   /** NO BACKEND YET. */
   request(id: string): Promise<ConsumerRequest | undefined> {
+    if (!useMocks) return requestsService.mine().then((rows) => rows.find((x) => x.id === id));
     return delay(requests.find((x) => x.id === id));
   },
   /** RQ 4.4: Closed and Expired rows only. NO BACKEND YET. */

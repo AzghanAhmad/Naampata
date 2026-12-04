@@ -49,9 +49,9 @@ export class ListingsController {
 
   @Patch(":id")
   @Audience("USER")
-  @ApiOperation({ summary: "Edit a draft or pending listing" })
+  @ApiOperation({ summary: "Edit a listing that is not ended or removed (material changes to a live one send it back for review; paid days are kept)" })
   @ApiResponse({ status: 200, description: "Updated listing" })
-  @ApiResponse({ status: 409, description: "Live or scheduled listings cannot be edited; duplicate instead" })
+  @ApiResponse({ status: 409, description: "Ended, cancelled or removed listings cannot be edited; duplicate instead" })
   update(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() user: Principal, @Body() dto: UpdateListingDto) {
     return this.listings.update(id, user, dto);
   }
