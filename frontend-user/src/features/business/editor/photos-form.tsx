@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, FolderPlus, ImagePlus, Trash2 } from "lucide-react";
 import { Button, ButtonLink, Field, Input, Select } from "@/components/ui";
@@ -142,7 +143,7 @@ export function PhotosForm({ defaults, onSave, busy, isPaid }: { defaults: Patch
           <p className="text-label">Gallery photos <span className="text-caption">({Math.min(state.photos.length, max)} of {max} photos)</span></p>
           <Picker label="Add photos" multiple onFiles={addGallery} disabled={uploading} />
         </div>
-        {!isPaid && <p className="text-caption">Free listings can have up to {max} photos. <a href="/account/business/plan" className="text-brand-700 underline">Switch to Paid</a> for up to {LIMITS.listing.photos.PAID}.</p>}
+        {!isPaid && <p className="text-caption">Free listings can have up to {max} photos. <Link href="/account/business/plan" className="text-brand-700 underline">Switch to Paid</Link> for up to {LIMITS.listing.photos.PAID}.</p>}
         <p className="text-caption">Up to 20 per upload. The first gallery photo is your search card picture.</p>
         {errors.length > 0 && (
           <ul role="alert" className="space-y-0.5">

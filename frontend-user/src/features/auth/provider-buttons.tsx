@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Button, Modal, Notice } from "@/components/ui";
-import { authService, type MockProviderScenario } from "@/services/auth.service";
-import { env, useMocks } from "@/config/env";
+import { Button, Notice } from "@/components/ui";
+import { authService } from "@/services/auth.service";
+import { env } from "@/config/env";
 import { useAuthStep } from "./use-auth-step";
 import { authErrorText } from "./errors";
-import { AL_TEXT } from "@/constants/auth";
 import type { Provider } from "@/types/user";
 
 export function GoogleMark() {
@@ -29,13 +28,6 @@ export function AppleMark() {
 }
 
 export const PROVIDER_LABEL: Record<Provider, string> = { GOOGLE: "Google", APPLE: "Apple" };
-
-const SCENARIOS: { value: MockProviderScenario; label: string; hint: string; only?: Provider }[] = [
-  { value: "LINKED", label: "Already linked", hint: "AL 3.2 step 2: signs straight in." },
-  { value: "EMAIL_MATCH", label: "Email matches an existing account", hint: "AL 3.2 step 3: password and email code, then linked." },
-  { value: "NEW", label: "New account", hint: "AL 3.2 step 4: age-and-terms screen." },
-  { value: "NEW_NO_NAME", label: "New account, no name sent", hint: "AL 3.2 step 5: also asks for first and last name.", only: "APPLE" },
-];
 
 type GoogleId = {
   initialize: (cfg: { client_id: string; callback: (r: { credential?: string }) => void; ux_mode?: string }) => void;
@@ -93,7 +85,6 @@ function loadAppleScript(): Promise<void> {
  */
 export function ProviderButtons({ returnTo }: { returnTo: string }) {
   const go = useAuthStep();
-  const [picking, setPicking] = useState<Provider | null>(null);
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const slot = useRef<HTMLDivElement>(null);
@@ -146,21 +137,6 @@ export function ProviderButtons({ returnTo }: { returnTo: string }) {
       const code = (e as { error?: string })?.error;
       if (code === "popup_closed_by_user" || code === "user_cancelled_authorize") return;
       setError(e instanceof Error && e.message === "Apple did not load" ? "Apple sign-in could not load. Check your connection and try again." : authErrorText(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function runMock(scenario: MockProviderScenario) {
-    if (!picking) return;
-    setBusy(true);
-    try {
-      const step = await authService.mockProvider(picking, scenario);
-      setPicking(null);
-      go(step, { returnTo, purpose: "LINK_PROVIDER" });
-    } catch (e) {
-      setError(authErrorText(e));
-      setPicking(null);
     } finally {
       setBusy(false);
     }
