@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Checkbox, Field, Input, Select } from "@/components/ui";
+import { CategorySelectOptions, Checkbox, Field, Input, Select } from "@/components/ui";
 import { categoryService } from "@/services/category.service";
 import { useCategories } from "@/hooks/use-categories";
 import { DEFAULT_RADIUS_KM, PRICE_RANGES, RADII, RADIUS_MAX_KM, RADIUS_MIN_KM, type BusinessSearchFilters } from "./search-params";
@@ -33,9 +33,7 @@ export function FilterPanel({ filters, onChange, radiusEnabled, hasCity }: { fil
       <Field label="Category" htmlFor="f-cat">
         <Select id="f-cat" value={filters.categoryId ?? ""} onChange={(e) => set("categoryId", e.target.value || undefined)}>
           <option value="">Any category</option>
-          {categories.data?.map((c) => (
-            <option key={c.id} value={c.id}>{c.path.join(" › ")}</option>
-          ))}
+          <CategorySelectOptions categories={categories.data ?? []} />
         </Select>
       </Field>
 

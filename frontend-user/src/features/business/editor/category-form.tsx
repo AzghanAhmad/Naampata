@@ -3,8 +3,8 @@
 import { useMemo, useState } from "react";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
-import { Button, CardSkeleton, ErrorState, Field, Input } from "@/components/ui";
+import { ChevronRight, X } from "lucide-react";
+import { Button, CardSkeleton, CategoryPicker, ErrorState, Field, Input } from "@/components/ui";
 import { LIMITS } from "@/constants/limits";
 import { cn } from "@/lib/cn";
 import { businessService } from "@/services/business.service";
@@ -21,29 +21,13 @@ export function categoryPathText(c: CategoryRef, typed?: string) {
   return c.path.join(" › ");
 }
 
-const childrenOf = (all: CategoryRef[], parent: string[] | null) =>
-  all
-    .filter((c) => (parent ? c.path.length === parent.length + 1 && c.path.slice(0, parent.length).join("/") === parent.join("/") : c.path.length === 1))
-    // "Other" sits last at every level (BL 4.3.7).
-    .sort((a, b) => Number(isOtherCategory(a.id)) - Number(isOtherCategory(b.id)) || a.name.localeCompare(b.name));
-
 /**
- * BL 4.3.2.1: type to search (matches show their full path) or browse (tap a name to choose it,
- * tap › to open it). A category with nothing inside shows no arrow. No icons (BL 4.3.11).
+ * BL 4.3.2.1: a collapsed field that opens the grouped list: each category is a heading with its
+ * sub-categories under it. Type to search (headings stay). A category with nothing inside is a normal option.
  */
-function CategoryPicker({ all, value, onPick, label, invalid }: { all: CategoryRef[]; value: string; onPick: (id: string) => void; label: string; invalid?: boolean }) {
+function CategoryField({ all, value, onPick, label, invalid }: { all: CategoryRef[]; value: string; onPick: (id: string) => void; label: string; invalid?: boolean }) {
   const [open, setOpen] = useState(false);
-  const [q, setQ] = useState("");
-  const [trail, setTrail] = useState<string[] | null>(null);
   const chosen = all.find((c) => c.id === value);
-  const hasChildren = (c: CategoryRef) => childrenOf(all, c.path).length > 0;
-  const matches = q.trim().length > 0 ? all.filter((c) => !isOtherCategory(c.id) && c.name.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 20) : [];
-  const pick = (id: string) => {
-    onPick(id);
-    setOpen(false);
-    setQ("");
-    setTrail(null);
-  };
   return (
     <div className={cn("rounded-xl border bg-surface", invalid ? "border-danger" : "border-line")}>
       <button type="button" aria-expanded={open} aria-label={label} onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm">
@@ -51,42 +35,8 @@ function CategoryPicker({ all, value, onPick, label, invalid }: { all: CategoryR
         <ChevronRight className={cn("h-4 w-4 shrink-0 text-muted transition-transform", open && "rotate-90")} aria-hidden />
       </button>
       {open && (
-        <div className="space-y-3 border-t border-line p-3">
-          <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
-            <Input aria-label="Search categories" placeholder="Type to search" className="pl-9" value={q} onChange={(e) => setQ(e.target.value)} />
-          </div>
-          {q.trim() ? (
-            matches.length ? (
-              <ul className="max-h-72 divide-y divide-line overflow-y-auto rounded-lg border border-line">
-                {matches.map((c) => (
-                  <li key={c.id}><button type="button" className="w-full px-3 py-2.5 text-left text-sm hover:bg-canvas" onClick={() => pick(c.id)}>{c.path.join(" › ")}</button></li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-caption">No category matches. Browse below and pick Other to type your own.</p>
-            )
-          ) : (
-            <div>
-              {trail && (
-                <button type="button" className="mb-2 inline-flex items-center gap-1 text-sm font-medium text-brand-700" onClick={() => setTrail(trail.length > 1 ? trail.slice(0, -1) : null)}>
-                  <ChevronLeft className="h-4 w-4" aria-hidden />{trail.join(" › ")}
-                </button>
-              )}
-              <ul className="max-h-72 divide-y divide-line overflow-y-auto rounded-lg border border-line">
-                {childrenOf(all, trail).map((c) => (
-                  <li key={c.id} className="flex items-center">
-                    <button type="button" className={cn("flex-1 px-3 py-2.5 text-left text-sm hover:bg-canvas", c.id === value && "font-semibold text-brand-700")} onClick={() => pick(c.id)}>{c.name}</button>
-                    {hasChildren(c) && (
-                      <button type="button" aria-label={`Show categories inside ${c.name}`} className="px-3 py-2.5 text-muted hover:text-ink" onClick={() => setTrail(c.path)}>
-                        <ChevronRight className="h-4 w-4" aria-hidden />
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+        <div className="border-t border-line p-3">
+          <CategoryPicker mode="single" categories={all} label={label} value={value} onChange={(id) => { onPick(id); setOpen(false); }} />
         </div>
       )}
     </div>
@@ -154,7 +104,7 @@ export function CategoryForm({ defaults, onSubmit, busy, actions, isPaid }: Step
     <form onSubmit={handleSubmit(submit)} className="space-y-5" noValidate>
       <div className="space-y-2">
         <p className="text-label">Primary category <span className="text-brand-600" aria-hidden>*</span></p>
-        <Controller control={control} name="primaryId" render={({ field }) => <CategoryPicker all={all} value={field.value} onPick={(id) => { field.onChange(id); setValue("otherType", ""); }} label="Primary category" invalid={!!errors.primaryId} />} />
+        <Controller control={control} name="primaryId" render={({ field }) => <CategoryField all={all} value={field.value} onPick={(id) => { field.onChange(id); setValue("otherType", ""); }} label="Primary category" invalid={!!errors.primaryId} />} />
         {errors.primaryId && <p role="alert" className="text-xs font-medium text-danger">{errors.primaryId.message}</p>}
         <p className="text-caption">Pick the most precise category. Picking a category fills in every level above it.</p>
       </div>
@@ -184,7 +134,7 @@ export function CategoryForm({ defaults, onSubmit, busy, actions, isPaid }: Step
               <div key={f.id} className="space-y-2 rounded-xl border border-line p-3">
                 <div className="flex items-start gap-2">
                   <div className="flex-1">
-                    <Controller control={control} name={`extras.${i}.id`} render={({ field }) => <CategoryPicker all={all} value={field.value} onPick={(v) => { field.onChange(v); setValue(`extras.${i}.otherType`, ""); }} label={`Extra category ${i + 1}`} invalid={!!errors.extras?.[i]?.id} />} />
+                    <Controller control={control} name={`extras.${i}.id`} render={({ field }) => <CategoryField all={all} value={field.value} onPick={(v) => { field.onChange(v); setValue(`extras.${i}.otherType`, ""); }} label={`Extra category ${i + 1}`} invalid={!!errors.extras?.[i]?.id} />} />
                   </div>
                   <Button variant="ghost" size="icon" aria-label={`Remove extra category ${i + 1}`} onClick={() => extras.remove(i)}><X className="h-4 w-4" /></Button>
                 </div>

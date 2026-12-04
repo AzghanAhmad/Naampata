@@ -20,7 +20,7 @@ const TILE_TONES = [
 /** Shown on /search before anything is typed: a search banner, quick links, then grouped category cards. */
 export function BrowseView({ categories }: { categories: CategoryRef[] }) {
   // Groups, quick links and tiles all come from the shared category list (GET /categories).
-  const groups = topLevel(categories).map((p) => ({ parent: p, items: childrenOf(categories, p).slice(0, 3) }));
+  const groups = topLevel(categories).map((p) => ({ parent: p, items: childrenOf(categories, p) })).filter((g) => g.items.length > 0);
   return (
     <div>
       <section className="relative overflow-hidden bg-navy-900 text-white">

@@ -15,3 +15,4 @@ export * from "./data-table";
 export * from "./reveal";
 export * from "./image-attach";
 export * from "./phone-input";
+export * from "./category-picker";

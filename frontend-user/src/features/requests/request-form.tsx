@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { AlertTriangle } from "lucide-react";
-import { Button, Card, CardBody, Checkbox, Field, Input, Notice, Radio, Select, Textarea, toast } from "@/components/ui";
+import { Button, Card, CardBody, CategoryPicker, Checkbox, Field, Input, Notice, Radio, Select, Textarea, toast } from "@/components/ui";
 import { useCategories } from "@/hooks/use-categories";
 import { geoService } from "@/services/geo.service";
 import { userService } from "@/services/user.service";
@@ -108,15 +108,8 @@ export function RequestForm({ editId }: { editId?: string } = {}) {
         <CardBody className="space-y-5">
           <fieldset>
             <legend className="text-label">Category <span className="text-brand-600">*</span> <span className="font-normal text-muted">(up to {L.categories})</span></legend>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {categories.data?.map((c) => {
-                const on = v.categories.includes(c.id);
-                return (
-                  <button key={c.id} type="button" aria-pressed={on} onClick={() => toggle("categories", c.id, L.categories)} className={on ? "rounded-full border border-brand-500 bg-brand-50 px-3 py-1 text-sm font-medium text-brand-700" : "rounded-full border border-line px-3 py-1 text-sm hover:border-slate-300"}>
-                    {c.path.join(" › ")}
-                  </button>
-                );
-              })}
+            <div className="mt-2">
+              <CategoryPicker mode="multi" label="Category" categories={categories.data ?? []} value={v.categories} max={L.categories} selectableParents onChange={(ids) => setValue("categories", ids, { shouldValidate: formState.isSubmitted })} />
             </div>
             {e.categories && <p role="alert" className="mt-1.5 text-xs font-medium text-danger">{e.categories.message}</p>}
           </fieldset>
