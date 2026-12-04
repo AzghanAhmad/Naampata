@@ -2,8 +2,9 @@ import { Prisma } from "@prisma/client";
 import { slugify } from "../common/utils/slug";
 import { GeoPoint, isHomeBased } from "../common/geo/shown-point";
 
-export const FREE_GALLERY_LIMIT = 3;
-export const PAID_GALLERY_LIMIT = 200;
+import { capForPlan } from "./plan-limits";
+
+export { FREE_GALLERY_LIMIT, PAID_GALLERY_LIMIT } from "./plan-limits";
 
 export const businessInclude = {
   category: { select: { id: true, name: true, slug: true, parentId: true } },
@@ -25,7 +26,8 @@ export function publicPath(b: Pick<BusinessFull, "slug" | "location">): string {
  * What a stranger may see. Rejection and suspension reasons, deletion data and the owner id stay private, and
  * the street and landmark are shown only when the owner switched that on (BL 4.4.6).
  */
-export function toPublicView(b: BusinessFull, publicPoint: (lat: number | null, lng: number | null) => GeoPoint | null = () => null) {
+export function toPublicView(full: BusinessFull, publicPoint: (lat: number | null, lng: number | null) => GeoPoint | null = () => null, response: { responseMinutes: number | null; fastResponse: boolean } = { responseMinutes: null, fastResponse: false }) {
+  const b = capForPlan(full); // a downgraded listing shows only what its plan allows
   const loc = b.location;
   // A home-based listing never shows its street or its exact pin (BL 4.5.10): only a shown point 100 to 400 m away.
   const home = isHomeBased(b.operatingModes);
@@ -51,6 +53,9 @@ export function toPublicView(b: BusinessFull, publicPoint: (lat: number | null, 
     serviceArea: b.serviceArea,
     ratingAverage: b.ratingAverage,
     ratingCount: b.ratingCount,
+    // Public response time only (BL 9.26.1); the rate stays private (BL 9.26.2).
+    responseMinutes: response.responseMinutes,
+    fastResponse: response.fastResponse,
     publishedAt: b.publishedAt,
     location: loc && {
       countryCode: loc.countryCode,

@@ -34,6 +34,18 @@ export class RequestsController {
     return this.requests.feed(user, query);
   }
 
+  @Get("feed/unread")
+  @ApiOperation({ summary: "How many matched requests my business has not looked at yet" })
+  unread(@CurrentUser() user: Principal, @Query() query: LeadActionDto) {
+    return this.requests.unread(user, query.businessId);
+  }
+
+  @Post("feed/seen")
+  @ApiOperation({ summary: "Mark every delivered request as seen" })
+  seen(@CurrentUser() user: Principal, @Body() dto: LeadActionDto) {
+    return this.requests.markSeen(user, dto.businessId);
+  }
+
   @Post(":id/respond")
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @ApiOperation({ summary: "Respond to a matched request: opens a chat with the poster" })

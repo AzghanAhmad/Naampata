@@ -1,6 +1,6 @@
-import { BadRequestException, ConflictException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException } from "@nestjs/common";
 import { RequestsService, REQUESTS_PER_DAY } from "./requests.service";
-import { selectByPlace, type Candidate } from "./request-matching";
+import { businessCategoryIds, expandCategoryIds, selectByPlace, selectWider, servesPlace, type Candidate } from "./request-matching";
 
 const user = { id: "u1", type: "USER" as const, email: "a@b.c", roles: [], permissions: [], businessId: "b1" };
 
@@ -10,7 +10,8 @@ function setup() {
     user: { findUnique: jest.fn().mockResolvedValue(null) },
     city: { findMany: jest.fn().mockResolvedValue([]) },
     businessCategory: { findMany: jest.fn().mockResolvedValue([]) },
-    business: { findMany: jest.fn().mockResolvedValue([]), findUnique: jest.fn() },
+    business: { findMany: jest.fn().mockResolvedValue([]), findUnique: jest.fn().mockResolvedValue(null) },
+    businessMember: { findMany: jest.fn().mockResolvedValue([]) },
     requestMatch: { createMany: jest.fn(), findMany: jest.fn().mockResolvedValue([]), count: jest.fn().mockResolvedValue(0) },
   };
   prisma.$transaction = jest.fn((ops: Promise<unknown>[]) => Promise.all(ops));
@@ -65,27 +66,99 @@ describe("RequestsService", () => {
 
   it("expands the selected categories to their sub-categories when matching", async () => {
     const { svc, prisma } = setup();
-    prisma.businessCategory.findMany.mockResolvedValueOnce([{ id: "food" }]).mockResolvedValueOnce([{ id: "food", parentId: null }, { id: "cafe", parentId: "food" }]);
+    prisma.businessCategory.findMany.mockResolvedValueOnce([{ id: "food" }]).mockResolvedValue([{ id: "food", parentId: null }, { id: "cafe", parentId: "food" }]);
     await svc.create(user, { title: "Catering", description: "Need catering for 50 people", categoryIds: ["food"], countryCode: "PK" });
     const where = prisma.business.findMany.mock.calls[0][0].where;
     expect(where.status).toBe("LIVE");
-    expect(where.categoryId.in).toEqual(expect.arrayContaining(["food", "cafe"]));
+    expect(where.OR[0].categoryId.in).toEqual(expect.arrayContaining(["food", "cafe"]));
   });
 
   it("refuses links and the daily limit", async () => {
     const { svc, prisma } = setup();
     await expect(svc.create(user, { title: "Look", description: "see https://x.com now please" })).rejects.toBeInstanceOf(BadRequestException);
-    prisma.consumerRequest.count.mockResolvedValue(REQUESTS_PER_DAY);
+    prisma.consumerRequest.count.mockResolvedValue(REQUESTS_PER_DAY.FREE);
     await expect(svc.create(user, { title: "Piano tuning", description: "Upright piano needs tuning" })).rejects.toBeInstanceOf(ConflictException);
   });
 
   it("feeds a member the requests matched to the business, new ones first", async () => {
     const { svc, prisma, access } = setup();
-    prisma.business.findUnique.mockResolvedValue({ status: "LIVE" });
+    prisma.business.findUnique.mockResolvedValue({ status: "LIVE", plan: "PAID" });
     await svc.feed(user, { page: 1, limit: 20, sortOrder: "desc" });
     expect(access.requireMember).toHaveBeenCalledWith("b1", "u1");
-    const where = prisma.requestMatch.findMany.mock.calls[0][0].where;
+    const where = prisma.requestMatch.findMany.mock.calls.at(-1)[0].where;
     expect(where).toMatchObject({ businessId: "b1", state: "NEW" });
-    expect(JSON.stringify(prisma.requestMatch.findMany.mock.calls[0][0].select)).not.toContain("userId");
+    expect(JSON.stringify(prisma.requestMatch.findMany.mock.calls.at(-1)[0].select)).not.toContain("userId");
+  });
+});
+
+describe("why businesses did not see requests", () => {
+  const khi = { id: "khi", name: "Karachi", latitude: 24.86, longitude: 67.0, regionId: "sindh", countryCode: "PK" };
+  const req = { userId: "u1", scope: "LOCAL", categoryIds: [], cityIds: ["khi"], countryCode: "PK", radiusKm: null };
+
+  it("a listing whose city was typed (no city id) or filed under a duplicate City row still matches by name", () => {
+    const typed: Candidate = { id: "t", ownerId: "o", serviceArea: null, location: { countryCode: "PK", cityId: null, cityName: " karachi ", latitude: null, longitude: null } };
+    const dup: Candidate = { id: "d", ownerId: "o2", serviceArea: null, location: { countryCode: "PK", cityId: "old-khi", cityName: "Karachi", latitude: null, longitude: null } };
+    expect(selectByPlace([typed, dup], req, [khi]).map((x) => x.id).sort()).toEqual(["d", "t"]);
+  });
+
+  it("reads the service area the web app really writes (CITY, REGIONAL, NATIONAL, INTERNATIONAL)", () => {
+    expect(servesPlace({ kind: "CITY", cityId: "khi" }, [khi], "PK")).toBe(true);
+    expect(servesPlace({ kind: "REGIONAL", regionId: "sindh" }, [khi], "PK")).toBe(true);
+    expect(servesPlace({ kind: "NATIONAL", countryCode: "PK" }, [khi], "PK")).toBe(true);
+    expect(servesPlace({ kind: "INTERNATIONAL", countries: "WORLDWIDE" }, [khi], "PK")).toBe(true);
+    expect(servesPlace({ kind: "INTERNATIONAL", countries: ["US"] }, [khi], "PK")).toBe(false);
+    const lahore: Candidate = { id: "l", ownerId: "o", serviceArea: { kind: "NATIONAL", countryCode: "PK" }, location: { countryCode: "PK", cityId: "lhr", cityName: "Lahore", latitude: null, longitude: null } };
+    expect(selectByPlace([lahore], req, [khi]).map((x) => x.id)).toEqual(["l"]);
+  });
+
+  it("extra categories of a Paid listing count, and a Food request reaches a Cafe three levels down", () => {
+    expect(businessCategoryIds({ categoryId: "a", serviceArea: { extras: { extraCategories: [{ id: "b", name: "x" }, { id: "c" }] } } }).sort()).toEqual(["a", "b", "c"]);
+    const rows = [{ id: "food", parentId: null }, { id: "rest", parentId: "food" }, { id: "cafe", parentId: "rest" }, { id: "auto", parentId: null }];
+    expect(expandCategoryIds(rows, ["food"]).sort()).toEqual(["cafe", "food", "rest"]);
+    expect(expandCategoryIds(rows, ["cafe"]).sort()).toEqual(["cafe", "food", "rest"]);
+  });
+
+  it("widens to the same country, marked as a wider match, when the city has nobody", () => {
+    const lhr: Candidate = { id: "l", ownerId: "o", serviceArea: null, location: { countryCode: "PK", cityId: "lhr", cityName: "Lahore", latitude: null, longitude: null } };
+    const us: Candidate = { id: "u", ownerId: "o2", serviceArea: null, location: { countryCode: "US", cityId: null, cityName: "Austin", latitude: null, longitude: null } };
+    expect(selectByPlace([lhr, us], req, [khi])).toEqual([]);
+    expect(selectWider([lhr, us], req)).toEqual([{ id: "l", ownerId: "o", distanceKm: null, wider: true }]);
+  });
+});
+
+describe("plan rules on requests (BL 6.4)", () => {
+  it("Free posts 3 a day, Paid 10", async () => {
+    const { svc, prisma } = setup();
+    const dto = { title: "Piano tuning", description: "Upright piano needs tuning" };
+    prisma.consumerRequest.count.mockResolvedValue(3);
+    await expect(svc.create(user, dto)).rejects.toBeInstanceOf(ConflictException);
+    prisma.business.findUnique.mockResolvedValue({ plan: "PAID" });
+    await expect(svc.create(user, dto)).resolves.toBeDefined();
+    prisma.consumerRequest.count.mockResolvedValue(10);
+    await expect(svc.create(user, dto)).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it("refuses a repeat of an open request", async () => {
+    const { svc, prisma } = setup();
+    prisma.consumerRequest.findMany.mockResolvedValue([{ title: "Piano tuning", description: "Upright  piano needs tuning" }]);
+    await expect(svc.create(user, { title: "piano tuning", description: "upright piano needs tuning" })).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it("Free sees the summary only; Paid reads in full", async () => {
+    const { svc, prisma } = setup();
+    const row = { id: "r1", title: "Piano", description: "secret detail", photos: ["http://x/uploads/a.jpg"] };
+    prisma.requestMatch.findMany.mockResolvedValue([{ state: "NEW", threadId: null, wider: false, seenAt: null, request: row }]);
+    prisma.business.findUnique.mockResolvedValue({ status: "LIVE", plan: "FREE" });
+    const free = (await svc.feed(user, { page: 1, limit: 20, sortOrder: "desc", tab: "RESPONDED" })).data[0] as any;
+    expect(free).toMatchObject({ description: "", photos: [], photoCount: 1, detailsLocked: true, unseen: true });
+    prisma.business.findUnique.mockResolvedValue({ status: "LIVE", plan: "PAID" });
+    const paid = (await svc.feed(user, { page: 1, limit: 20, sortOrder: "desc", tab: "RESPONDED" })).data[0] as any;
+    expect(paid).toMatchObject({ description: "secret detail", photos: row.photos });
+  });
+
+  it("only Paid can respond", async () => {
+    const { svc, prisma } = setup();
+    prisma.business.findUnique.mockResolvedValue({ plan: "FREE", status: "LIVE" });
+    await expect(svc.respond(user, "r1", { message: "hi" })).rejects.toBeInstanceOf(ForbiddenException);
   });
 });

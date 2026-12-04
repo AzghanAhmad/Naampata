@@ -9,14 +9,14 @@ import type { SearchQuery, SearchResultPage, SearchSort, Suggestion } from "@/ty
 const PAGE_SIZE = 20;
 const DEFAULT_RADIUS_KM = 10; // S 3.4.4: the screen's default; the API's own default is 25 km
 
-/** The API has five sorts; the screen's other two fall back to relevance (no response-time data yet). */
+/** The API has six sorts; "recommended" falls back to relevance. */
 const SORT: Record<SearchSort, string> = {
   relevance: "relevance",
   recommended: "relevance",
   nearest: "nearest",
   rating: "rating",
   reviews: "reviews",
-  fastest: "relevance",
+  fastest: "fastest",
   newest: "newest",
 };
 

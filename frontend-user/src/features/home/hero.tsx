@@ -3,7 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { HERO_SLIDES, PROMO_CARDS, q } from "@/constants/browse";
+import { HERO_SLIDES } from "@/constants/browse";
+import { categoryIcon } from "@/lib/category-icons";
+import { categoryHref } from "@/lib/category-tiles";
+import type { CategoryRef } from "@/types/listing";
 import { cn } from "@/lib/cn";
 
 /** Auto-rotating banner with dots; pauses on hover or focus. Pure CSS visuals: nothing is fetched from outside. */
@@ -53,18 +56,21 @@ export function HeroCarousel() {
   );
 }
 
-export function PromoCards() {
+const PROMO_TONES = ["bg-navy-700", "bg-brand-600", "bg-navy-900", "bg-teal-700"] as const;
+
+/** Four category cards beside the banner; the categories come from the shared category list. */
+export function PromoCards({ categories }: { categories: CategoryRef[] }) {
   return (
     <ul className="grid grid-cols-2 gap-3">
-      {PROMO_CARDS.map((c) => {
-        const Icon = c.icon;
+      {categories.map((c, i) => {
+        const Icon = categoryIcon(c.name);
         return (
-          <li key={c.title}>
-            <Link href={q(c.term)} className={cn("hover-pop group relative flex h-full min-h-36 flex-col justify-between overflow-hidden rounded-3xl p-4 text-white", c.tone)}>
+          <li key={c.id}>
+            <Link href={categoryHref(c)} className={cn("hover-pop group relative flex h-full min-h-36 flex-col justify-between overflow-hidden rounded-3xl p-4 text-white", PROMO_TONES[i % PROMO_TONES.length])}>
               <Icon className="absolute -right-3 -bottom-3 h-24 w-24 text-white/15 transition-transform duration-300 group-hover:scale-110" aria-hidden />
               <div className="relative">
-                <h3 className="text-lg leading-tight font-extrabold">{c.title}</h3>
-                <p className="mt-0.5 text-sm text-white/80">{c.text}</p>
+                <h3 className="text-lg leading-tight font-extrabold">{c.name}</h3>
+                <p className="mt-0.5 text-sm text-white/80">Browse businesses</p>
               </div>
               <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-navy-900 transition-transform group-hover:translate-x-1"><ArrowRight className="h-4 w-4" /></span>
             </Link>

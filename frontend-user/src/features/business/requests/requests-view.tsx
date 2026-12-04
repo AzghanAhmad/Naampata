@@ -1,19 +1,19 @@
 "use client";
 
-import { useState } from "react";
-import Image from "next/image";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Lock, MapPin } from "lucide-react";
+import { Camera, Lock, MapPin } from "lucide-react";
 import { Badge, Button, ButtonLink, Card, CardBody, CardSkeleton, ConfirmDialog, EmptyState, ErrorState, Field, Modal, Notice, Select, Tabs, Textarea } from "@/components/ui";
 import { PageHeader } from "@/components/layout/page-header";
+import { MediaImg } from "@/components/media-img";
 import { LIMITS } from "@/constants/limits";
 import { formatRelative } from "@/lib/format";
 import { expiresIn, locationLine, NO_GUARANTEE, posterLine, reachBadge, RESPONDED_LABEL } from "@/features/requests/request-meta";
 import type { LeadTab } from "@/services/business.service";
 import type { ConsumerRequest } from "@/types/engagement";
-import { useLeadActions, useLeads, useMyListing } from "../hooks/use-business";
+import { useLeadActions, useLeads, useMarkLeadsSeen, useMyListing } from "../hooks/use-business";
 
 const TABS: { value: LeadTab; label: string }[] = [
   { value: "NEW", label: "New" }, { value: "RESPONDED", label: "Responded" }, { value: "CLOSED", label: "Closed / Expired" }, { value: "DISMISSED", label: "Dismissed" }, { value: "SENT", label: "Sent" },
@@ -66,7 +66,7 @@ function LeadCard({ lead, paid, tab }: { lead: ConsumerRequest; paid: boolean; t
   // RQ 4.5.3: ended leads stay greyed with the badge that says why; responding is no longer possible.
   const endBadge = lead.state === "CLOSED" ? "Closed" : lead.state === "EXPIRED" ? "Expired" : lead.state === "DELETED" ? "Deleted" : lead.state === "REMOVED" ? "Removed" : null;
   return (
-    <Card className={ended ? "opacity-70" : undefined}>
+    <Card className={ended ? "opacity-70" : lead.unseen ? "border-brand-300 ring-1 ring-brand-200" : undefined}>
       <CardBody className="space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
@@ -76,15 +76,22 @@ function LeadCard({ lead, paid, tab }: { lead: ConsumerRequest; paid: boolean; t
           <div className="flex flex-wrap gap-1.5">
             <Badge tone="brand">{reachBadge(lead.where)}</Badge>
             {lead.categories.map((c) => <Badge key={c} tone="navy">{c}</Badge>)}
+            {lead.unseen && !ended && <Badge tone="success" dot>New</Badge>}
+            {lead.wider && <Badge tone="warning">Wider match</Badge>}
             {endBadge && <Badge tone="neutral">{endBadge}</Badge>}
           </div>
         </div>
-        {lead.photos[0] && <div className="relative h-32 w-48 overflow-hidden rounded-xl"><Image src={lead.photos[0]} alt="Request photo" fill sizes="192px" className="object-cover" /></div>}
+        {paid && lead.photos.length > 0 && (
+          <ul className="flex flex-wrap gap-2" aria-label="Request photos">
+            {lead.photos.map((src, i) => <li key={src}><a href={src} target="_blank" rel="noreferrer"><MediaImg src={src} alt={`Request photo ${i + 1}`} className="h-24 w-24 rounded-xl border border-line object-cover" /></a></li>)}
+          </ul>
+        )}
+        {!paid && (lead.photoCount ?? 0) > 0 && <p className="flex items-center gap-1.5 text-caption"><Camera className="h-3.5 w-3.5" aria-hidden />{lead.photoCount === 1 ? "1 photo attached" : `${lead.photoCount} photos attached`}. Upgrade to see them.</p>}
+        {lead.wider && <p className="text-caption">Nobody in the customer&apos;s city matched, so this request was also sent to businesses in the same category elsewhere in the country.</p>}
         <p className="text-meta">{lead.budget && <>Budget: {lead.budget} · </>}{RESPONDED_LABEL(lead.responses)}{!ended && <> · {expiresIn(lead.expiresAt)}</>}</p>
         {paid ? (
           <>
             <p className="text-body" dir="auto">{lead.description}</p>
-            {lead.photos.length > 1 && <p className="text-caption">{lead.photos.length} photos</p>}
           </>
         ) : (
           <Notice tone="brand" action={<ButtonLink href="/account/business/plan" size="sm">See plans</ButtonLink>}><span className="flex items-center gap-2"><Lock className="h-4 w-4" />{UPGRADE}</span></Notice>
@@ -115,9 +122,19 @@ export function RequestsView() {
   const { clear } = useLeadActions();
   const [clearing, setClearing] = useState(false);
   const paid = listing.data?.plan === "PAID";
+  const seen = useMarkLeadsSeen();
+  const unseen = (tab === "NEW" ? q.data : undefined)?.filter((l) => l.unseen).length ?? 0;
+  // Opening the New tab marks what is listed as seen after a moment, so the sidebar count drops and the "New" tags stay visible for this visit.
+  useEffect(() => {
+    if (tab !== "NEW" || !unseen) return;
+    const t = setTimeout(() => seen.mutate(), 2500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, unseen]);
   return (
     <>
       <PageHeader title="Customer requests" description="Requests from customers that match your listing." actions={<ButtonLink href="/account/requests/new" variant="outline">Post a request</ButtonLink>} />
+      {unseen > 0 && <Notice tone="success" className="mb-4">{unseen === 1 ? "1 new customer request matches your listing." : `${unseen} new customer requests match your listing.`}</Notice>}
       <Tabs className="mb-4" items={TABS} value={tab} onChange={setTab} />
       {tab === "SENT" ? (
         <EmptyState title="Requests you posted" description="Requests your account posted are managed in My requests." action={<ButtonLink href="/account/requests" size="sm">Open My requests</ButtonLink>} />

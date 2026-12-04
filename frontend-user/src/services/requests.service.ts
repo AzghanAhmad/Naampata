@@ -22,7 +22,12 @@ export interface ApiRequest {
   matchedCount?: number;
   responseCount?: number;
   expiresAt?: string | null;
+  photos?: string[];
   /** Business feed only. */
+  wider?: boolean;
+  unseen?: boolean;
+  detailsLocked?: boolean;
+  photoCount?: number;
   matchState?: "NEW" | "RESPONDED" | "DISMISSED";
   threadId?: string | null;
 }
@@ -38,6 +43,8 @@ export interface NewRequestInput {
   countryCode?: string;
   scope?: "LOCAL" | "NATIONAL" | "INTERNATIONAL";
   radiusKm?: number;
+  /** Up to 3 URLs from `uploadService.image`. */
+  photos?: string[];
 }
 
 const WEEK = 7 * 86_400_000;
@@ -74,7 +81,11 @@ async function toRequest(r: ApiRequest): Promise<ConsumerRequest> {
     categories,
     budget: r.budget ?? undefined,
     where,
-    photos: [],
+    photos: r.photos ?? [],
+    photoCount: r.photoCount ?? r.photos?.length ?? 0,
+    detailsLocked: r.detailsLocked || undefined,
+    wider: r.wider || undefined,
+    unseen: r.unseen || undefined,
     state,
     responses: r.responseCount ?? 0,
     matchedCount: r.matchedCount ?? 0,
@@ -102,6 +113,13 @@ export const requestsService = {
   /** Requests matched to the signed-in account's business (newest first), by tab. */
   async feed(tab: "NEW" | "RESPONDED" | "CLOSED" | "DISMISSED" | "SENT" = "NEW"): Promise<ConsumerRequest[]> {
     return many((await api.page<ApiRequest>("/requests/feed", { query: { limit: 100, tab } })).items);
+  },
+  /** How many delivered requests the business has not opened yet (sidebar badge). */
+  async unread(): Promise<number> {
+    return (await api.get<{ count: number }>("/requests/feed/unread")).count;
+  },
+  async markSeen(): Promise<void> {
+    await api.post("/requests/feed/seen", {});
   },
   /** Answer a matched request: opens a chat with the poster. */
   async respond(id: string, message: string): Promise<{ threadId: string }> {

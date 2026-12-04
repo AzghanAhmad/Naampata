@@ -384,7 +384,7 @@ export const userService = {
     return delay(requests);
   },
   /** Requests are private and free; they go to Pending while checked, then Live for 7 days (RQ). NO BACKEND YET. */
-  createRequest(input: Pick<ConsumerRequest, "title" | "description" | "categories" | "budget" | "where">, ids?: { categoryIds?: string[]; cityIds?: string[]; countryCode?: string; scope?: "LOCAL" | "NATIONAL" | "INTERNATIONAL"; radiusKm?: number }): Promise<ConsumerRequest> {
+  createRequest(input: Pick<ConsumerRequest, "title" | "description" | "categories" | "budget" | "where">, ids?: { categoryIds?: string[]; cityIds?: string[]; countryCode?: string; scope?: "LOCAL" | "NATIONAL" | "INTERNATIONAL"; radiusKm?: number; photos?: string[] }): Promise<ConsumerRequest> {
     if (!useMocks) return requestsService.create({ title: input.title, description: input.description, budget: input.budget, ...ids });
     const now = Date.now();
     const norm = (t: string) => t.toLowerCase().replace(/\s+/g, " ").trim();

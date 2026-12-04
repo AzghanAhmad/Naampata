@@ -8,6 +8,7 @@ import { SearchProvider } from "../search.provider";
 import { SearchQuery, SearchResultItem, SearchResultPage, SearchSort, SearchSuggestion } from "../search.types";
 import { boundingBox, haversineKm } from "../geo";
 import { isOpenNow } from "../open-now";
+import { ResponseMetricsService, publicResponse } from "../../chats/response-metrics.service";
 
 /** Rows pulled from PostgreSQL before grouping and ranking. Bigger result sets are what OpenSearch is for. */
 export const CANDIDATE_CAP = 1000;
@@ -76,6 +77,7 @@ export class DatabaseSearchProvider extends SearchProvider {
     private readonly prisma: PrismaService,
     private readonly categories: CategoriesService,
     @Optional() private readonly shownPoint?: ShownPointService,
+    @Optional() private readonly metrics?: ResponseMetricsService,
   ) {
     super();
   }
@@ -87,6 +89,10 @@ export class DatabaseSearchProvider extends SearchProvider {
     const now = new Date();
 
     let items = rows.map((r) => this.toItem(r, q, tokens, now));
+    if (this.metrics && items.length) {
+      const m = await this.metrics.forBusinesses(items.map((i) => i.id));
+      items = items.map((i) => ({ ...i, ...publicResponse(m.get(i.id)) }));
+    }
     if (q.openNow) items = items.filter((i) => i.openNow === true);
     if (!q.includeOtherCities) items = items.filter((i) => i.group !== "ALSO_AVAILABLE");
 
@@ -243,6 +249,11 @@ export class DatabaseSearchProvider extends SearchProvider {
         break;
       case SearchSort.NEWEST:
         primary = b._recency - a._recency;
+        break;
+      case SearchSort.FASTEST:
+        // Measured median itself, fewest minutes first; listings without a figure go last (BL 9.26.6).
+        primary = (a.responseMinutes ?? Number.POSITIVE_INFINITY) - (b.responseMinutes ?? Number.POSITIVE_INFINITY);
+        if (Number.isNaN(primary)) primary = 0;
         break;
       default:
         primary = b._score - a._score || b.ratingAverage - a.ratingAverage;

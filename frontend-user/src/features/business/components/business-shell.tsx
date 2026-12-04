@@ -4,7 +4,7 @@ import Link from "next/link";
 import { BarChart3, ClipboardList, CreditCard, ExternalLink, FileText, History, LayoutGrid, MessageSquare, Megaphone, Settings, Star, Users, CalendarDays, Gavel } from "lucide-react";
 import { Badge, Skeleton } from "@/components/ui";
 import { SideNav, type SideNavSection } from "@/components/layout/side-nav";
-import { useMyListing } from "../hooks/use-business";
+import { useLeadUnread, useMyListing } from "../hooks/use-business";
 import { LISTING_STATE, publicListingHref } from "../lib/listing-helpers";
 
 const icon = "h-4 w-4";
@@ -63,12 +63,15 @@ function HeaderStrip() {
 }
 
 export function BusinessShell({ children }: { children: React.ReactNode }) {
+  const unread = useLeadUnread().data ?? 0;
+  // The Requests entry carries the count of leads not yet opened.
+  const withBadge: SideNavSection[] = sections.map((s) => ({ ...s, items: s.items.map((i) => (i.href === "/account/business/requests" && unread > 0 ? { ...i, badge: unread } : i)) }));
   return (
     <>
       <HeaderStrip />
       <div className="container-page grid gap-6 py-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:py-8">
         <aside className="lg:sticky lg:top-24 lg:self-start">
-          <SideNav sections={sections} tone="navy" />
+          <SideNav sections={withBadge} tone="navy" />
         </aside>
         <div className="min-w-0">{children}</div>
       </div>

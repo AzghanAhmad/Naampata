@@ -81,7 +81,7 @@ export function PhotosForm({ defaults, onSave, busy, isPaid }: { defaults: Patch
     if (files.length > LISTING_EXTRA_LIMITS.photoBatch) return setErrors(["You can upload up to 20 photos at a time."]);
     const room = max - state.photos.length;
     if (files.length > room) {
-      return setErrors([isPaid ? "A listing holds up to 200 gallery photos." : "The Free plan holds 3 gallery photos. Upgrade for up to 200."]);
+      return setErrors([isPaid ? "Paid listings can have up to 200 photos." : "Free listings can have up to 3 photos. Switch to Paid for up to 200."]);
     }
     const urls = await upload(files);
     const added: ListingPhoto[] = urls.map((url, i) => ({ id: `new-${Date.now()}-${i}`, url, alt: "" }));
@@ -139,9 +139,10 @@ export function PhotosForm({ defaults, onSave, busy, isPaid }: { defaults: Patch
 
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-label">Gallery photos <span className="text-caption">({Math.min(state.photos.length, max)}/{max})</span></p>
+          <p className="text-label">Gallery photos <span className="text-caption">({Math.min(state.photos.length, max)} of {max} photos)</span></p>
           <Picker label="Add photos" multiple onFiles={addGallery} disabled={uploading} />
         </div>
+        {!isPaid && <p className="text-caption">Free listings can have up to {max} photos. <a href="/account/business/plan" className="text-brand-700 underline">Switch to Paid</a> for up to {LIMITS.listing.photos.PAID}.</p>}
         <p className="text-caption">Up to 20 per upload. The first gallery photo is your search card picture.</p>
         {errors.length > 0 && (
           <ul role="alert" className="space-y-0.5">

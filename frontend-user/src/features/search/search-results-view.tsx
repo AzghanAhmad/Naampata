@@ -14,7 +14,7 @@ import { SEARCH_EXTRA_FILTERS_AVAILABLE } from "@/constants/features";
 import { DEFAULT_RADIUS_KM, SORTS, activeFilterCount, parseSearchParams, toSearchParams, type BusinessSearchFilters, type SearchUrlState } from "./search-params";
 import { usePlaceStore } from "@/stores/place.store";
 import { requestLocation, useLocationStore } from "@/stores/location.store";
-import { categoryService } from "@/services/category.service";
+import { useCategories } from "@/hooks/use-categories";
 import { ApiError } from "@/lib/api-client";
 import { resultCount } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -46,7 +46,7 @@ export function SearchResultsView() {
   const online = useOnline();
   const state = useMemo(() => parseSearchParams(new URLSearchParams(sp.toString())), [sp]);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const categories = useQuery({ queryKey: ["categories"], queryFn: categoryService.all });
+  const categories = useCategories();
 
   // The place picked by hand wins over GPS (S 3.1.1 step 1); GPS cities only fill in when none is picked (S 3.2.8).
   const place: SearchPlace = useMemo(

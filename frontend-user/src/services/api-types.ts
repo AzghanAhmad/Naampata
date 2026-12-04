@@ -99,6 +99,8 @@ export interface ApiBusiness {
   serviceArea: Record<string, unknown> | null;
   ratingAverage: number;
   ratingCount: number;
+  responseMinutes?: number | null;
+  fastResponse?: boolean;
   rejectedReason?: string | null;
   suspendedReason?: string | null;
   publishedAt: string | null;
@@ -164,6 +166,8 @@ export interface ApiSearchItem {
   thumbnailUrl: string | null;
   ratingAverage: number;
   ratingCount: number;
+  responseMinutes?: number | null;
+  fastResponse?: boolean;
   priceRange: string | null;
   openNow: boolean | null;
   distanceKm: number | null;

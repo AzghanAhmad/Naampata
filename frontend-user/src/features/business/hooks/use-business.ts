@@ -150,9 +150,20 @@ export function useLeads(tab: LeadTab) {
   return useQuery({ queryKey: businessKeys.leads(tab), queryFn: () => businessService.leads(tab) });
 }
 
+/** Unread request count for the sidebar badge; refreshed every minute. */
+export function useLeadUnread() {
+  const id = useListingId();
+  return useQuery({ queryKey: ["business", "leads-unread"] as const, queryFn: businessService.leadUnread, enabled: !!id, refetchInterval: 60_000, staleTime: 30_000 });
+}
+
+export function useMarkLeadsSeen() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: businessService.markLeadsSeen, onSuccess: () => qc.invalidateQueries({ queryKey: ["business", "leads-unread"] }) });
+}
+
 export function useLeadActions() {
   const qc = useQueryClient();
-  const refresh = () => qc.invalidateQueries({ queryKey: ["business", "leads"] });
+  const refresh = () => { qc.invalidateQueries({ queryKey: ["business", "leads"] }); qc.invalidateQueries({ queryKey: ["business", "leads-unread"] }); };
   const dismiss = useMutation({
     mutationFn: businessService.dismissLead,
     onSuccess: () => { toast.success("Request dismissed"); refresh(); },
@@ -281,10 +292,8 @@ export function useListingLifecycle() {
   return { setActive, remove };
 }
 
-/** The full tree, including system "Other" rows (BL 4.3.7). */
-export function useCategories() {
-  return useQuery({ queryKey: ["business", "categories"], queryFn: categoryService.tree, staleTime: Infinity });
-}
+/** Same hook and cache as every other screen: see `@/hooks/use-categories`. */
+export { useCategories } from "@/hooks/use-categories";
 export function useLanguageList() {
   return useQuery({ queryKey: ["business", "languages"], queryFn: categoryService.languages, staleTime: Infinity });
 }

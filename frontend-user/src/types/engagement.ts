@@ -87,6 +87,13 @@ export interface ConsumerRequest {
   dismissed?: boolean;
   threadId?: string;
   blocked?: boolean;
+  /** Business feed: delivered but not yet opened. */
+  unseen?: boolean;
+  /** Business feed: matched by the widened search (same category, same country), not the exact city. */
+  wider?: boolean;
+  /** Business feed, Free plan: only the summary is sent (BL 6.4). `photoCount` still says how many photos there are. */
+  detailsLocked?: boolean;
+  photoCount?: number;
   /** Rulebook 3.10.9: a copyright removal asks more of the Appeal screen. */
   removalReason?: "COPYRIGHT" | "OTHER";
   decidedBy?: DecidedBy;

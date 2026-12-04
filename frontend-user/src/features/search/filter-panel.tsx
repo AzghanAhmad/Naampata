@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Checkbox, Field, Input, Select } from "@/components/ui";
 import { categoryService } from "@/services/category.service";
+import { useCategories } from "@/hooks/use-categories";
 import { DEFAULT_RADIUS_KM, PRICE_RANGES, RADII, RADIUS_MAX_KM, RADIUS_MIN_KM, type BusinessSearchFilters } from "./search-params";
 import { SELLS_TO, WORK_MODE_GROUPS } from "@/features/business/lib/listing-helpers";
 import { SEARCH_EXTRA_FILTERS_AVAILABLE } from "@/constants/features";
@@ -11,7 +12,7 @@ type SearchFilters = BusinessSearchFilters;
 
 /** The complete BL 9.17 / Search S filter list. No rating filter exists, on purpose (BL 9.17.2). */
 export function FilterPanel({ filters, onChange, radiusEnabled, hasCity }: { filters: SearchFilters; onChange: (f: SearchFilters) => void; radiusEnabled: boolean; hasCity: boolean }) {
-  const categories = useQuery({ queryKey: ["categories"], queryFn: categoryService.all });
+  const categories = useCategories();
   const amenities = useQuery({ queryKey: ["amenities"], queryFn: categoryService.amenityGroups });
   const set = <K extends keyof SearchFilters>(k: K, v: SearchFilters[K]) => onChange({ ...filters, [k]: v });
   const toggle = (k: "priceRange" | "amenities" | "workModes" | "sellsTo", v: string) => {

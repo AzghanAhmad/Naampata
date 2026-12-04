@@ -1,8 +1,9 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Optional } from "@nestjs/common";
 import { BusinessStatus } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import type { Principal } from "../common/interfaces/principal";
 import { BusinessAccessService } from "./business-access.service";
+import { ResponseMetricsService } from "../chats/response-metrics.service";
 
 export type StatsWindow = "7d" | "30d" | "all";
 
@@ -21,6 +22,7 @@ export class BusinessStatsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly access: BusinessAccessService,
+    @Optional() private readonly metrics?: ResponseMetricsService,
   ) {}
 
   /**
@@ -60,6 +62,11 @@ export class BusinessStatsService {
       this.prisma.businessView.findMany({ where, distinct: ["viewerKey"], select: { viewerKey: true } }),
       this.prisma.savedItem.count({ where: { targetType: "BUSINESS", targetId: businessId, ...(from ? { createdAt: { gte: from } } : {}) } }),
     ]);
-    return { window, views, visitors: visitorRows.length, saves, shares: 0, contacts: 0 };
+    // Private to the team (BL 9.26.2): rolling 30 days whatever the window; null below 5 leads.
+    const response = this.metrics ? await this.metrics.forBusiness(businessId) : undefined;
+    return {
+      window, views, visitors: visitorRows.length, saves, shares: 0, contacts: 0,
+      response: response && { medianMinutes: response.medianMinutes, rate: response.rate, leads: response.leads, windowDays: 30 },
+    };
   }
 }

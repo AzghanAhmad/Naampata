@@ -1,11 +1,12 @@
 import { BadRequestException } from "@nestjs/common";
 import { ListingKind, ListingStatus } from "@prisma/client";
+import { POST_MAX_DAYS } from "../businesses/plan-limits";
 
 /** Statuses an owner may still edit. LIVE and SCHEDULED are frozen (spec: "a live item can't be edited"). */
 export const EDITABLE_STATUSES: ListingStatus[] = [ListingStatus.DRAFT, ListingStatus.PENDING];
 
 /** Opportunity posts stay open at most 180 days after they become visible (BO 4.1, OPPORTUNITY_MAX_OPEN_DAYS). */
-export const OPPORTUNITY_MAX_OPEN_DAYS = 180;
+export const OPPORTUNITY_MAX_OPEN_DAYS = POST_MAX_DAYS;
 const DETAILS_MAX_BYTES = 10_000;
 
 export interface RuleInput {
@@ -31,10 +32,11 @@ export function validateListing(input: RuleInput, submitting: boolean, now = new
   if (visibleFrom && visibleUntil && visibleUntil <= visibleFrom) throw new BadRequestException("The visible-until date must be after the visible-from date.");
   if (startsAt && endsAt && endsAt <= startsAt) throw new BadRequestException("The end must be after the start.");
 
-  if (kind === ListingKind.OPPORTUNITY && visibleUntil) {
+  // BL 6.4: every kind (offer, event, auction, opportunity) is bought for up to 180 days at a time.
+  if (visibleUntil) {
     const from = visibleFrom ?? now;
-    if (visibleUntil.getTime() - from.getTime() > OPPORTUNITY_MAX_OPEN_DAYS * 86_400_000) {
-      throw new BadRequestException(`An opportunity can stay open for at most ${OPPORTUNITY_MAX_OPEN_DAYS} days.`);
+    if (visibleUntil.getTime() - from.getTime() > POST_MAX_DAYS * 86_400_000) {
+      throw new BadRequestException(kind === ListingKind.OPPORTUNITY ? `An opportunity can stay open for at most ${POST_MAX_DAYS} days.` : `A post can be shown for at most ${POST_MAX_DAYS} days at a time.`);
     }
   }
   if (!submitting) return;

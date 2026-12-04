@@ -205,7 +205,7 @@ export function toOwnerListing(b: ApiBusiness, ctx: MapContext): Listing & Listi
     rating: emptyRating(b.ratingAverage, b.ratingCount),
     // NO BACKEND YET: contact/save/share/follower counters.
     counts: { contacts: 0, saves: 0, shares: 0, followers: 0 },
-    fastResponse: false,
+    fastResponse: b.fastResponse ?? false,
     profileStrength: 0,
     createdAt: b.createdAt ?? b.publishedAt ?? new Date(0).toISOString(),
     updatedAt: b.updatedAt ?? b.publishedAt ?? new Date(0).toISOString(),
@@ -255,7 +255,7 @@ export function toSummary(i: ApiSearchItem, ctx: MapContext): ListingSummary {
     deliveryLabel: "In person",
     rating: emptyRating(i.ratingAverage, i.ratingCount),
     counts: { contacts: 0, saves: 0, shares: 0, followers: 0 },
-    fastResponse: false,
+    fastResponse: i.fastResponse ?? false,
     logoUrl: i.thumbnailUrl ?? undefined,
     contact: {},
     hours: undefined,

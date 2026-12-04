@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { MediaImg } from "@/components/media-img";
 import { Badge, Button, ButtonLink, CardSkeleton, ConfirmDialog, EmptyState, ErrorState, Modal, Notice, Tabs, toast, type BadgeTone } from "@/components/ui";
 import { DecidedByLine } from "@/features/legal/decided-by-line";
 import { userService } from "@/services/user.service";
@@ -84,6 +85,11 @@ export default function MyRequestsPage() {
                 </div>
                 {r.held && <Notice tone="info" className="mt-3">This is taking a little longer than usual. We&apos;ll let you know as soon as your request is live.</Notice>}
                 <p className="mt-2 line-clamp-2 text-sm text-muted">{r.description}</p>
+                {r.photos.length > 0 && (
+                  <ul className="mt-3 flex flex-wrap gap-2" aria-label="Your photos">
+                    {r.photos.map((src, i) => <li key={src}><a href={src} target="_blank" rel="noreferrer"><MediaImg src={src} alt={`Your photo ${i + 1}`} className="h-16 w-16 rounded-lg border border-line object-cover" /></a></li>)}
+                  </ul>
+                )}
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                   <p className="text-caption">{`${r.matchedCount !== undefined ? `Sent to ${r.matchedCount} ${r.matchedCount === 1 ? "business" : "businesses"} · ` : ""}${RESPONDED_LABEL(r.responses)}`}{r.state === "LIVE" ? ` · ${expiresIn(r.expiresAt)}` : ""}</p>
                   <div className="flex flex-wrap gap-2">

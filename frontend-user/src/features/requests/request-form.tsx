@@ -8,7 +8,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { AlertTriangle } from "lucide-react";
 import { Button, Card, CardBody, Checkbox, Field, Input, Notice, Radio, Select, Textarea, toast } from "@/components/ui";
-import { categoryService } from "@/services/category.service";
+import { useCategories } from "@/hooks/use-categories";
 import { geoService } from "@/services/geo.service";
 import { userService } from "@/services/user.service";
 import { usePlaceStore } from "@/stores/place.store";
@@ -16,6 +16,7 @@ import { LIMITS } from "@/constants/limits";
 import { errorMessage } from "@/lib/api-client";
 import { usePostGuard } from "@/features/account/use-post-guard";
 import { POLICY } from "@/constants/policy";
+import { RequestPhotos } from "./request-photos";
 
 const L = LIMITS.request;
 // RQ 8.1: any URL fails the free check.
@@ -38,7 +39,7 @@ export function RequestForm() {
   const router = useRouter();
   const from = useSearchParams().get("from");
   const [countryCode, setCountryCode] = useState(usePlaceStore.getState().place.countryCode);
-  const categories = useQuery({ queryKey: ["categories"], queryFn: categoryService.all });
+  const categories = useCategories();
   const places = useQuery({ queryKey: ["geo", "places", countryCode], queryFn: () => geoService.places(countryCode), enabled: !!countryCode });
   const countries = useQuery({ queryKey: ["geo", "countries"], queryFn: geoService.countries });
   const countryName = countries.data?.find((c) => c.code === countryCode)?.name ?? countryCode;
@@ -52,33 +53,37 @@ export function RequestForm() {
     if (!from) return;
     userService.request(from).then((r) => {
       if (!r) return;
-      reset({ categories: r.categories, title: r.title, description: r.description, budget: r.budget ?? "", whereKind: r.where.kind, cities: r.where.kind === "CITIES" ? r.where.cities : [], radiusKm: r.where.kind === "CITIES" ? r.where.radiusKm ?? 10 : 10 });
+      reset({ categories: r.categories.map((n) => categories.data?.find((c) => c.name === n)?.id).filter((x): x is string => !!x), title: r.title, description: r.description, budget: r.budget ?? "", whereKind: r.where.kind, cities: r.where.kind === "CITIES" ? r.where.cities : [], radiusKm: r.where.kind === "CITIES" ? r.where.radiusKm ?? 10 : 10 });
     });
-  }, [from, reset]);
+  }, [from, reset, categories.data]);
   // RQ 5.2 Repost: a NEW request pre-filled from the old one; nothing is ever edited (Rule 6.5.1).
   useEffect(() => {
     if (!from) return;
     userService.request(from).then((r) => {
       if (!r) return;
-      reset({ categories: r.categories, title: r.title, description: r.description, budget: r.budget ?? "", whereKind: r.where.kind, cities: r.where.kind === "CITIES" ? r.where.cities : [], radiusKm: r.where.kind === "CITIES" ? r.where.radiusKm ?? 10 : 10 });
+      reset({ categories: r.categories.map((n) => categories.data?.find((c) => c.name === n)?.id).filter((x): x is string => !!x), title: r.title, description: r.description, budget: r.budget ?? "", whereKind: r.where.kind, cities: r.where.kind === "CITIES" ? r.where.cities : [], radiusKm: r.where.kind === "CITIES" ? r.where.radiusKm ?? 10 : 10 });
     });
-  }, [from, reset]);
+  }, [from, reset, categories.data]);
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
   const { guard } = usePostGuard();
   const post = useMutation({
     mutationFn: (v: Values) =>
       userService.createRequest({
         title: v.title,
         description: v.description,
-        categories: v.categories,
+        // Display names are looked up from the ids so the request always shows the same names as the category list.
+        categories: v.categories.map((id) => categories.data?.find((c) => c.id === id)?.name).filter((x): x is string => !!x),
         budget: v.budget || undefined,
         where: v.whereKind === "CITIES" ? { kind: "CITIES", cities: v.cities, radiusKm: v.cities.length === 1 ? v.radiusKm : undefined } : v.whereKind === "COUNTRY" ? { kind: "COUNTRY", country: countryName } : { kind: "WORLDWIDE" },
       }, {
         // Every chosen category and city goes to the API; businesses in any of them (and their sub-categories) are matched.
-        categoryIds: v.categories.map((n) => categories.data?.find((c) => c.name === n)?.id).filter((x): x is string => !!x),
+        categoryIds: v.categories,
         cityIds: v.whereKind === "CITIES" ? v.cities.map((n) => places.data?.cities.find((c) => c.name === n)?.id).filter((x): x is string => !!x) : undefined,
         countryCode: v.whereKind !== "WORLDWIDE" && countryCode ? countryCode : undefined,
         scope: v.whereKind === "CITIES" ? "LOCAL" : v.whereKind === "COUNTRY" ? "NATIONAL" : "INTERNATIONAL",
         radiusKm: v.whereKind === "CITIES" ? v.radiusKm : undefined,
+        photos: photos.length ? photos : undefined,
       }),
     onSuccess: (r) => {
       const n = r.matchedCount ?? 0;
@@ -103,10 +108,10 @@ export function RequestForm() {
             <legend className="text-label">Category <span className="text-brand-600">*</span> <span className="font-normal text-muted">(up to {L.categories})</span></legend>
             <div className="mt-2 flex flex-wrap gap-2">
               {categories.data?.map((c) => {
-                const on = v.categories.includes(c.name);
+                const on = v.categories.includes(c.id);
                 return (
-                  <button key={c.id} type="button" aria-pressed={on} onClick={() => toggle("categories", c.name, L.categories)} className={on ? "rounded-full border border-brand-500 bg-brand-50 px-3 py-1 text-sm font-medium text-brand-700" : "rounded-full border border-line px-3 py-1 text-sm hover:border-slate-300"}>
-                    {c.name}
+                  <button key={c.id} type="button" aria-pressed={on} onClick={() => toggle("categories", c.id, L.categories)} className={on ? "rounded-full border border-brand-500 bg-brand-50 px-3 py-1 text-sm font-medium text-brand-700" : "rounded-full border border-line px-3 py-1 text-sm hover:border-slate-300"}>
+                    {c.path.join(" › ")}
                   </button>
                 );
               })}
@@ -122,12 +127,7 @@ export function RequestForm() {
           <Field label="Budget" htmlFor="rq-budget" count={{ value: v.budget?.length ?? 0, max: L.budget }}>
             <Input id="rq-budget" maxLength={L.budget} placeholder="e.g. 50–80 USD" {...register("budget")} />
           </Field>
-          {/* TODO(spec): up to 3 photos, first is the thumbnail (RQ 4.1 row 4). Uploads stay off until an approved upload-time scanner exists (RQ 13.16), so the switched-off wording shows. */}
-          <div>
-            <p className="text-label">Photos</p>
-            <p className="mt-1 text-meta">A photo helps businesses give you an accurate quote.</p>
-            <p className="mt-1 text-meta">Photos can&apos;t be sent right now. You can still send text.</p>
-          </div>
+          <RequestPhotos value={photos} onChange={setPhotos} onBusyChange={setUploading} />
         </CardBody>
       </Card>
 
@@ -170,7 +170,7 @@ export function RequestForm() {
       <div className="flex flex-col items-end gap-2">
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={() => router.back()}>Cancel</Button>
-          <Button type="submit" loading={post.isPending}>Post Request</Button>
+          <Button type="submit" loading={post.isPending} disabled={uploading}>{uploading ? "Uploading photos…" : "Post Request"}</Button>
         </div>
         <p className="text-meta">Your request is sent only to businesses that match it.</p>
         {/* L14: the Request's life is no longer printed in the Terms, so the form shows its end time. TODO(spec): REQUEST_LIFE_DAYS value. */}

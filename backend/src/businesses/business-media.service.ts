@@ -3,7 +3,8 @@ import { MediaKind } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import type { Principal } from "../common/interfaces/principal";
 import { BusinessAccessService } from "./business-access.service";
-import { galleryLimitOf, hoursRows } from "./businesses.service";
+import { hoursRows } from "./businesses.service";
+import { galleryLimitOf, photoLimitMessage } from "./plan-limits";
 import { AddMediaDto } from "./dto/media.dto";
 import { ReplaceHoursDto } from "./dto/hours.dto";
 
@@ -24,7 +25,7 @@ export class BusinessMediaService {
         const count = await tx.businessMedia.count({ where: { businessId, kind: MediaKind.GALLERY } });
         const limit = galleryLimitOf(business.plan);
         if (count >= limit) {
-          throw new BadRequestException(limit === 3 ? "The Free plan holds 3 gallery photos. Upgrade for up to 200." : "A listing holds up to 200 gallery photos.");
+          throw new BadRequestException(photoLimitMessage(business.plan));
         }
       } else {
         // A business has one logo and one cover; a new one replaces the old.

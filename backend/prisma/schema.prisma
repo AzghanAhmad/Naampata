@@ -1189,6 +1189,8 @@ model ConsumerRequest {
   responseCount Int                 @default(0)
   matchedAt   DateTime?
   expiresAt   DateTime?
+  /// Up to 3 photo URLs (our upload host); optional.
+  photos      String[]              @default([])
   createdAt   DateTime              @default(now())
   updatedAt   DateTime              @updatedAt
 
@@ -1238,12 +1240,20 @@ model RequestMatch {
   state      String   @default("NEW")
   threadId   String?  @db.Uuid
   distanceKm Float?
+  /// True when the business only matched after the search was widened (same category, same country, other city).
+  wider      Boolean  @default(false)
+  /// When a member of the business first saw this lead in the Requests page; null = unread.
+  seenAt     DateTime?
   createdAt  DateTime @default(now())
+  /// When the business first answered (BL 9.26 response time). Null until it responds.
+  respondedAt DateTime?
 
   request ConsumerRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
 
   @@unique([requestId, businessId])
   @@index([businessId, state, createdAt])
+  @@index([businessId, createdAt])
+  @@index([businessId, seenAt])
 }
 
 /// A signed-in user's saved business or listing (post). One row per user and target.

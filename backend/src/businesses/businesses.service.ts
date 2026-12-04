@@ -7,7 +7,9 @@ import { slugify, shortCode } from "../common/utils/slug";
 import type { Principal } from "../common/interfaces/principal";
 import { BusinessAccessService } from "./business-access.service";
 import { ShownPointService } from "../common/geo/shown-point.service";
-import { BusinessFull, FREE_GALLERY_LIMIT, PAID_GALLERY_LIMIT, businessInclude, toOwnerView, toPublicView } from "./business-views";
+import { ResponseMetricsService, publicResponse } from "../chats/response-metrics.service";
+import { BusinessFull, businessInclude, toOwnerView, toPublicView } from "./business-views";
+import { assertWithinPlan, galleryLimitOf, photoLimitMessage } from "./plan-limits";
 import { CreateBusinessDto, BusinessFieldsDto } from "./dto/create-business.dto";
 import { UpdateBusinessDto } from "./dto/update-business.dto";
 import { BusinessLocationDto } from "./dto/location.dto";
@@ -16,7 +18,7 @@ import { HoursRowDto } from "./dto/hours.dto";
 /** Statuses in which an owner may still edit the profile. A suspended business is frozen until an admin restores it. */
 const EDITABLE: BusinessStatus[] = [BusinessStatus.DRAFT, BusinessStatus.PENDING, BusinessStatus.LIVE, BusinessStatus.DEACTIVATED, BusinessStatus.DORMANT, BusinessStatus.REJECTED];
 
-export const galleryLimitOf = (plan: PlanTier) => (plan === PlanTier.PAID ? PAID_GALLERY_LIMIT : FREE_GALLERY_LIMIT);
+export { galleryLimitOf };
 
 /** Copies only the whitelisted profile fields so clients can never write status, plan, ratings or slug. */
 export function profileData(dto: BusinessFieldsDto): Prisma.BusinessUncheckedUpdateInput {
@@ -56,6 +58,7 @@ export class BusinessesService {
     private readonly audit: AuditService,
     private readonly analytics: AnalyticsService,
     @Optional() private readonly shownPoint?: ShownPointService,
+    @Optional() private readonly metrics?: ResponseMetricsService,
   ) {}
 
   /** A 4-character code that no other business uses; the slug repeats it so the public URL never changes (BL 3.15). */
@@ -94,7 +97,8 @@ export class BusinessesService {
   async create(user: Principal, dto: CreateBusinessDto) {
     await this.assertCity(dto.location);
     const gallery = (dto.media ?? []).filter((m) => m.kind === MediaKind.GALLERY).length;
-    if (gallery > FREE_GALLERY_LIMIT) throw new BadRequestException("The Free plan holds 3 gallery photos. Upgrade for up to 200.");
+    if (gallery > galleryLimitOf(PlanTier.FREE)) throw new BadRequestException(photoLimitMessage(PlanTier.FREE));
+    assertWithinPlan(PlanTier.FREE, dto); // every new listing starts on Free
     const code = await this.uniqueCode();
     const hours = dto.hours ?? [];
 
@@ -158,7 +162,11 @@ export class BusinessesService {
     if (role) return toOwnerView(business, role);
     if (principal?.type === "ADMIN") return toOwnerView(business, null);
     if (business.status !== BusinessStatus.LIVE) throw new NotFoundException("Business not found.");
-    return toPublicView(business, (lat, lng) => this.shownPoint?.publicPoint(business, lat, lng) ?? null);
+    return toPublicView(business, (lat, lng) => this.shownPoint?.publicPoint(business, lat, lng) ?? null, await this.publicResponse(business.id));
+  }
+
+  private async publicResponse(id: string) {
+    return this.metrics ? publicResponse(await this.metrics.forBusiness(id)) : undefined;
   }
 
   private async roleFor(business: BusinessFull & { ownerId: string }, principal?: Principal): Promise<BusinessMemberRole | null> {
@@ -182,7 +190,7 @@ export class BusinessesService {
       businessId: business.id,
       source: "profile",
     });
-    return toPublicView(business, (lat, lng) => this.shownPoint?.publicPoint(business, lat, lng) ?? null);
+    return toPublicView(business, (lat, lng) => this.shownPoint?.publicPoint(business, lat, lng) ?? null, await this.publicResponse(business.id));
   }
 
   async update(id: string, user: Principal, dto: UpdateBusinessDto) {
@@ -190,6 +198,7 @@ export class BusinessesService {
     if (!EDITABLE.includes(current.status)) throw new ConflictException("This business cannot be edited in its current state.");
     if (dto.location) await this.assertCity(dto.location);
 
+    assertWithinPlan(current.plan, dto, current);
     const data = profileData(dto);
     if (dto.name !== undefined) data.name = dto.name.trim(); // the slug and code never change (BL 3.15)
     // Editing keeps a LIVE business LIVE (BL); only a draft or a rejected one goes (back) to review, on request.
@@ -234,10 +243,7 @@ export class BusinessesService {
     const business = await this.access.requireOwner(id, user.id);
     if (business.status === BusinessStatus.DELETED) throw new ConflictException("This business was deleted.");
     if (business.plan === plan) return { id, plan, changed: false };
-    if (plan === PlanTier.FREE) {
-      const gallery = await this.prisma.businessMedia.count({ where: { businessId: id } });
-      if (gallery > FREE_GALLERY_LIMIT) throw new ConflictException(`The Free plan holds ${FREE_GALLERY_LIMIT} gallery photos. Remove ${gallery - FREE_GALLERY_LIMIT} first, then switch.`);
-    }
+    // Going back to Free keeps everything stored; the public page shows only what Free allows (capForPlan).
     await this.prisma.$transaction(async (tx) => {
       await tx.business.update({ where: { id }, data: { plan } });
       await this.audit.recordInTx(tx, { actorId: user.id, actorType: ActorType.USER, action: "BUSINESS_PLAN_CHANGED", resourceType: "Business", resourceId: id, oldValue: { plan: business.plan }, newValue: { plan }, ipAddress: ip });

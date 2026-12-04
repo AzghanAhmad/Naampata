@@ -18,10 +18,10 @@ Only gaps and fixes. Mock-first; unknowns are `TODO(spec)` in code.
 - RQ 4.1 error messages, placeholders, helper text, live counters: exact wording. FIXED
 - RQ 4.1.3.1 emergency line exact, above Post; RQ 4.1.2 line under Post. FIXED
 - RQ 4.1.3 live message; capped / no-match variants need delivery count: TODO(spec)
-- RQ 4.1 photos (0-3) and "Use my current location": not built; photos show the switched-off wording (RQ 13.16). TODO(spec)
+- RQ 4.1 photos (0-3): BUILT (optional, JPEG/PNG/WebP, 5 MB, thumbnails with remove, stored on the request; Paid sees them, Free sees a photo count). The RQ 13.16 upload-time scanner is still TODO(spec). "Use my current location": not built. TODO(spec)
 - RQ 4.1 category picker is a flat chip list, not a searchable multi-level tree. TODO(spec)
 - RQ 8.1 links blocked in text ("Requests can't contain links."). FIXED
-- RQ 6.2 / 13.3 daily limit message (mock, 3/day, all rows count), RQ 6.3 duplicate-text message. FIXED (mock)
+- RQ 6.2 / 13.3 daily limit message (3/day Free, 10/day Paid per BL 6.4, all rows count), RQ 6.3 duplicate-text message. FIXED (API and mock)
 - RQ 5.2 Repost: new form pre-filled from old request (?from=). FIXED
 - RQ 4.4 My Requests: tabs, reach badge, categories, location, "Expires in" rounding (RQ 4.2.1), "[N] businesses responded", Checking... + held text, Under review / Hidden labels, Clear closed and expired (exact confirm). FIXED
 - RQ 5.3 actions per state; Repost locked under review / emergency-hidden; Rule-hidden Live shows Repost; Removed has none. FIXED

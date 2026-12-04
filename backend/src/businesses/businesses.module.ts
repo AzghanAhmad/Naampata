@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { ResponseMetricsModule } from "../chats/response-metrics.module";
 import { BusinessAccessService } from "./business-access.service";
 import { BusinessMediaService } from "./business-media.service";
 import { BusinessMembersService } from "./business-members.service";
@@ -12,6 +13,7 @@ import { CategoriesService } from "./categories.service";
 
 /** PrismaService, AuditService, NotificationsService and AnalyticsService come from global modules. */
 @Module({
+  imports: [ResponseMetricsModule],
   controllers: [BusinessesController, BusinessStatsController, CategoriesController],
   providers: [BusinessesService, BusinessModerationService, BusinessMembersService, BusinessMediaService, BusinessStatsService, BusinessAccessService, CategoriesService],
   exports: [BusinessAccessService, CategoriesService],

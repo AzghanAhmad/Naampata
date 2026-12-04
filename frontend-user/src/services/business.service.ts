@@ -389,6 +389,15 @@ export const businessService = {
     // RQ 9.2: newest delivered first, no other sort.
     return delay([...rows].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
   },
+  /** Delivered requests this business has not opened yet. */
+  leadUnread(): Promise<number> {
+    if (!useMocks) return requestsService.unread();
+    return delay(leadRows.filter((r) => r.state === "LIVE" && !r.responded && !r.dismissed && !r.blocked).length);
+  },
+  markLeadsSeen(): Promise<void> {
+    if (!useMocks) return requestsService.markSeen();
+    return delay(undefined);
+  },
   restoreLead(id: string): Promise<void> {
     if (!useMocks) return requestsService.restore(id);
     const r = leadRows.find((x) => x.id === id);
@@ -493,9 +502,14 @@ export const businessService = {
   async albumLimitReached(_albumCount: number): Promise<boolean> {
     return false;
   },
-  /** NO BACKEND YET: response time and rate (BL 9.26). Below five leads nothing is shown. */
+  /** `GET /businesses/:id/stats` response block (BL 9.26): rolling 30 days; below five leads nothing is shown. */
   async responseStats(): Promise<ResponseStats> {
-    return { medianMinutes: null, ratePercent: null, leads: 0 };
+    const empty: ResponseStats = { medianMinutes: null, ratePercent: null, leads: 0 };
+    const id = await businessService.mineId();
+    if (!id) return empty;
+    const s = await api.get<{ response?: { medianMinutes: number | null; rate: number | null; leads: number } }>(`/businesses/${id}/stats`, { query: { window: "30d" } });
+    const r = s.response;
+    return r ? { medianMinutes: r.medianMinutes, ratePercent: r.rate == null ? null : Math.round(r.rate * 100), leads: r.leads } : empty;
   },
   /** BL 4A.3: followers, display name and date only. */
   async followers(listingId: string): Promise<FollowerEntry[]> {

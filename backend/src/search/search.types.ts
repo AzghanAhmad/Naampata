@@ -4,6 +4,8 @@ export enum SearchSort {
   RATING = "rating",
   REVIEWS = "reviews",
   NEWEST = "newest",
+  /** Orders by the measured median reply time (BL 9.26.6), never by the badge. */
+  FASTEST = "fastest",
 }
 
 /** Nearby = a real pin inside the viewer's place; Also available = serves it but is not pinned there (S 3.2). */
@@ -45,6 +47,10 @@ export interface SearchResultItem {
   priceRange: string | null;
   /** `null` when the business has not set opening hours (never guessed). */
   openNow: boolean | null;
+  /** Public median minutes to first reply (BL 9.26.1); `null` below 5 leads. */
+  responseMinutes?: number | null;
+  /** Card badge only (BL 9.26.6): median inside 60 minutes. */
+  fastResponse?: boolean;
   /** Only the Nearby group carries a distance (S 3.2.3). */
   distanceKm: number | null;
   /** `null` when the viewer gave no place, so there is nothing to group by. */

@@ -7,7 +7,10 @@ import { ButtonLink, Reveal } from "@/components/ui";
 import { IntroHero } from "@/features/home/intro-hero";
 import { HeroCarousel, PromoCards } from "@/features/home/hero";
 import { PromoPopup, SideTabs } from "@/features/home/floating-promos";
-import { POPULAR_CATEGORIES, STATS, TRENDING, q } from "@/constants/browse";
+import { STATS, TRENDING, q } from "@/constants/browse";
+import { categoryService } from "@/services/category.service";
+import { categoryIcon } from "@/lib/category-icons";
+import { categoryHref, homeTiles, topLevel } from "@/lib/category-tiles";
 import { listingService } from "@/services/listing.service";
 import { itemService } from "@/services/item.service";
 import { ItemCard } from "@/features/items/item-card";
@@ -26,7 +29,9 @@ const STEPS = [
  * No location prompt on load and no city guessed from the IP address (PRD-02).
  */
 export default async function HomePage() {
-  const [featured, events] = await Promise.all([
+  const [allCategories, featured, events] = await Promise.all([
+    // The same category list (GET /categories) every other screen uses.
+    categoryService.all().catch(() => []),
     // A failing featured call must never take the home page down either.
     listingService.featured(4).catch(() => []),
     // A failing events call must never take the home page down.
@@ -59,19 +64,19 @@ export default async function HomePage() {
 
       <section className="container-page grid gap-4 py-4 lg:grid-cols-[1.45fr_1fr]">
         <HeroCarousel />
-        <PromoCards />
+        <PromoCards categories={topLevel(allCategories).slice(0, 4)} />
       </section>
 
       <section aria-labelledby="cats" className="container-page py-10">
         <h2 id="cats" className="sr-only">Popular categories</h2>
         <ul className="grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-5 lg:grid-cols-10">
-          {POPULAR_CATEGORIES.map((c, i) => {
-            const Icon = c.icon;
+          {homeTiles(allCategories, 20).map((c, i) => {
+            const Icon = categoryIcon(c.name);
             return (
-              <Reveal key={c.label} as="li" delay={(i % 10) * 40}>
-                <Link href={q(c.label)} className="group flex flex-col items-center gap-2 text-center">
+              <Reveal key={c.id} as="li" delay={(i % 10) * 40}>
+                <Link href={categoryHref(c)} className="group flex flex-col items-center gap-2 text-center">
                   <span className="hover-pop flex h-16 w-16 items-center justify-center rounded-2xl border border-line bg-surface text-navy-700 shadow-card group-hover:text-brand-600"><Icon className="h-7 w-7" /></span>
-                  <span className="text-sm leading-tight font-medium text-ink">{c.label}</span>
+                  <span className="text-sm leading-tight font-medium text-ink">{c.name}</span>
                 </Link>
               </Reveal>
             );

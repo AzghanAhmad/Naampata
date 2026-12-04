@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { ArrayMaxSize, IsArray, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min, MinLength } from "class-validator";
+import { ArrayMaxSize, IsArray, IsIn, IsUrl, IsInt, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min, MinLength } from "class-validator";
 import { Transform, Type } from "class-transformer";
 import { PaginationQueryDto } from "../../common/dto/pagination.dto";
 
@@ -71,8 +71,16 @@ export class CreateRequestDto {
   @IsOptional()
   @Transform(trim)
   @IsString()
-  @MaxLength(60)
+  @MaxLength(100)
   budget?: string;
+
+  @ApiPropertyOptional({ type: [String], description: "Up to 3 photo URLs returned by POST /uploads (optional)" })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(3)
+  @IsUrl({ require_protocol: true, protocols: ["http", "https"], require_tld: false }, { each: true })
+  @MaxLength(500, { each: true })
+  photos?: string[];
 }
 
 export const FEED_TABS = ["NEW", "RESPONDED", "CLOSED", "DISMISSED", "SENT"] as const;

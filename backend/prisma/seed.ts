@@ -20,15 +20,19 @@ const slugify = (s: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 
+/** Default business category tree (the single source for every screen). Parent slug = slugify(parent); child slug = slugify(`${parent}-${child}`). */
 const CATEGORIES: Record<string, string[]> = {
-  "Food & Dining": ["Restaurants", "Cafes & Bakeries", "Catering"],
-  "Health & Wellness": ["Doctors & Clinics", "Dentists", "Pharmacies", "Gyms & Fitness"],
-  "Home Services": ["Plumbers", "Electricians", "Cleaning", "Painters"],
-  "Shopping": ["Clothing", "Electronics", "Grocery", "Furniture"],
-  "Education": ["Schools", "Tutors & Coaching", "Training Centers"],
-  "Automotive": ["Repair & Service", "Car Rental", "Dealers"],
-  "Beauty & Personal Care": ["Salons", "Spas", "Barbers"],
-  "Professional Services": ["Legal", "Accounting", "Real Estate", "Consulting"],
+  "Food & Dining": ["Restaurants", "Cafes & Bakeries", "Catering", "Fast Food", "Sweets & Mithai"],
+  "Health & Wellness": ["Doctors & Clinics", "Dentists", "Pharmacies", "Gyms & Fitness", "Hospitals & Labs"],
+  "Home Services": ["Plumbers", "Electricians", "Cleaning", "Painters", "AC & Appliance Repair", "Movers"],
+  "Shopping": ["Clothing", "Electronics", "Grocery", "Furniture", "Pet Shops"],
+  "Education": ["Schools", "Tutors & Coaching", "Training Centers", "Driving Schools"],
+  "Automotive": ["Repair & Service", "Car Rental", "Dealers", "Car Wash"],
+  "Beauty & Personal Care": ["Salons", "Spas", "Barbers", "Beauty Parlors"],
+  "Professional Services": ["Legal", "Accounting", "Real Estate", "Consulting", "Web & IT Services"],
+  "Events & Weddings": ["Event Planners", "Photographers", "Venues", "Caterers"],
+  "Technology & Repair": ["Mobile Repair", "Computer Repair", "Web Design"],
+  "Travel & Hospitality": ["Hotels", "Travel Agencies"],
 };
 
 const PLACES: { code: string; name: string; cities: { name: string; lat: number; lng: number; tz: string }[] }[] = [
@@ -94,7 +98,7 @@ async function seedCategories() {
   for (const [parent, children] of Object.entries(CATEGORIES)) {
     const parentRow = await prisma.businessCategory.upsert({
       where: { slug: slugify(parent) },
-      update: { name: parent, sortOrder: order },
+      update: {}, // create-only: admin renames / reordering survive re-seeding
       create: { name: parent, slug: slugify(parent), sortOrder: order },
     });
     order += 1;
@@ -102,7 +106,7 @@ async function seedCategories() {
     for (const child of children) {
       await prisma.businessCategory.upsert({
         where: { slug: slugify(`${parent}-${child}`) },
-        update: { name: child, parentId: parentRow.id, sortOrder: childOrder },
+        update: {},
         create: { name: child, slug: slugify(`${parent}-${child}`), parentId: parentRow.id, sortOrder: childOrder },
       });
       childOrder += 1;

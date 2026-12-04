@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type { AppConfig } from "../config/configuration";
 import { BusinessesModule } from "../businesses/businesses.module";
+import { ResponseMetricsModule } from "../chats/response-metrics.module";
 import { IntegrationsModule } from "../integrations/integrations.module";
 import { GoogleSearchProvider } from "../integrations/google/google-search.provider";
 import { OpenSearchSearchProvider } from "../integrations/opensearch/opensearch-search.provider";
@@ -12,7 +13,7 @@ import { SearchProvider } from "./search.provider";
 import { SearchService } from "./search.service";
 
 @Module({
-  imports: [BusinessesModule, IntegrationsModule],
+  imports: [BusinessesModule, IntegrationsModule, ResponseMetricsModule],
   controllers: [SearchController],
   providers: [
     DatabaseSearchProvider,
