@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Logo } from "./logo";
 import { LEGAL_PAGES, LEGAL_REDIRECTS } from "@/constants/legal";
 import { CookieSettingsLink } from "./cookie-consent";
+import { SUPPORT, telHref } from "@/constants/site";
 
 const q = (term: string) => `/search?q=${encodeURIComponent(term)}`;
 
@@ -50,6 +51,11 @@ export function SiteFooter() {
         <div className="space-y-4">
           <Logo inverted />
           <p className="max-w-xs text-sm text-slate-400">Discover local businesses, services and professionals near you. Contact them directly, compare reviews, or post what you need.</p>
+          <ul className="space-y-1.5 text-sm text-slate-300">
+            {SUPPORT.email && <li><a href={`mailto:${SUPPORT.email}`} className="hover:text-brand-500">{SUPPORT.email}</a></li>}
+            {SUPPORT.phone && <li><a href={telHref(SUPPORT.phone)} className="hover:text-brand-500">{SUPPORT.phone}</a></li>}
+            {SUPPORT.address.length > 0 && <li className="text-slate-400">{SUPPORT.address.join(", ")}</li>}
+          </ul>
         </div>
         {COLUMNS.map((col) => (
           <div key={col.title}>

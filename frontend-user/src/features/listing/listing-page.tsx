@@ -3,6 +3,7 @@ import { Bookmark, MapPin, PhoneCall, Share2, Users } from "lucide-react";
 import { Badge } from "@/components/ui";
 import { Breadcrumbs } from "@/components/layout/page-header";
 import { RatingSummary } from "@/components/business/rating";
+import { ListingNumbers } from "./report-number";
 import { ContactButtons } from "@/components/business/contact-buttons";
 import { ListingCard } from "@/components/business/listing-card";
 import { reachBadge, servesWords } from "@/components/business/location-line";
@@ -113,6 +114,7 @@ export function ListingPage({ listing, items, related }: { listing: PublicListin
                 <ContactButtons contact={listing.contact} size="md" />
                 <ListingActions listingId={listing.id} listingName={listing.name} sharePath={listingPath(listing)} />
               </div>
+              <ListingNumbers listing={listing} />
             </div>
           </div>
         </div>

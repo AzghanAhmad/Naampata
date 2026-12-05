@@ -220,43 +220,43 @@ enum AnalyticsEventType {
 // ───────────────────────────── identity ─────────────────────────────
 
 model User {
-  id               String     @id @default(uuid()) @db.Uuid
-  email            String     @unique
-  passwordHash     String?
-  firstName        String
-  lastName         String
-  displayName      String
-  countryCode      String?    @db.VarChar(2)
-  phone            String?
-  status           UserStatus @default(UNVERIFIED)
-  emailVerifiedAt  DateTime?
-  marketingOptIn   Boolean    @default(false)
-  lastLoginAt      DateTime?
-  failedLoginCount Int        @default(0)
-  lockedUntil      DateTime?
-  deletionRequestedAt DateTime?
-  deletedAt        DateTime?
+  id                   String     @id @default(uuid()) @db.Uuid
+  email                String     @unique
+  passwordHash         String?
+  firstName            String
+  lastName             String
+  displayName          String
+  countryCode          String?    @db.VarChar(2)
+  phone                String?
+  status               UserStatus @default(UNVERIFIED)
+  emailVerifiedAt      DateTime?
+  marketingOptIn       Boolean    @default(false)
+  lastLoginAt          DateTime?
+  failedLoginCount     Int        @default(0)
+  lockedUntil          DateTime?
+  deletionRequestedAt  DateTime?
+  deletedAt            DateTime?
   /// Set while an admin has restricted this account from posting Requests (AL 6.4).
   requestsRestrictedAt DateTime?
-  createdAt        DateTime   @default(now())
-  updatedAt        DateTime   @updatedAt
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
 
-  profile          UserProfile?
-  roles            UserRole[]
-  sessions         Session[]
-  pinMapLoads      PinMapLoad[]
-  verifications    VerificationToken[]
-  business         Business?        @relation("BusinessOwner")
-  memberships      BusinessMember[]
-  reviews          Review[]
-  reviewHelpful    ReviewHelpful[]
-  reportsFiled     Report[]         @relation("ReportReporter")
-  appeals          Appeal[]
-  notifications    Notification[]
+  profile           UserProfile?
+  roles             UserRole[]
+  sessions          Session[]
+  pinMapLoads       PinMapLoad[]
+  verifications     VerificationToken[]
+  business          Business?                @relation("BusinessOwner")
+  memberships       BusinessMember[]
+  reviews           Review[]
+  reviewHelpful     ReviewHelpful[]
+  reportsFiled      Report[]                 @relation("ReportReporter")
+  appeals           Appeal[]
+  notifications     Notification[]
   notificationPrefs NotificationPreference[]
-  tickets          SupportTicket[]
-  searchEvents     SearchEvent[]
-  recipients       MarketingRecipient[]
+  tickets           SupportTicket[]
+  searchEvents      SearchEvent[]
+  recipients        MarketingRecipient[]
 
   @@index([status])
   @@index([createdAt])
@@ -277,35 +277,35 @@ model UserProfile {
 }
 
 model AdminUser {
-  id               String      @id @default(uuid()) @db.Uuid
-  email            String      @unique
-  name             String
-  passwordHash     String?
-  status           AdminStatus @default(INVITED)
-  twoFactorSecret  String?
-  twoFactorEnabled Boolean     @default(false)
-  recoveryCodeHash String?
-  mustResetPassword Boolean    @default(false)
-  lastLoginAt      DateTime?
-  failedLoginCount Int         @default(0)
-  lockedUntil      DateTime?
-  createdById      String?     @db.Uuid
-  createdAt        DateTime    @default(now())
-  updatedAt        DateTime    @updatedAt
+  id                String      @id @default(uuid()) @db.Uuid
+  email             String      @unique
+  name              String
+  passwordHash      String?
+  status            AdminStatus @default(INVITED)
+  twoFactorSecret   String?
+  twoFactorEnabled  Boolean     @default(false)
+  recoveryCodeHash  String?
+  mustResetPassword Boolean     @default(false)
+  lastLoginAt       DateTime?
+  failedLoginCount  Int         @default(0)
+  lockedUntil       DateTime?
+  createdById       String?     @db.Uuid
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
 
-  roles         AdminUserRole[]
-  sessions      Session[]
-  verifications VerificationToken[]
-  assignedTickets SupportTicket[]
-  reportActions   ReportAction[]
-  appealActions   AppealAction[]
-  decidedReports  Report[]        @relation("ReportDecidedBy")
-  assignedReports Report[]        @relation("ReportAssignedTo")
-  decidedAppeals  Appeal[]        @relation("AppealDecidedBy")
-  originalDeciderOf Appeal[]      @relation("AppealOriginalDecider")
+  roles              AdminUserRole[]
+  sessions           Session[]
+  verifications      VerificationToken[]
+  assignedTickets    SupportTicket[]
+  reportActions      ReportAction[]
+  appealActions      AppealAction[]
+  decidedReports     Report[]            @relation("ReportDecidedBy")
+  assignedReports    Report[]            @relation("ReportAssignedTo")
+  decidedAppeals     Appeal[]            @relation("AppealDecidedBy")
+  originalDeciderOf  Appeal[]            @relation("AppealOriginalDecider")
   acknowledgedAlerts Alert[]
-  campaigns       MarketingCampaign[]
-  settingChanges  SettingVersion[]
+  campaigns          MarketingCampaign[]
+  settingChanges     SettingVersion[]
 
   @@index([status])
 }
@@ -458,22 +458,22 @@ model Region {
 }
 
 model City {
-  id          String   @id @default(uuid()) @db.Uuid
-  countryCode String   @db.VarChar(2)
-  regionId    String?  @db.Uuid
-  name        String
-  slug        String
-  latitude    Float?
-  longitude   Float?
-  radiusKm    Float?
-  timeZone    String?
-  radiusIsManual Boolean @default(false)
-  hidden      Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id             String   @id @default(uuid()) @db.Uuid
+  countryCode    String   @db.VarChar(2)
+  regionId       String?  @db.Uuid
+  name           String
+  slug           String
+  latitude       Float?
+  longitude      Float?
+  radiusKm       Float?
+  timeZone       String?
+  radiusIsManual Boolean  @default(false)
+  hidden         Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
-  country   Country    @relation(fields: [countryCode], references: [code], onDelete: Restrict)
-  region    Region?    @relation(fields: [regionId], references: [id], onDelete: SetNull)
+  country   Country            @relation(fields: [countryCode], references: [code], onDelete: Restrict)
+  region    Region?            @relation(fields: [regionId], references: [id], onDelete: SetNull)
   areas     Area[]
   locations BusinessLocation[]
 
@@ -512,51 +512,100 @@ model BusinessCategory {
 }
 
 model Business {
-  id               String         @id @default(uuid()) @db.Uuid
-  ownerId          String         @unique @db.Uuid
-  slug             String         @unique
-  code             String         @unique @db.VarChar(8)
-  name             String
-  tagline          String?
-  description      String?
-  status           BusinessStatus @default(DRAFT)
-  plan             PlanTier       @default(FREE)
-  categoryId       String?        @db.Uuid
-  contactEmail     String?
-  contactPhone     String?
-  whatsapp         String?
-  website          String?
-  languages        String[]       @default([])
-  products         String[]       @default([])
-  priceRange       String?
-  yearEstablished  Int?
-  operatingModes   String[]       @default([])
-  serviceArea      Json?
-  ratingAverage    Float          @default(0)
-  ratingCount      Int            @default(0)
-  rejectedReason   String?
-  suspendedReason  String?
-  approvedAt       DateTime?
-  publishedAt      DateTime?
-  deletedAt        DateTime?
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
+  id              String         @id @default(uuid()) @db.Uuid
+  ownerId         String         @unique @db.Uuid
+  slug            String         @unique
+  code            String         @unique @db.VarChar(8)
+  name            String
+  tagline         String?
+  description     String?
+  status          BusinessStatus @default(DRAFT)
+  plan            PlanTier       @default(FREE)
+  categoryId      String?        @db.Uuid
+  contactEmail    String?
+  contactPhone    String?
+  whatsapp        String?
+  website         String?
+  languages       String[]       @default([])
+  products        String[]       @default([])
+  priceRange      String?
+  yearEstablished Int?
+  operatingModes  String[]       @default([])
+  serviceArea     Json?
+  ratingAverage   Float          @default(0)
+  ratingCount     Int            @default(0)
+  rejectedReason  String?
+  suspendedReason String?
+  approvedAt      DateTime?
+  publishedAt     DateTime?
+  deletedAt       DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 
-  owner      User              @relation("BusinessOwner", fields: [ownerId], references: [id], onDelete: Restrict)
-  category   BusinessCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  location   BusinessLocation?
-  hours      BusinessHours[]
-  media      BusinessMedia[]
-  members    BusinessMember[]
-  listings   Listing[]
-  reviews    Review[]
-  views      BusinessView[]
+  owner        User                @relation("BusinessOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  category     BusinessCategory?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  location     BusinessLocation?
+  hours        BusinessHours[]
+  media        BusinessMedia[]
+  members      BusinessMember[]
+  listings     Listing[]
+  reviews      Review[]
+  views        BusinessView[]
+  phoneReports PhoneNumberReport[]
+  phoneHides   PhoneNumberHide[]
 
   @@index([status])
   @@index([categoryId])
   @@index([createdAt])
   @@index([name])
   @@index([status, categoryId])
+}
+
+enum PhoneReportReason {
+  WRONG_NUMBER
+  NOT_THIS_BUSINESS
+  SPAM_OR_SCAM
+  OTHER
+}
+
+enum PhoneHideStatus {
+  HIDDEN_AUTO
+  CONFIRMED_HIDDEN
+  RESTORED
+}
+
+/// One report of one number by one reporter. `reporterKeyHash` is a sha256 of the account id, or of IP + user agent for a guest; raw values are never stored.
+model PhoneNumberReport {
+  id              String            @id @default(uuid()) @db.Uuid
+  businessId      String            @db.Uuid
+  number          String
+  reporterId      String?           @db.Uuid
+  reporterKeyHash String
+  reason          PhoneReportReason
+  note            String?
+  createdAt       DateTime          @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, number, reporterKeyHash])
+  @@index([businessId, number, createdAt])
+}
+
+/// A number the reports hid (or an admin decided on). No row means the number is visible.
+model PhoneNumberHide {
+  id          String          @id @default(uuid()) @db.Uuid
+  businessId  String          @db.Uuid
+  number      String
+  status      PhoneHideStatus
+  hiddenAt    DateTime        @default(now())
+  decidedById String?         @db.Uuid
+  decidedAt   DateTime?
+  reason      String?
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, number])
+  @@index([status])
 }
 
 model BusinessMember {
@@ -574,15 +623,15 @@ model BusinessMember {
 }
 
 model BusinessLocation {
-  id                 String  @id @default(uuid()) @db.Uuid
-  businessId         String  @unique @db.Uuid
-  countryCode        String  @db.VarChar(2)
-  cityId             String? @db.Uuid
+  id                 String   @id @default(uuid()) @db.Uuid
+  businessId         String   @unique @db.Uuid
+  countryCode        String   @db.VarChar(2)
+  cityId             String?  @db.Uuid
   cityName           String
   area               String?
   street             String?
   landmark           String?
-  showStreetPublicly Boolean @default(false)
+  showStreetPublicly Boolean  @default(false)
   latitude           Float?
   longitude          Float?
   plusCode           String?
@@ -653,33 +702,33 @@ model ListingCategory {
 }
 
 model Listing {
-  id           String        @id @default(uuid()) @db.Uuid
-  businessId   String        @db.Uuid
-  kind         ListingKind
-  slug         String        @unique
-  title        String
-  description  String
-  status       ListingStatus @default(DRAFT)
-  categoryId   String?       @db.Uuid
-  reachLevel   String?
-  reachPlace   String?
+  id             String        @id @default(uuid()) @db.Uuid
+  businessId     String        @db.Uuid
+  kind           ListingKind
+  slug           String        @unique
+  title          String
+  description    String
+  status         ListingStatus @default(DRAFT)
+  categoryId     String?       @db.Uuid
+  reachLevel     String?
+  reachPlace     String?
   /// NATIONAL: one country code. WORLDWIDE: the countries picked, empty = anywhere in the world.
-  reachCountries String[]    @default([])
+  reachCountries String[]      @default([])
   /// CITY: a city typed by the owner when it was not in the list ("Other").
   reachCityOther String?
-  visibleFrom  DateTime?
-  visibleUntil DateTime?
-  startsAt     DateTime?
-  endsAt       DateTime?
-  daysBought   Int           @default(0)
-  daysUsed     Int           @default(0)
-  searchTerms  String[]      @default([])
-  details      Json          @default("{}")
-  removedReason String?
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  visibleFrom    DateTime?
+  visibleUntil   DateTime?
+  startsAt       DateTime?
+  endsAt         DateTime?
+  daysBought     Int           @default(0)
+  daysUsed       Int           @default(0)
+  searchTerms    String[]      @default([])
+  details        Json          @default("{}")
+  removedReason  String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
-  business Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  business Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
   category ListingCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   media    ListingMedia[]
   reviews  Review[]
@@ -708,17 +757,17 @@ model ListingMedia {
 // ───────────────────────────── reviews ─────────────────────────────
 
 model Review {
-  id         String       @id @default(uuid()) @db.Uuid
-  authorId   String       @db.Uuid
-  businessId String?      @db.Uuid
-  listingId  String?      @db.Uuid
-  rating     Int
-  body       String?
-  status     ReviewStatus @default(CHECKING)
-  editedAt   DateTime?
+  id            String       @id @default(uuid()) @db.Uuid
+  authorId      String       @db.Uuid
+  businessId    String?      @db.Uuid
+  listingId     String?      @db.Uuid
+  rating        Int
+  body          String?
+  status        ReviewStatus @default(CHECKING)
+  editedAt      DateTime?
   removedReason String?
-  createdAt  DateTime     @default(now())
-  updatedAt  DateTime     @updatedAt
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
 
   author   User            @relation(fields: [authorId], references: [id], onDelete: Restrict)
   business Business?       @relation(fields: [businessId], references: [id], onDelete: Cascade)
@@ -786,9 +835,9 @@ model Report {
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
 
-  reporter   User?      @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: SetNull)
-  assignedTo AdminUser? @relation("ReportAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
-  decidedBy  AdminUser? @relation("ReportDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+  reporter   User?          @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: SetNull)
+  assignedTo AdminUser?     @relation("ReportAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+  decidedBy  AdminUser?     @relation("ReportDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
   actions    ReportAction[]
   appeals    Appeal[]
 
@@ -813,25 +862,25 @@ model ReportAction {
 }
 
 model Appeal {
-  id                 String       @id @default(uuid()) @db.Uuid
-  appellantId        String       @db.Uuid
-  reportId           String?      @db.Uuid
-  targetType         ReportTargetType
-  targetId           String       @db.Uuid
-  text               String
-  status             AppealStatus @default(SUBMITTED)
-  originalDeciderId  String?      @db.Uuid
-  decidedById        String?      @db.Uuid
-  decisionReason     String?
-  decisionNote       String?
-  decidedAt          DateTime?
-  createdAt          DateTime     @default(now())
-  updatedAt          DateTime     @updatedAt
+  id                String           @id @default(uuid()) @db.Uuid
+  appellantId       String           @db.Uuid
+  reportId          String?          @db.Uuid
+  targetType        ReportTargetType
+  targetId          String           @db.Uuid
+  text              String
+  status            AppealStatus     @default(SUBMITTED)
+  originalDeciderId String?          @db.Uuid
+  decidedById       String?          @db.Uuid
+  decisionReason    String?
+  decisionNote      String?
+  decidedAt         DateTime?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
 
-  appellant       User       @relation(fields: [appellantId], references: [id], onDelete: Cascade)
-  report          Report?    @relation(fields: [reportId], references: [id], onDelete: SetNull)
-  originalDecider AdminUser? @relation("AppealOriginalDecider", fields: [originalDeciderId], references: [id], onDelete: SetNull)
-  decidedBy       AdminUser? @relation("AppealDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+  appellant       User             @relation(fields: [appellantId], references: [id], onDelete: Cascade)
+  report          Report?          @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  originalDecider AdminUser?       @relation("AppealOriginalDecider", fields: [originalDeciderId], references: [id], onDelete: SetNull)
+  decidedBy       AdminUser?       @relation("AppealDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
   evidence        AppealEvidence[]
   actions         AppealAction[]
 
@@ -925,22 +974,22 @@ model NotificationPreference {
 // ───────────────────────────── support ─────────────────────────────
 
 model SupportTicket {
-  id             String      @id @default(uuid()) @db.Uuid
-  number         Int         @unique @default(autoincrement())
-  userId         String?     @db.Uuid
-  name           String
-  email          String
-  topic          String
-  subject        String
-  state          TicketState @default(OPEN)
-  assignedAdminId String?    @db.Uuid
-  lastActivityAt DateTime    @default(now())
-  closedAt       DateTime?
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
+  id              String      @id @default(uuid()) @db.Uuid
+  number          Int         @unique @default(autoincrement())
+  userId          String?     @db.Uuid
+  name            String
+  email           String
+  topic           String
+  subject         String
+  state           TicketState @default(OPEN)
+  assignedAdminId String?     @db.Uuid
+  lastActivityAt  DateTime    @default(now())
+  closedAt        DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
 
-  user          User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
-  assignedAdmin AdminUser?      @relation(fields: [assignedAdminId], references: [id], onDelete: SetNull)
+  user          User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+  assignedAdmin AdminUser?       @relation(fields: [assignedAdminId], references: [id], onDelete: SetNull)
   messages      SupportMessage[]
 
   @@index([state, lastActivityAt])
@@ -992,17 +1041,17 @@ model AlertRule {
 }
 
 model Alert {
-  id             String        @id @default(uuid()) @db.Uuid
-  ruleId         String?       @db.Uuid
-  type           String
-  severity       AlertSeverity
-  title          String
-  description    String
-  href           String?
-  status         AlertStatus   @default(OPEN)
-  acknowledgedById String?     @db.Uuid
-  acknowledgedAt DateTime?
-  createdAt      DateTime      @default(now())
+  id               String        @id @default(uuid()) @db.Uuid
+  ruleId           String?       @db.Uuid
+  type             String
+  severity         AlertSeverity
+  title            String
+  description      String
+  href             String?
+  status           AlertStatus   @default(OPEN)
+  acknowledgedById String?       @db.Uuid
+  acknowledgedAt   DateTime?
+  createdAt        DateTime      @default(now())
 
   rule           AlertRule? @relation(fields: [ruleId], references: [id], onDelete: SetNull)
   acknowledgedBy AdminUser? @relation(fields: [acknowledgedById], references: [id], onDelete: SetNull)
@@ -1148,13 +1197,13 @@ model PlatformSetting {
 }
 
 model SettingVersion {
-  id        String   @id @default(uuid()) @db.Uuid
-  key       String
-  version   Int
-  value     Json
-  changedById String? @db.Uuid
-  reason    String?
-  createdAt DateTime @default(now())
+  id          String   @id @default(uuid()) @db.Uuid
+  key         String
+  version     Int
+  value       Json
+  changedById String?  @db.Uuid
+  reason      String?
+  createdAt   DateTime @default(now())
 
   setting   PlatformSetting @relation(fields: [key], references: [key], onDelete: Cascade)
   changedBy AdminUser?      @relation(fields: [changedById], references: [id], onDelete: SetNull)
@@ -1171,30 +1220,30 @@ enum ConsumerRequestStatus {
 
 /// A customer's "I need ..." post. Businesses in the same category and place see it in their feed.
 model ConsumerRequest {
-  id          String                @id @default(uuid()) @db.Uuid
-  userId      String                @db.Uuid
-  title       String
-  description String
-  categoryId  String?               @db.Uuid
-  cityId      String?               @db.Uuid
-  countryCode String?               @db.VarChar(2)
-  budget      String?
-  status      ConsumerRequestStatus @default(OPEN)
+  id            String                @id @default(uuid()) @db.Uuid
+  userId        String                @db.Uuid
+  title         String
+  description   String
+  categoryId    String?               @db.Uuid
+  cityId        String?               @db.Uuid
+  countryCode   String?               @db.VarChar(2)
+  budget        String?
+  status        ConsumerRequestStatus @default(OPEN)
   /// LOCAL (city list, optional radius), NATIONAL (country) or INTERNATIONAL (anywhere).
-  scope       String                @default("LOCAL")
-  categoryIds String[]              @default([])
-  cityIds     String[]              @default([])
-  radiusKm    Int?
-  matchedCount  Int                 @default(0)
-  responseCount Int                 @default(0)
-  matchedAt   DateTime?
-  expiresAt   DateTime?
+  scope         String                @default("LOCAL")
+  categoryIds   String[]              @default([])
+  cityIds       String[]              @default([])
+  radiusKm      Int?
+  matchedCount  Int                   @default(0)
+  responseCount Int                   @default(0)
+  matchedAt     DateTime?
+  expiresAt     DateTime?
   /// Up to 3 photo URLs (our upload host); optional.
-  photos      String[]              @default([])
+  photos        String[]              @default([])
   /// Set when the poster edits the request after posting (shown as "Edited" to matched businesses).
-  editedAt    DateTime?
-  createdAt   DateTime              @default(now())
-  updatedAt   DateTime              @updatedAt
+  editedAt      DateTime?
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
 
   matches RequestMatch[]
 
@@ -1205,14 +1254,14 @@ model ConsumerRequest {
 
 /// One chat between a customer and a business (one thread per pair).
 model ChatThread {
-  id              String   @id @default(uuid()) @db.Uuid
-  userId          String   @db.Uuid
-  businessId      String   @db.Uuid
-  lastMessage     String?
-  lastMessageAt   DateTime @default(now())
-  userUnread      Int      @default(0)
-  businessUnread  Int      @default(0)
-  createdAt       DateTime @default(now())
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  businessId     String   @db.Uuid
+  lastMessage    String?
+  lastMessageAt  DateTime @default(now())
+  userUnread     Int      @default(0)
+  businessUnread Int      @default(0)
+  createdAt      DateTime @default(now())
 
   messages ChatMessage[]
 
@@ -1236,17 +1285,17 @@ model ChatMessage {
 
 /// A business a request was delivered to. `state`: NEW, RESPONDED or DISMISSED.
 model RequestMatch {
-  id         String   @id @default(uuid()) @db.Uuid
-  requestId  String   @db.Uuid
-  businessId String   @db.Uuid
-  state      String   @default("NEW")
-  threadId   String?  @db.Uuid
-  distanceKm Float?
+  id          String    @id @default(uuid()) @db.Uuid
+  requestId   String    @db.Uuid
+  businessId  String    @db.Uuid
+  state       String    @default("NEW")
+  threadId    String?   @db.Uuid
+  distanceKm  Float?
   /// True when the business only matched after the search was widened (same category, same country, other city).
-  wider      Boolean  @default(false)
+  wider       Boolean   @default(false)
   /// When a member of the business first saw this lead in the Requests page; null = unread.
-  seenAt     DateTime?
-  createdAt  DateTime @default(now())
+  seenAt      DateTime?
+  createdAt   DateTime  @default(now())
   /// When the business first answered (BL 9.26 response time). Null until it responds.
   respondedAt DateTime?
 

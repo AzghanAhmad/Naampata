@@ -1,3 +1,4 @@
+import { PHONE_REPORT_DEFAULTS, PHONE_REPORT_THRESHOLD_KEY, PHONE_REPORT_WINDOW_DAYS_KEY } from "../businesses/phone-reports";
 /** Named settings from Rulebook 7.8 and the admin panel spec (AP 6.3, AP 4.9). A value that is not named here does not exist (Rulebook 1.4.7). */
 export type SettingType = "int" | "stringList";
 
@@ -42,6 +43,8 @@ export const SETTING_DEFINITIONS: SettingDef[] = [
   { key: "SUPPORT_TOPICS", group: "support", type: "stringList", default: ["My account", "My listing", "Payments", "Report a problem", "Feedback", "Something else"], description: "Contact Us topic list", min: 1, max: 30 },
   int("GUEST_CONTACT_TAPS_PER_IP_DAY", "abuse", 50, "taps", "Guest contact taps per IP per day before admins are alerted"),
   int("CONTACT_TAPS_PER_ACCOUNT_DAY", "abuse", 200, "taps", "Contact taps allowed to one signed-in account per day"),
+  int(PHONE_REPORT_THRESHOLD_KEY, "abuse", PHONE_REPORT_DEFAULTS.threshold, "reporters", "Distinct reporters of one listing number that hide it automatically", 1, 1000),
+  int(PHONE_REPORT_WINDOW_DAYS_KEY, "abuse", PHONE_REPORT_DEFAULTS.windowDays, "days", "Rolling window in which number reports are counted", 1, 365),
   int("METRIC_FRESHNESS_MINUTES", "analytics", 5, "minutes", "The most a near-real-time metric may lag"),
   int("DASHBOARD_REFRESH_MIN", "analytics", 5, "minutes", "Admin dashboard refresh interval"),
   int("BENCHMARK_MIN_LISTINGS", "analytics", 5, "listings", "Smallest group of similar listings a comparison may use"),

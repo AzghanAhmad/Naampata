@@ -233,13 +233,13 @@ Status key: **Covered** (already correct) · **Added now** · **Fixed now** · *
 | Email | Validated, verified | Added now | `VerifyControl kind=EMAIL` |
 | WhatsApp | Same-as toggle or other number | Covered (+verify Added now) | |
 | Extra numbers | Paid, up to 5, label max 60 | Covered (+verify Added now) | |
-| BL 4.7.2 | Buttons per contact incl. SMS; Neither blocks publishing | Fixed now | `components/business/contact-buttons.tsx`, wizard `requireVerified` |
+| BL 4.7.2 | Buttons per contact incl. SMS; Neither blocks publishing | Fixed now | `components/business/contact-buttons.tsx` (plain links) |
 | BL 4.7.3–4.7.4 | All buttons on Free/Paid; only extras Paid | Covered | |
 | BL 4.7.5 | Cards show only real buttons | Covered | |
 | BL 4.7.6 | Website only at Step 19 | Covered | |
 | BL 4.7.7 | Same number on several accounts | Backend-only | |
-| BL 4.7.8 | 6-digit code; WhatsApp on Free, SMS fallback on Paid; 60 s resend; 10/day; "Not confirmed" + Send code; unverified never shown | Added now | `VerifyControl`, `businessService.sendContactCode/confirmContactCode`, dashboard "Not confirmed" notice, `toPublicListing` |
-| BL 4.7.9 | Email code; own account email needs none | Added now | `sendContactCode(…, accountEmail)` |
+| BL 4.7.8 | 6-digit code; WhatsApp on Free, SMS fallback on Paid; 60 s resend; 10/day; "Not confirmed" + Send code; unverified never shown | Superseded by client decision: no codes (no SMS, WhatsApp or email code) for listing contacts. Numbers save and show at once; each number has a report flag, and enough distinct reporters hide it (`backend/src/businesses/phone-reports.ts`) | `listing/report-number.tsx`, `PhoneReportsService` |
+| BL 4.7.9 | Email code; own account email needs none | Superseded by client decision: no code | — |
 
 ## Step 8
 

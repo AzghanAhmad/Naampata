@@ -117,7 +117,7 @@ Paths are relative to `frontend-user/src/`. Demo triggers for every error and st
 | Rule | Paraphrase | Status | Where |
 |---|---|---|---|
 | 7 / 7.1 | Nothing sold; account codes by email only, never SMS | Covered (no SMS path in accounts) | — |
-| 7.2 | Listing phone codes (WhatsApp/SMS, countries, limits, spend alerts) | Out of my ownership (BL) / Backend-only | — |
+| 7.2 | Listing phone codes (WhatsApp/SMS, countries, limits, spend alerts) | Superseded by client decision: no listing codes, no SMS provider. The WhatsApp code stays only for the Affiliate join step | — |
 | 7.2.1 | Listing email codes use AL 6.1 rules | Out of my ownership (BL) | — |
 | 7.3 | Providers swappable by admin | Backend-only | — |
 

@@ -15,7 +15,7 @@
   "id": 3,
   "tab": "everyone",
   "question": "Why does a business have no Call, WhatsApp or SMS button?",
-  "answer": "These buttons show only for a phone number the business confirmed with a code. Some businesses give an email only. Signed-in users with a confirmed email can chat with a business from its page."
+  "answer": "These buttons show for the numbers a business has given. Some businesses give an email only, and a number is hidden automatically when enough people report it. Signed-in users with a confirmed email can chat with a business from its page."
  },
  {
   "id": 4,

@@ -9,9 +9,9 @@ export const SUPPORT = {
   /** Where people can write. Defaults to the support@ mailbox on the NAAMPATA domain; set the variable to change it. */
   email: clean(process.env.NEXT_PUBLIC_SUPPORT_EMAIL) || "support@naampata.com",
   /** Display form, e.g. "+92 300 0000000". Empty = no phone row. */
-  phone: clean(process.env.NEXT_PUBLIC_SUPPORT_PHONE),
+  phone: clean(process.env.NEXT_PUBLIC_SUPPORT_PHONE) || "+92 321 1116966",
   /** Postal address on one or more lines separated by "|". Empty = no address row. */
-  address: clean(process.env.NEXT_PUBLIC_SUPPORT_ADDRESS).split("|").map((l) => l.trim()).filter(Boolean),
+  address: (clean(process.env.NEXT_PUBLIC_SUPPORT_ADDRESS) || "Ghakhar, Wazirabad|Punjab, Pakistan").split("|").map((l) => l.trim()).filter(Boolean),
   /** Opening hours text, e.g. "Mon – Fri, 9 AM – 5 PM PKT". Empty = no hours row. */
   hours: clean(process.env.NEXT_PUBLIC_SUPPORT_HOURS),
 } as const;

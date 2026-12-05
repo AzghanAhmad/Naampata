@@ -8,6 +8,7 @@ import type { Principal } from "../common/interfaces/principal";
 import { BusinessAccessService } from "./business-access.service";
 import { ShownPointService } from "../common/geo/shown-point.service";
 import { ResponseMetricsService, publicResponse } from "../chats/response-metrics.service";
+import { PhoneReportsService } from "./phone-reports.service";
 import { BusinessFull, businessInclude, toOwnerView, toPublicView } from "./business-views";
 import { assertWithinPlan, galleryLimitOf, photoLimitMessage } from "./plan-limits";
 import { CreateBusinessDto, BusinessFieldsDto } from "./dto/create-business.dto";
@@ -59,6 +60,7 @@ export class BusinessesService {
     private readonly analytics: AnalyticsService,
     @Optional() private readonly shownPoint?: ShownPointService,
     @Optional() private readonly metrics?: ResponseMetricsService,
+    @Optional() private readonly phoneReports?: PhoneReportsService,
   ) {}
 
   /** A 4-character code that no other business uses; the slug repeats it so the public URL never changes (BL 3.15). */
@@ -162,7 +164,7 @@ export class BusinessesService {
     if (role) return toOwnerView(business, role);
     if (principal?.type === "ADMIN") return toOwnerView(business, null);
     if (business.status !== BusinessStatus.LIVE) throw new NotFoundException("Business not found.");
-    return toPublicView(business, (lat, lng) => this.shownPoint?.publicPoint(business, lat, lng) ?? null, await this.publicResponse(business.id));
+    return toPublicView(business, (lat, lng) => this.shownPoint?.publicPoint(business, lat, lng) ?? null, await this.publicResponse(business.id), await this.phoneReports?.hiddenNumbers(business.id));
   }
 
   private async publicResponse(id: string) {
@@ -190,7 +192,7 @@ export class BusinessesService {
       businessId: business.id,
       source: "profile",
     });
-    return toPublicView(business, (lat, lng) => this.shownPoint?.publicPoint(business, lat, lng) ?? null, await this.publicResponse(business.id));
+    return toPublicView(business, (lat, lng) => this.shownPoint?.publicPoint(business, lat, lng) ?? null, await this.publicResponse(business.id), await this.phoneReports?.hiddenNumbers(business.id));
   }
 
   async update(id: string, user: Principal, dto: UpdateBusinessDto) {

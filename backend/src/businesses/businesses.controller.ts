@@ -1,3 +1,4 @@
+import { Throttle } from "@nestjs/throttler";
 import { Body, Controller, Delete, Get, Headers, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { Audience, ClientInfo, ClientInfoValue, CurrentUser, OptionalAuth, Permissions } from "../common/decorators";
@@ -5,12 +6,13 @@ import { PERMISSIONS } from "../common/constants/permissions";
 import type { Principal } from "../common/interfaces/principal";
 import { PlanTier } from "@prisma/client";
 import { BusinessesService } from "./businesses.service";
+import { PhoneReportsService } from "./phone-reports.service";
 import { BusinessModerationService } from "./business-moderation.service";
 import { BusinessMembersService } from "./business-members.service";
 import { BusinessMediaService } from "./business-media.service";
 import { CreateBusinessDto } from "./dto/create-business.dto";
 import { UpdateBusinessDto } from "./dto/update-business.dto";
-import { AddMemberDto, ChangePlanDto, DeleteBusinessDto, OptionalNoteDto, ReasonDto, UpdateMemberDto } from "./dto/misc.dto";
+import { AddMemberDto, ChangePlanDto, DeleteBusinessDto, OptionalNoteDto, PhoneReportDto, ReasonDto, UpdateMemberDto } from "./dto/misc.dto";
 import { AddMediaDto } from "./dto/media.dto";
 import { ReplaceHoursDto } from "./dto/hours.dto";
 
@@ -23,6 +25,7 @@ export class BusinessesController {
     private readonly moderation: BusinessModerationService,
     private readonly members: BusinessMembersService,
     private readonly media: BusinessMediaService,
+    private readonly phoneReports: PhoneReportsService,
   ) {}
 
   @Post()
@@ -49,6 +52,23 @@ export class BusinessesController {
   @ApiResponse({ status: 404, description: "Not found or not live" })
   bySlug(@Param("slug") slug: string, @CurrentUser() user: Principal | undefined, @Headers("x-viewer-key") viewerKey?: string) {
     return this.businesses.findBySlug(slug, user, viewerKey);
+  }
+
+  @Post(":id/phone-reports")
+  @OptionalAuth() // listing pages need no sign-in; a guest is counted by a hash of IP and user agent
+  @Throttle({ default: { limit: 10, ttl: 3_600_000 } })
+  @ApiOperation({ summary: "Report a number shown on a listing. Enough distinct reporters hide it automatically" })
+  @ApiResponse({ status: 201, description: "{ ok, hidden }" })
+  reportNumber(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() user: Principal | undefined, @ClientInfo() client: ClientInfoValue, @Body() dto: PhoneReportDto) {
+    return this.phoneReports.report(id, user, client, dto);
+  }
+
+  @Get(":id/hidden-numbers")
+  @Audience("USER")
+  @ApiOperation({ summary: "Numbers of the business hidden after reports (members only; no reporter detail)" })
+  @ApiResponse({ status: 200, description: "[{ numberKey, number, label }]" })
+  hiddenNumbers(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() user: Principal) {
+    return this.phoneReports.hiddenForOwner(id, user);
   }
 
   @Get(":id")

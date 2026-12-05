@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import { Bell, CheckCircle2, Circle, ImagePlus, MapPin, Megaphone, PenSquare, Shapes, Star } from "lucide-react";
 import { Button, ButtonLink, Card, CardBody, CardHeader, CardSkeleton, EmptyState, Notice } from "@/components/ui";
 import { PageHeader } from "@/components/layout/page-header";
-import { formatRelative } from "@/lib/format";
+import { formatPhone, formatRelative } from "@/lib/format";
 import { businessService, type OwnerListing } from "@/services/business.service";
 import { useAppeal, useLeads, useListingAction, useListingLifecycle, useMyListing, useOwnerReviews, useResponseStats } from "../hooks/use-business";
 import { needsPin } from "../lib/listing-helpers";
@@ -147,24 +148,22 @@ function RecentActivity() {
 
 /** BL 5.2.1 Overview: state, Profile Strength, area card, pin banner, products prompt and Switch? cards. */
 function Overview({ l }: { l: OwnerListing }) {
-  const unconfirmed = [
-    l.contact.email && !l.contact.email.verified && "business email",
-  ].filter(Boolean) as string[];
   const readOnly = l.state === "SUSPENDED";
+  const hidden = useQuery({ queryKey: ["hidden-numbers", l.id], queryFn: () => businessService.hiddenNumbers(l.id) });
   return (
     <div className="space-y-6">
       <StateBanner l={l} />
+      {hidden.data?.map((n) => (
+        <Notice key={n.number} tone="warning" title="A number was hidden" action={<ButtonLink href="/contact" size="sm" variant="outline">Contact support</ButtonLink>}>
+          Your number {formatPhone(n.number)} was hidden after reports. Contact support if this is a mistake.
+        </Notice>
+      ))}
       {l.notices?.map((n) => (
         <Notice key={n.id} tone="info" title={n.title}><span className="inline-flex items-center gap-1.5 text-caption"><Bell className="h-3.5 w-3.5" aria-hidden />{n.detail ?? formatRelative(n.at)}</span></Notice>
       ))}
       {!readOnly && <SwitchCards l={l} />}
       {needsPin(l.operatingModes) && !l.address.pin && (
         <Notice tone="brand" title="Add your exact location so nearby customers can find you." action={<ButtonLink href="/account/business/listing/edit#location" size="sm"><MapPin className="h-4 w-4" />Add pin</ButtonLink>} />
-      )}
-      {unconfirmed.length > 0 && (
-        <Notice tone="warning" title="Not confirmed" action={<ButtonLink href="/account/business/listing/edit#contact" size="sm" variant="outline">Send code</ButtonLink>}>
-          Your {unconfirmed.join(", ")} {unconfirmed.length === 1 ? "is" : "are"} not shown to customers until confirmed by a code.
-        </Notice>
       )}
       {l.droppedToFree && (
         <Notice tone="info" title="Your listing is on the Free plan">

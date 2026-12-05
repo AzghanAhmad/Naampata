@@ -31,11 +31,11 @@ export type ListingDraft = Partial<Omit<Listing & ListingOwnerFields, "id" | "st
 
 export type LeadTab = "NEW" | "RESPONDED" | "CLOSED" | "DISMISSED" | "SENT";
 
+export type NumberReportReason = "WRONG_NUMBER" | "NOT_THIS_BUSINESS" | "SPAM_OR_SCAM" | "OTHER";
 export type OwnerListing = Listing & ListingOwnerFields;
 export type OwnerItem = ItemBase & { details?: ItemDetails };
 export type OwnerItemInput = Omit<OwnerItem, "id" | "state" | "daysExhausted" | "daysLeft" | "createdAt" | "listingName">;
 
-export type ContactKind = "PHONE" | "WHATSAPP" | "EXTRA_PHONE" | "EMAIL";
 export interface ListingConsent {
   document: "BUSINESS_TERMS" | "PRIVACY" | "CONTENT_POLICY";
   acceptedAt: string;
@@ -532,14 +532,16 @@ export const businessService = {
   async checkPin(_pin: { lat: number; lng: number }, _countryCode: string, _cityId: string): Promise<PinCheck> {
     return { ok: true };
   },
-  /**
-   * NO BACKEND YET: contact verification by code (BL 4.7.8 / 4.7.9, AL 7.2). The API stores the contact as typed,
-   * so nothing is sent and the value counts as verified.
-   */
-  async sendContactCode(_kind: ContactKind, _value: string, _accountEmail?: string): Promise<{ alreadyVerified: boolean }> {
-    return { alreadyVerified: true };
+  /** POST /businesses/:id/phone-reports. Guests may report; enough distinct reporters hide the number. */
+  async reportNumber(listingId: string, input: { numberKey: string; reason: NumberReportReason; note?: string }): Promise<void> {
+    if (useMocks) return;
+    await api.post(`/businesses/${listingId}/phone-reports`, input);
   },
-  async confirmContactCode(_kind: ContactKind, _value: string, _code: string): Promise<void> {},
+  /** GET /businesses/:id/hidden-numbers: the owner's numbers hidden after reports (no reporter detail). */
+  async hiddenNumbers(listingId: string): Promise<{ numberKey: string; number: string; label: string | null }[]> {
+    if (useMocks) return [];
+    return api.get(`/businesses/${listingId}/hidden-numbers`);
+  },
   /** NO BACKEND YET: typed business-type checks (BL 4.3.14). */
   async checkBusinessType(_name: string): Promise<BusinessTypeCheck> {
     return { ok: true };

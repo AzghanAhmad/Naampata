@@ -5,6 +5,7 @@ import { useUiStore } from "@/stores/ui.store";
 import { cn } from "@/lib/cn";
 import { BrandMark } from "./brand-mark";
 import { NavList } from "./nav-list";
+import { SUPPORT, telHref } from "@/constants/site";
 
 export function Sidebar() {
   const collapsed = useUiStore((s) => s.sidebarCollapsed);
@@ -22,6 +23,14 @@ export function Sidebar() {
       <div className="flex-1 overflow-y-auto px-3 py-5 [scrollbar-width:thin]">
         <NavList collapsed={collapsed} />
       </div>
+      {!collapsed && (
+        <div className="space-y-0.5 border-t border-white/10 px-5 py-3 text-xs text-navy-100/70">
+          <p className="font-medium text-navy-100">Contact</p>
+          <a href={`mailto:${SUPPORT.email}`} className="block hover:text-white">{SUPPORT.email}</a>
+          <a href={telHref(SUPPORT.phone)} className="block hover:text-white">{SUPPORT.phone}</a>
+          <p>{SUPPORT.address}</p>
+        </div>
+      )}
       <button
         type="button"
         onClick={toggle}

@@ -3,21 +3,15 @@ import { buttonClasses } from "@/components/ui";
 import type { ListingContact } from "@/types/listing";
 import { cn } from "@/lib/cn";
 
-/** The WhatsApp button uses the WhatsApp number (the primary phone when the toggle is on). Phones are not verified. */
-export function verifiedWhatsapp(c: ListingContact) {
-  if (!c.whatsapp) return undefined;
-  return c.whatsapp;
-}
-
 /**
  * Only the buttons the listing actually has. A phone gives Call and SMS, a WhatsApp number gives WhatsApp, an
- * email verified by email gives Email.
+ * email gives Email. All are plain links.
  */
 export function ContactButtons({ contact, size = "sm", className, labels = true }: { contact: ListingContact; size?: "sm" | "md"; className?: string; labels?: boolean }) {
   // Spaces, dashes and brackets break tel:/sms: links on some phones; a leading + stays.
   const phone = contact.primaryPhone?.e164 ? contact.primaryPhone.e164.replace(/[^\d+]/g, "") : undefined;
-  const wa = verifiedWhatsapp(contact)?.replace(/\D/g, "").replace(/^00/, "");
-  const email = contact.email?.verified ? contact.email.address.trim() : undefined;
+  const wa = contact.whatsapp?.replace(/\D/g, "").replace(/^00/, "");
+  const email = contact.email?.address.trim();
   const buttons = [
     phone && { href: `tel:${phone}`, label: "Call", icon: <Phone className="h-4 w-4" />, variant: "navy" as const },
     phone && { href: `sms:${phone}`, label: "SMS", icon: <MessageSquareText className="h-4 w-4" />, variant: "outline" as const },

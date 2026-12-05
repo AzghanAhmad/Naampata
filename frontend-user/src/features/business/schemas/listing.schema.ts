@@ -140,31 +140,25 @@ export type ServiceAreaValues = z.infer<ReturnType<typeof makeServiceAreaSchema>
 
 const NEITHER = "Please add a phone number or an email so customers can reach you.";
 
-/**
- * BL 4.7.1 / 4.7.2 / 4.21.3 Step 7. Phone numbers are never verified. When `requireVerified` (publishing), an email
- * alone only counts once it is verified by email.
- */
-export function makeContactSchema(requireVerified: boolean) {
+/** BL 4.7.1 / 4.7.2 / 4.21.3 Step 7. Phone numbers and the email are saved as typed and shown at once: no codes. */
+export function makeContactSchema() {
   return z
     .object({
       phone: z.string().trim().refine((v) => v === "" || E164.test(v.replace(/[\s()-]/g, "")), "That phone number doesn't look right. Please check it."),
-      phoneVerified: z.boolean(),
       email: z.string().trim().max(LIMITS.email).refine((v) => v === "" || z.email().safeParse(v).success, "That email address doesn't look right. Please check it."),
-      emailVerified: z.boolean(),
       whatsappSame: z.boolean(),
       whatsapp: z.string().trim().refine((v) => v === "" || E164.test(v.replace(/[\s()-]/g, "")), "That WhatsApp number doesn't look right. Please check it."),
-      whatsappVerified: z.boolean(),
       extraPhones: z
         .array(
           z
-            .object({ label: z.string().max(L.phoneLabel), e164: z.string(), verified: z.boolean() })
+            .object({ label: z.string().max(L.phoneLabel), e164: z.string() })
             .refine((p) => !(p.e164 && !p.label.trim()), { message: "Please give this number a short label, like Sales or Support.", path: ["label"] })
             .refine((p) => !(p.label.trim() && !p.e164), { message: "Please enter the phone number for this label.", path: ["e164"] })
             .refine((p) => !p.e164 || E164.test(p.e164.replace(/[\s()-]/g, "")), { message: "That phone number doesn't look right. Please check it.", path: ["e164"] }),
         )
         .max(L.extraPhones),
     })
-    .refine((v) => (requireVerified ? v.phone !== "" || (v.email !== "" && v.emailVerified) : v.phone !== "" || v.email !== ""), { message: NEITHER, path: ["phone"] });
+    .refine((v) => v.phone !== "" || v.email !== "", { message: NEITHER, path: ["phone"] });
 }
 export type ContactValues = z.infer<ReturnType<typeof makeContactSchema>>;
 

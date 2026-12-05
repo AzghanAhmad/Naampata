@@ -71,7 +71,7 @@ export function ListingReadView() {
             ]} />
             <Section title="Contact" anchor="contact" rows={[
               ["Phone", l.contact.primaryPhone && `${formatPhone(l.contact.primaryPhone.e164)}`],
-              ["Email", l.contact.email && `${l.contact.email.address}${l.contact.email.verified ? "" : " · Not confirmed"}`],
+              ["Email", l.contact.email && l.contact.email.address],
               ["WhatsApp", l.contact.whatsapp && formatPhone(l.contact.whatsapp)],
               ["Extra numbers", list(l.contact.extraPhones?.map((p) => `${p.label}: ${formatPhone(p.e164)}`))],
             ]} />

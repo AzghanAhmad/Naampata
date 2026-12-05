@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { BusinessMemberRole } from "@prisma/client";
-import { IsEmail, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, Min, MaxLength, MinLength } from "class-validator";
+import { IsEmail, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, Min, MaxLength, MinLength, Matches } from "class-validator";
 
 export class ChangePlanDto {
   @IsIn(["FREE", "PAID"])
@@ -85,4 +85,42 @@ export class UpdateCategoryDto {
   @IsInt()
   @Min(0)
   sortOrder?: number;
+}
+
+export class PhoneReportDto {
+  @ApiProperty({ description: "PHONE, WHATSAPP or EXTRA:<index>", example: "PHONE" })
+  @IsString()
+  @Matches(/^(PHONE|WHATSAPP|EXTRA:\d{1,2})$/)
+  numberKey!: string;
+
+  @ApiProperty({ enum: ["WRONG_NUMBER", "NOT_THIS_BUSINESS", "SPAM_OR_SCAM", "OTHER"] })
+  @IsIn(["WRONG_NUMBER", "NOT_THIS_BUSINESS", "SPAM_OR_SCAM", "OTHER"])
+  reason!: "WRONG_NUMBER" | "NOT_THIS_BUSINESS" | "SPAM_OR_SCAM" | "OTHER";
+
+  @ApiPropertyOptional({ maxLength: 300 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  note?: string;
+}
+
+export class PhoneDecisionDto {
+  @ApiProperty()
+  @IsUUID()
+  businessId!: string;
+
+  @ApiProperty({ example: "+923001234567" })
+  @IsString()
+  @MaxLength(20)
+  number!: string;
+
+  @ApiProperty({ enum: ["RESTORE", "KEEP_HIDDEN"] })
+  @IsIn(["RESTORE", "KEEP_HIDDEN"])
+  decision!: "RESTORE" | "KEEP_HIDDEN";
+
+  @ApiProperty({ minLength: 3, maxLength: 500 })
+  @IsString()
+  @MinLength(3)
+  @MaxLength(500)
+  reason!: string;
 }

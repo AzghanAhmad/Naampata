@@ -37,14 +37,12 @@ export interface OpeningHours {
   days: { day: number; open24h?: boolean; closed?: boolean; ranges: { open: string; close: string }[] }[];
 }
 
-/** BL 4.7.8 / 4.7.9: every shown number and email is verified once by code; unverified values are stored, never shown. */
+/** Numbers and the email are saved and shown at once, with no code (client decision). A number hidden after reports is simply absent. */
 export interface ListingContact {
-  primaryPhone?: { e164: string; verified: boolean };
-  email?: { address: string; verified: boolean };
+  primaryPhone?: { e164: string };
+  email?: { address: string };
   whatsapp?: string;
-  /** Verification of a WhatsApp number that differs from the primary phone. */
-  whatsappVerified?: boolean;
-  extraPhones?: { label: string; e164: string; verified?: boolean }[];
+  extraPhones?: { label: string; e164: string }[];
 }
 
 export interface ListingAddress {

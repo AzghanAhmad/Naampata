@@ -179,13 +179,11 @@ export function toOwnerListing(b: ApiBusiness, ctx: MapContext): Listing & Listi
       pin: loc?.latitude != null && loc.longitude != null ? { lat: loc.latitude, lng: loc.longitude } : undefined,
     },
     serviceArea,
-    // NO BACKEND YET: contact verification (code by SMS/email). A stored value is treated as verified.
     contact: {
-      primaryPhone: phone ? { e164: phone, verified: true } : undefined,
-      email: b.contactEmail ? { address: b.contactEmail, verified: true } : undefined,
+      primaryPhone: phone ? { e164: phone } : undefined,
+      email: b.contactEmail ? { address: b.contactEmail } : undefined,
       whatsapp: b.whatsapp ?? undefined,
-      whatsappVerified: b.whatsapp ? true : undefined,
-      extraPhones: (extras.extraPhones ?? []).map((p) => ({ ...p, verified: true })),
+      extraPhones: (extras.extraPhones ?? []).map((p) => ({ ...p })),
     },
     description: b.description ?? undefined,
     products: b.products,

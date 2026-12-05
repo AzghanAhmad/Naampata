@@ -138,26 +138,22 @@ export function toContact(l: L): ContactValues {
   const same = !!phone && c.whatsapp === phone;
   return {
     phone,
-    phoneVerified: true,
     email: c.email?.address ?? "",
-    emailVerified: !!c.email?.verified,
     whatsappSame: same,
     whatsapp: c.whatsapp && !same ? c.whatsapp : "",
-    whatsappVerified: true,
-    extraPhones: (c.extraPhones ?? []).map((p) => ({ label: p.label, e164: p.e164, verified: true })),
+    extraPhones: (c.extraPhones ?? []).map((p) => ({ label: p.label, e164: p.e164 })),
   };
 }
-/** Phone numbers are plain contact details (no verification); only the business email is verified, by email. */
+/** Phone numbers and the email are plain contact details: saved as typed, shown at once, no code. */
 export function fromContact(v: ContactValues): L {
   const phone = clean(v.phone);
   const whatsapp = v.whatsappSame ? phone : clean(v.whatsapp);
   return {
     contact: {
-      primaryPhone: phone ? { e164: phone, verified: true } : undefined,
-      email: v.email ? { address: v.email.trim(), verified: v.emailVerified } : undefined,
+      primaryPhone: phone ? { e164: phone } : undefined,
+      email: v.email ? { address: v.email.trim() } : undefined,
       whatsapp: whatsapp || undefined,
-      whatsappVerified: true,
-      extraPhones: v.extraPhones.filter((p) => p.e164).map((p) => ({ label: p.label.trim(), e164: clean(p.e164), verified: true })),
+        extraPhones: v.extraPhones.filter((p) => p.e164).map((p) => ({ label: p.label.trim(), e164: clean(p.e164) })),
     },
   };
 }

@@ -92,7 +92,7 @@ function Wizard({ initial, onPublished }: { initial: ListingDraft | null; onPubl
             </div>
           )}
           {key === "service" && <ServiceAreaForm ownCityId={ownCityId} defaults={serviceDefaults} actions={actions} onSubmit={(v) => next(M.fromServiceArea(v, ownCityId, countryName))} />}
-          {key === "contact" && <ContactForm requireVerified isPaid={false} countryCode={draft.address?.countryCode} defaults={M.toContact(draft)} actions={actions} onSubmit={(v) => next(M.fromContact(v))} />}
+          {key === "contact" && <ContactForm isPaid={false} countryCode={draft.address?.countryCode} defaults={M.toContact(draft)} actions={actions} onSubmit={(v) => next(M.fromContact(v))} />}
           {key === "legal" && (
             <LegalStep
               onBack={() => setIndex(safeIndex - 1)}
