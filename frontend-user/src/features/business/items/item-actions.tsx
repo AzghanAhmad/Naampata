@@ -7,7 +7,7 @@ import { Button, ConfirmDialog, Dropdown, Field, Textarea, type DropdownItem } f
 import { ITEM_LABELS, type ItemBase } from "@/types/item";
 import { allowedActions } from "./item-rules";
 import { useItemFlow } from "./use-items";
-import { itemEditHref, itemHref, itemListHref } from "./item-paths";
+import { itemEditHref, itemHref } from "./item-paths";
 
 type Confirm = "cancel" | "end" | "delete" | "appeal" | null;
 
@@ -80,7 +80,7 @@ export function ItemActions({ item, compact, afterDelete, onBuyDays }: { item: I
         open={confirm === "delete"}
         onClose={() => setConfirm(null)}
         title={`Delete this ${noun}?`}
-        description={`It is removed for good and can't be undone. Anyone who saved it will see "No longer available".${lost}`}
+        description={`It is removed for good and can't be undone. Anyone who saved it will see "No longer available".${lost}${item.state === "LIVE" && (item.daysBought ?? 0) > 0 ? " The days you bought are not returned." : ""}`}
         confirmLabel="Delete"
         tone="danger"
         loading={flow.remove.isPending}

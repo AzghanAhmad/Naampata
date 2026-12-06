@@ -287,6 +287,7 @@ export class ListingsService {
   async remove(id: string, user: Principal) {
     const row = await this.findRow(id);
     await this.access.requireManage(row.businessId, user.id);
+    if (row.status === ListingStatus.DELETED) throw new NotFoundException("Listing not found.");
     await this.prisma.listing.update({ where: { id }, data: { status: ListingStatus.DELETED } });
     return { id, status: ListingStatus.DELETED };
   }
