@@ -26,38 +26,38 @@ function setup() {
 describe("CatalogListsService", () => {
   it("adds a domain entry lower-cased and logs it", async () => {
     const { lists, tx, audit } = setup();
-    await lists.add(admin, "link-domains", "  Bad-Site.COM ", undefined);
+    await lists.add(admin, "link-domains", "  Bad-Site.COM ", "Test reason");
     expect(tx.listEntry.create.mock.calls[0][0].data).toMatchObject({ listId: "link-domains", value: "bad-site.com", valueKey: "bad-site.com", addedById: "a1" });
-    expect(audit.recordInTx.mock.calls[0][1]).toMatchObject({ action: "LIST_ENTRY_ADDED", resourceId: "link-domains" });
+    expect(audit.recordInTx.mock.calls[0][1]).toMatchObject({ action: "LIST_ENTRY_ADDED", resourceId: "link-domains", reason: "Test reason" });
   });
 
   it("refuses a domain that is not a domain", async () => {
     const { lists } = setup();
-    await expect(lists.add(admin, "link-domains", "not a domain", undefined)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(lists.add(admin, "link-domains", "not a domain", "Test reason")).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it("answers 409 for a duplicate entry", async () => {
     const { lists, tx } = setup();
     tx.listEntry.create.mockRejectedValue(new Prisma.PrismaClientKnownRequestError("dup", { code: "P2002", clientVersion: "x" }));
-    await expect(lists.add(admin, "banned-words", "replica", undefined)).rejects.toBeInstanceOf(ConflictException);
+    await expect(lists.add(admin, "banned-words", "replica", "Test reason")).rejects.toBeInstanceOf(ConflictException);
   });
 
   it("does not let a list that forbids adding take new entries", async () => {
     const { lists } = setup();
-    await expect(lists.add(admin, "product-suggestions", "cold brew", undefined)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(lists.add(admin, "product-suggestions", "cold brew", "Test reason")).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it("will not remove a business category that businesses use", async () => {
     const { lists, prisma } = setup();
     prisma.businessCategory.findUnique.mockResolvedValue({ id: "c1", name: "Bakeries", _count: { businesses: 3, children: 0 } });
-    await expect(lists.remove(admin, "business-categories", "c1", undefined)).rejects.toBeInstanceOf(ConflictException);
+    await expect(lists.remove(admin, "business-categories", "c1", "Test reason")).rejects.toBeInstanceOf(ConflictException);
   });
 });
 
 describe("CatalogDocsService", () => {
   it("keeps at least one reason", async () => {
     const { docs } = setup();
-    await expect(docs.setReasons(admin, "action:remove", ["  "], undefined)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(docs.setReasons(admin, "action:remove", ["  "])).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it("checks a decision reason against the saved list when there is one", async () => {
@@ -72,14 +72,14 @@ describe("CatalogDocsService", () => {
   it("refuses to flip the marketing switch here", async () => {
     const { docs, prisma } = setup();
     prisma.platformSetting = { findUnique: jest.fn().mockResolvedValue(null) };
-    await expect(docs.setEmergency(admin, "marketing", true)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(docs.setEmergency(admin, "marketing", true, "Test reason")).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it("pauses chat and reports it paused", async () => {
     const { docs, prisma, tx } = setup();
     prisma.platformSetting = { findUnique: jest.fn().mockResolvedValue(null) };
     prisma.adminDocument.findUnique.mockResolvedValue(null);
-    const state = await docs.setEmergency(admin, "chat", true);
+    const state = await docs.setEmergency(admin, "chat", true, "Test reason");
     expect(state.chatPaused).toBe(true);
     expect(tx.adminDocument.upsert).toHaveBeenCalled();
   });

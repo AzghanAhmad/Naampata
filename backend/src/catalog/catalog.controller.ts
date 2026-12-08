@@ -5,7 +5,7 @@ import { PERMISSIONS } from "../common/constants/permissions";
 import type { Principal } from "../common/interfaces/principal";
 import { CatalogDocsService } from "./catalog-docs.service";
 import { CatalogListsService } from "./catalog-lists.service";
-import { DOC_ID, EmergencyDto, ListEntryDto, PublishLegalDto, ReasonsDto, TemplateDto } from "./dto/catalog.dto";
+import { DOC_ID, EmergencyDto, ListEntryDto, PublishLegalDto, ReasonsDto, RemoveEntryDto, TemplateDto } from "./dto/catalog.dto";
 
 const checkId = (id: string) => {
   if (!DOC_ID.test(id)) throw new BadRequestException("Invalid id.");
@@ -46,7 +46,7 @@ export class CatalogController {
   @ApiResponse({ status: 400, description: "Empty, too long, wrong format, or this list does not allow adding" })
   @ApiResponse({ status: 409, description: "Already on the list" })
   addEntry(@CurrentUser() me: Principal, @Param("id") id: string, @Body() dto: ListEntryDto, @ClientInfo() client: ClientInfoValue) {
-    return this.lists.add(me, id, dto.value, client);
+    return this.lists.add(me, id, dto.value, dto.reason, client);
   }
 
   @Patch("lists/:id/entries/:entryId")
@@ -54,7 +54,7 @@ export class CatalogController {
   @ApiOperation({ summary: "Rename an entry of a category list (logged)" })
   @ApiResponse({ status: 409, description: "The new name is already on the list" })
   renameEntry(@CurrentUser() me: Principal, @Param("id") id: string, @Param("entryId") entryId: string, @Body() dto: ListEntryDto, @ClientInfo() client: ClientInfoValue) {
-    return this.lists.rename(me, id, entryId, dto.value, client);
+    return this.lists.rename(me, id, entryId, dto.value, dto.reason, client);
   }
 
   @Delete("lists/:id/entries/:entryId")
@@ -62,8 +62,8 @@ export class CatalogController {
   @Permissions(PERMISSIONS.SETTINGS_MANAGE)
   @ApiOperation({ summary: "Remove an entry (logged). A category still used by listings is hidden instead" })
   @ApiResponse({ status: 409, description: "A business category that businesses use cannot be removed" })
-  removeEntry(@CurrentUser() me: Principal, @Param("id") id: string, @Param("entryId") entryId: string, @ClientInfo() client: ClientInfoValue) {
-    return this.lists.remove(me, id, entryId, client);
+  removeEntry(@CurrentUser() me: Principal, @Param("id") id: string, @Param("entryId") entryId: string, @Body() dto: RemoveEntryDto, @ClientInfo() client: ClientInfoValue) {
+    return this.lists.remove(me, id, entryId, dto.reason, client);
   }
 
   /* ---- reason lists ---- */
@@ -111,7 +111,7 @@ export class CatalogController {
   @ApiOperation({ summary: "Publish the next version of a legal page, marked material or small" })
   @ApiResponse({ status: 400, description: "Empty text, or the page is reserved" })
   publishLegal(@CurrentUser() me: Principal, @Param("id") id: string, @Body() dto: PublishLegalDto, @ClientInfo() client: ClientInfoValue) {
-    return this.docs.publishLegal(me, checkId(id), dto.change, dto.body, client);
+    return this.docs.publishLegal(me, checkId(id), dto.change, dto.body, dto.reason, client);
   }
 
   /* ---- emergency switches ---- */
@@ -127,6 +127,6 @@ export class CatalogController {
   @ApiOperation({ summary: "Pause or restart one emergency switch (logged)" })
   @ApiResponse({ status: 400, description: "Unknown switch" })
   setEmergency(@CurrentUser() me: Principal, @Param("which") which: string, @Body() dto: EmergencyDto, @ClientInfo() client: ClientInfoValue) {
-    return this.docs.setEmergency(me, which, dto.paused, client);
+    return this.docs.setEmergency(me, which, dto.paused, dto.reason, client);
   }
 }

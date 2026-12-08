@@ -6,6 +6,8 @@ import { DatabaseBackup, Eraser, Gauge, KeyRound } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { RequirePermission } from "@/components/auth/require-permission";
 import { Badge, Button, Card, CardBody, CardHeader, ConfirmDialog, Field, Input, Modal, Notice, Radio, Select, Textarea, toast } from "@/components/ui";
+import { ReasonDialog } from "@/components/admin/reason-dialog";
+import { joinReason, MAP_KEY_REASONS, RATE_OVERRIDE_REASONS } from "@/constants/reasons";
 import { cacheAvailable, systemService } from "@/services/system.service";
 import { useMocks } from "@/config/env";
 import { BUSINESS_CATEGORIES, CITIES } from "@/constants/geo";
@@ -87,9 +89,9 @@ function RateOverrideCard() {
   const [ending, setEnding] = useState<string | null>(null);
   const list = useQuery({ queryKey: ["system", "overrides"], queryFn: systemService.rateOverrides });
   const add = useSystemMutation(() => systemService.addRateOverride(form), "overrides", "Override saved", () => setForm((f) => ({ ...f, accountId: "", value: "", reason: "" })));
-  const end = useSystemMutation((id: string) => systemService.removeRateOverride(id), "overrides", "Override ended", () => setEnding(null));
+  const end = useSystemMutation((v: { id: string; reason: string }) => systemService.removeRateOverride(v.id, v.reason), "overrides", "Override ended", () => setEnding(null));
   const valueOk = /^\d+$/.test(form.value.trim()) && Number(form.value) > 0;
-  const valid = form.accountId.trim() && valueOk && form.reason.trim().length > 0;
+  const valid = form.accountId.trim() && valueOk && form.reason.trim().length >= 3;
   return (
     <Card className="lg:col-span-2">
       <CardHeader title={<span className="flex items-center gap-2"><Gauge className="h-4 w-4" aria-hidden /> Rate-limit overrides</span>} description="One account at a time. The young-account rule and per-IP alerts are unchanged." />
@@ -116,7 +118,7 @@ function RateOverrideCard() {
           ))}
         </ul>
       </CardBody>
-      <ConfirmDialog open={Boolean(ending)} onClose={() => setEnding(null)} onConfirm={() => ending && end.mutate(ending)} loading={end.isPending} title="End this override?" description="The account returns to the normal limit. Logged." confirmLabel="End override" />
+      <ReasonDialog open={Boolean(ending)} onClose={() => setEnding(null)} onConfirm={(v) => ending && end.mutate({ id: ending, reason: joinReason(v.reason, v.note) })} pending={end.isPending} reasons={RATE_OVERRIDE_REASONS.end} tone="danger" title="End this override?" description="The account returns to the normal limit. Logged." confirmLabel="End override" />
     </Card>
   );
 }
@@ -126,7 +128,7 @@ function MapKeysCard() {
   const keys = useQuery({ queryKey: ["system", "map-keys"], queryFn: systemService.mapKeys });
   const [editing, setEditing] = useState<MapKey | null>(null);
   const [text, setText] = useState("");
-  const save = useSystemMutation((v: { id: string; restrictions: string }) => systemService.updateMapKeyRestrictions(v.id, v.restrictions), "map-keys", "Restrictions saved", () => setEditing(null));
+  const save = useSystemMutation((v: { id: string; restrictions: string; reason: string }) => systemService.updateMapKeyRestrictions(v.id, v.restrictions, v.reason), "map-keys", "Restrictions saved", () => setEditing(null));
   return (
     <Card className="lg:col-span-2">
       <CardHeader title={<span className="flex items-center gap-2"><KeyRound className="h-4 w-4" aria-hidden /> Map keys</span>} description="Restrictions limit where each key works. Key values live on the server only." />
@@ -143,19 +145,18 @@ function MapKeysCard() {
         ))}
       </ul>
       {editing && (
-        <Modal
+        <ReasonDialog
           open
           onClose={() => setEditing(null)}
           title={`Restrictions: ${editing.label}`}
-          footer={
-            <>
-              <Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
-              <Button variant="navy" loading={save.isPending} disabled={!text.trim() || text.trim() === editing.restrictions} onClick={() => save.mutate({ id: editing.id, restrictions: text.trim() })}>Save</Button>
-            </>
-          }
+          reasons={MAP_KEY_REASONS}
+          confirmLabel="Save"
+          pending={save.isPending}
+          confirmDisabled={!text.trim() || text.trim() === editing.restrictions}
+          onConfirm={(v) => save.mutate({ id: editing.id, restrictions: text.trim(), reason: joinReason(v.reason, v.note) })}
         >
           <Field label="Allowed referrers, app IDs or bundles" htmlFor="mk-restrictions"><Textarea id="mk-restrictions" rows={3} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} /></Field>
-        </Modal>
+        </ReasonDialog>
       )}
     </Card>
   );

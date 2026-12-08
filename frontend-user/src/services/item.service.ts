@@ -7,6 +7,7 @@ import { categoryService } from "./category.service";
 import { isUuid, storedDetails, toItem, toOwnerListing, toReportReason } from "./mappers";
 import type { ApiBusiness, ApiListing } from "./api-types";
 import { zonedToUtc } from "@/features/items/lib/time";
+import { haversineKm } from "@/features/items/lib/location";
 import type { Review } from "@/types/engagement";
 import type { ListingContact } from "@/types/listing";
 import { ITEM_LABELS, type AuctionBrowseParams, type AuctionBrowseResult, type AuctionCardData, type ItemBase, type ItemBrowseParams, type ItemBrowseResult, type ItemCardData, type ItemSort, type LatLng, type SharedItemKind } from "@/types/item";
@@ -63,10 +64,10 @@ function whenRange(p: { when?: string; date?: string; viewerZone?: string }): { 
   return { startsFrom: start.toISOString(), startsTo: end.toISOString() };
 }
 
-/** A viewer's chosen place -> the API's filters: a city id, or a country code. Regions and "worldwide" are not filters. */
-function placeQuery(placeId?: string): { cityId?: string; countryCode?: string } {
+/** A viewer's chosen place -> the API's filters: a city id, a region id or a country code. "Worldwide" is no filter. */
+function placeQuery(placeId?: string, kind?: "CITY" | "REGION"): { cityId?: string; regionId?: string; countryCode?: string } {
   if (!placeId) return {};
-  if (isUuid(placeId)) return { cityId: placeId };
+  if (isUuid(placeId)) return kind === "REGION" ? { regionId: placeId } : { cityId: placeId };
   if (/^[A-Za-z]{2}$/.test(placeId)) return { countryCode: placeId.toUpperCase() };
   return {};
 }
@@ -97,14 +98,34 @@ async function browse(kind: "AUCTION" | SharedItemKind, params: ItemBrowseParams
     query: {
       kind,
       q: params.q?.trim() || undefined,
-      ...placeQuery(params.placeId),
+      ...placeQuery(params.placeId, params.placeKind),
       ...whenRange(params as { when?: string; date?: string; viewerZone?: string }),
       sort: SORT[(params.sort as ItemSort | undefined) ?? "NEWEST"] ?? "newest",
       page,
       limit: PAGE_SIZE,
     },
   });
-  return { rows: res.items, nextCursor: page < res.meta.totalPages ? String(page + 1) : null, total: res.meta.total };
+  const { rows, distances } = applyOrigin(res.items, params);
+  return { rows, distances, nextCursor: page < res.meta.totalPages ? String(page + 1) : null, total: res.meta.total };
+}
+
+/**
+ * R 4.11.3: with a chosen city, its centre is the origin. Distance is measured to the venue pin (when the post has one);
+ * "Nearest" orders the loaded page by it, and a distance filter drops posts whose pin is farther away. The API has no
+ * distance sort yet, so ordering is per loaded page. Posts without a pin come last and are never dropped by the radius.
+ */
+function applyOrigin(rows: ApiListing[], params: ItemBrowseParams | AuctionBrowseParams) {
+  const distances = new Map<string, number>();
+  const origin = params.origin ?? params.gps;
+  if (!origin) return { rows, distances };
+  for (const l of rows) {
+    const pin = toItem(l).venue?.pin;
+    if (pin) distances.set(l.id, haversineKm(origin, pin));
+  }
+  let out = rows;
+  if (params.radiusKm) out = out.filter((l) => (distances.get(l.id) ?? 0) <= (params.radiusKm as number));
+  if (params.sort === "NEAREST") out = [...out].sort((a, b) => (distances.get(a.id) ?? Infinity) - (distances.get(b.id) ?? Infinity));
+  return { rows: out, distances };
 }
 
 export const itemService = {
@@ -163,7 +184,7 @@ export const itemService = {
    * filters (categories, reach, delivery, method, reserve, area) and the counts per filter are NO BACKEND YET.
    */
   async browseAuctions(params: AuctionBrowseParams): Promise<AuctionBrowseResult> {
-    const { rows, nextCursor, total } = await browse("AUCTION", params);
+    const { rows, distances, nextCursor, total } = await browse("AUCTION", params);
     const items: AuctionCardData[] = rows.map((l) => {
       const { item, card } = cardBase(l);
       return {
@@ -171,29 +192,31 @@ export const itemService = {
         delivery: item.delivery ?? "IN_PERSON",
         startsAt: item.startsAt ?? item.visibleFrom,
         endsAt: item.endsAt ?? item.visibleUntil ?? item.visibleFrom,
+        distanceKm: distances.get(l.id),
         biddingMethod: item.auction?.biddingMethod,
         reserve: item.auction?.reserve ?? "NO_RESERVE",
         startingPrice: item.auction?.startingPrice,
       };
     });
-    return { items, nextCursor, total, categoryCounts: {}, areaCounts: {}, hasAnchor: false, viewingPlace: undefined };
+    return { items, nextCursor, total, categoryCounts: {}, areaCounts: {}, hasAnchor: !!(params.origin ?? params.gps), viewingPlace: undefined };
   },
 
   /** Public offers, events and opportunities. Same filter coverage as auctions (see above). */
   async browseItems(kind: SharedItemKind, params: ItemBrowseParams): Promise<ItemBrowseResult> {
-    const { rows, nextCursor, total } = await browse(kind, params);
+    const { rows, distances, nextCursor, total } = await browse(kind, params);
     const items: ItemCardData[] = rows.map((l) => {
       const { item, card } = cardBase(l);
       const d = storedDetails(l);
       return {
         ...card,
         kind,
+        distanceKm: distances.get(l.id),
         startsAt: item.startsAt,
         endsAt: item.endsAt,
         entry: d.values && typeof d.values.entry === "string" ? (d.values.entry as "Free" | "Paid") : undefined,
       };
     });
-    return { items, nextCursor, total, categoryCounts: {}, areaCounts: {}, optionCounts: {}, hasAnchor: false, viewingPlace: undefined };
+    return { items, nextCursor, total, categoryCounts: {}, areaCounts: {}, optionCounts: {}, hasAnchor: !!(params.origin ?? params.gps), viewingPlace: undefined };
   },
 
   /** Whether the signed-in user saved this post. */

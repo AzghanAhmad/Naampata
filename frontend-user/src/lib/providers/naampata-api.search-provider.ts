@@ -2,7 +2,7 @@ import { api, type PageMeta } from "@/lib/api-client";
 import { categoryService } from "@/services/category.service";
 import { geoService } from "@/services/geo.service";
 import { isUuid, toSummary } from "@/services/mappers";
-import type { ApiSearchItem, ApiSuggestion } from "@/services/api-types";
+import type { ApiSearchFacets, ApiSearchItem, ApiSuggestion } from "@/services/api-types";
 import type { SearchProvider } from "./search-provider";
 import type { SearchQuery, SearchResultPage, SearchSort, Suggestion } from "@/types/search";
 
@@ -35,8 +35,7 @@ export const naampataApiSearchProvider: SearchProvider = {
     // A city has a stored centre point; that is what "nearby" and "nearest" are measured from.
     const centre = cityId ? await geoService.cityContext(cityId).catch(() => null) : null;
     const page = pageOf(query.cursor);
-    // NO BACKEND YET: filters the search index lacks (online now, amenities, area, experience, how they work, who they sell to)
-    // and a region as the place (the API filters by country and city only).
+    // NO BACKEND YET: a region as the place (the API filters by country and city only).
     const res = await api.page<ApiSearchItem>("/search", {
       signal,
       anonymous: true,
@@ -50,6 +49,12 @@ export const naampataApiSearchProvider: SearchProvider = {
         radiusKm: filters.radiusKm ?? (centre ? DEFAULT_RADIUS_KM : undefined),
         priceRange: filters.priceRange?.length ? filters.priceRange : undefined,
         openNow: filters.openNow || undefined,
+        onlineNow: filters.onlineNow || undefined,
+        area: filters.area?.trim() || undefined,
+        amenities: filters.amenities?.length ? filters.amenities : undefined,
+        workModes: filters.workModes?.length ? filters.workModes : undefined,
+        sellsTo: filters.sellsTo?.length ? filters.sellsTo : undefined,
+        experience: filters.experience,
         includeOtherCities: filters.includeOtherCities,
         sort: SORT[query.sort],
         page,
@@ -60,10 +65,13 @@ export const naampataApiSearchProvider: SearchProvider = {
     const [categories, countries] = await Promise.all([categoryService.all().catch(() => []), geoService.countries().catch(() => [])]);
     const ctx = { categories, countries };
     const hasPlace = Boolean(cityId);
+    const meta = res.meta as PageMeta & { facets?: ApiSearchFacets; didYouMean?: string };
     return {
       items: res.items.map((i) => toSummary(i, ctx)),
       nextCursor: page < (res.meta as PageMeta).totalPages ? String(page + 1) : null,
       total: res.meta.total,
+      facets: meta.facets,
+      didYouMean: meta.didYouMean || undefined,
       groups: {
         nearby: res.items.filter((i) => i.group === "NEARBY").map((i) => i.id),
         alsoAvailable: hasPlace ? res.items.filter((i) => i.group === "ALSO_AVAILABLE").map((i) => i.id) : [],
@@ -73,12 +81,21 @@ export const naampataApiSearchProvider: SearchProvider = {
 
   async suggest(text: string, countryCode: string, signal?: AbortSignal): Promise<Suggestion[]> {
     const q = text.trim();
-    // Empty box: popular searches so the panel is never blank (S 4.3.6). The API has no popularity feed.
-    // NO BACKEND YET: popular searches.
+    // Empty box: popular searches so the panel is never blank (S 4.3.6).
+    // NO BACKEND YET: a popularity feed for the empty box (typed text gets real popular searches from the API).
     if (q.length === 0) return ["bakery", "plumber", "dentist"].map((label) => ({ kind: "POPULAR" as const, label }));
     if (q.length < 2) return [];
     const rows = await api.get<ApiSuggestion[]>("/search/suggest", { query: { q, countryCode: countryCode || undefined }, signal, anonymous: true });
     // The API returns a slug without country and city, so a business suggestion runs a search for its name.
-    return rows.map((s): Suggestion => ({ kind: s.type === "business" ? "BUSINESS" : "CATEGORY", label: s.text }));
+    // A category shows its full path and opens that category.
+    return rows.map((s): Suggestion => {
+      switch (s.type) {
+        case "didYouMean": return { kind: "DID_YOU_MEAN", label: s.text };
+        case "category": return { kind: "CATEGORY", label: s.text, href: s.categoryId ? `/search?cat=${encodeURIComponent(s.categoryId)}` : undefined };
+        case "product": return { kind: "PRODUCT", label: s.text };
+        case "popular": return { kind: "POPULAR", label: s.text };
+        default: return { kind: "BUSINESS", label: s.text };
+      }
+    });
   },
 };

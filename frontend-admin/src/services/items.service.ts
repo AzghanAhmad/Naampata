@@ -1,7 +1,7 @@
 import { api } from "@/lib/api-client";
 import type { CursorPage } from "@/types/common";
-import type { ItemDetail, ItemFilters, ItemReview, ItemSummary, ItemVisibility } from "@/types/item";
-import type { DecisionInput } from "@/types/moderation";
+import type { DaysAdjustInput, DaysLedgerKind, ItemDetail, ItemFilters, ItemReview, ItemSummary, ItemVisibility } from "@/types/item";
+import type { DecisionInput, LabeledValue } from "@/types/moderation";
 import {
   KIND_TO_TYPE,
   PAGE_SIZE,
@@ -136,7 +136,30 @@ async function actionsTaken(resourceType: string, id: string) {
   return { history, actions: history.filter((h) => h.text.includes("·")).map((h) => ({ at: h.at, action: h.text.split(" · ")[0], adminName: h.adminName ?? "Admin", reason: h.text.split(" · ").slice(1).join(" · ") })) };
 }
 
+interface InsightsRecord {
+  versions: { id: string; version: number; changedAt: string; changedBy: string; snapshot: Record<string, unknown> }[];
+  ledger: { id: string; type: string; days: number; note: string | null; actor: string | null; createdAt: string }[];
+  balance: { bought: number; used: number; remaining: number };
+  numbers: { views: number; views30d: number; saves: number; contacts: number | null; shares: number | null; chats: number | null };
+  savedBy: { accountId: string; displayName: string; at: string }[];
+}
+
+const LEDGER_KIND: Record<string, DaysLedgerKind> = { BOUGHT: "bought", USED: "used", PAUSED: "paused", ADDED_BACK: "added_back", ADMIN_ADDED: "admin_added", ADMIN_REMOVED: "admin_removed" };
+const SNAPSHOT_LABEL: Record<string, string> = { categoryId: "Category id", reachCityOther: "Other city", searchTerms: "Search words", startsAt: "Starts", endsAt: "Ends", visibleFrom: "Visible from", visibleUntil: "Visible until", images: "Images" };
+
+function snapshotRows(snap: Record<string, unknown>, zone?: string): LabeledValue[] {
+  const { details, ...rest } = snap;
+  const d = (details ?? {}) as Record<string, unknown>;
+  const { values, reachPlaceId: _p, timezone: _t, ...other } = d;
+  return [
+    ...Object.entries(rest).map(([k, v]) => row(SNAPSHOT_LABEL[k] ?? humanizeKey(k), typeof v === "string" && k === "status" ? title(v) : v, zone)),
+    ...Object.entries(other).map(([k, v]) => row(humanizeKey(k), v, zone)),
+    ...Object.entries((values as Record<string, unknown> | undefined) ?? {}).map(([k, v]) => row(humanizeKey(k), v, zone)),
+  ];
+}
+
 async function listingDetail(id: string): Promise<ItemDetail> {
+  const insights = await api.get<InsightsRecord>(`/admin/listings/${id}/insights`).catch(() => null);
   const [l, trail, reviews] = await Promise.all([
     api.get<ListingRecord>(`/listings/${id}`),
     actionsTaken("Listing", id),
@@ -184,14 +207,16 @@ async function listingDetail(id: string): Promise<ItemDetail> {
       row("Removal reason", l.removedReason),
       ...(detailRows.length ? detailRows : [row("Details", null)]),
     ],
-    // NO BACKEND YET: versions, the days ledger, per-item numbers and saved-by lists are not in the API.
-    versions: [],
+    versions: (insights?.versions ?? []).map((v) => ({ version: v.version, at: v.changedAt, by: v.changedBy, fields: snapshotRows(v.snapshot, zone) })),
     history: trail.history,
-    ledger: [],
+    ledger: (insights?.ledger ?? []).map((e) => ({ id: e.id, at: e.createdAt, kind: LEDGER_KIND[e.type] ?? "used", days: e.days, note: e.note ?? "", by: e.actor ?? undefined })),
     reports: [],
     actionsTaken: trail.actions,
-    numbers: { views: 0, saves: 0, shares: 0, contacts: 0, impressions: 0 },
-    savedByCount: 0,
+    // Impressions are not recorded per item; contacts, shares and chats are null until the app records them.
+    numbers: { views: insights?.numbers.views ?? 0, views30d: insights?.numbers.views30d, saves: insights?.numbers.saves ?? 0, shares: insights?.numbers.shares ?? null, contacts: insights?.numbers.contacts ?? null, chats: insights?.numbers.chats ?? null, impressions: 0 },
+    savedByCount: insights?.numbers.saves ?? 0,
+    savedBy: insights?.savedBy ?? [],
+    daysBalance: insights?.balance,
     reviews,
   };
 }
@@ -243,6 +268,14 @@ export const itemsService = {
     return isReviewItemId(id) ? reviewDetail(rawReviewId(id)) : listingDetail(id);
   },
 
+  /** Super Admin: add (positive) or remove (negative) paid days. The API refuses to go below the days already used. */
+  async adjustDays(input: DaysAdjustInput): Promise<ItemDetail> {
+    const delta = input.direction === "add" ? input.quantity : -input.quantity;
+    const reason = [input.reason, input.note?.trim()].filter(Boolean).join(": ").slice(0, 500);
+    await api.post(`/admin/listings/${input.itemId}/days`, { delta, reason });
+    return listingDetail(input.itemId);
+  },
+
   /** Remove or restore from the item's own page. Reasons come from the fixed server lists. */
   async decide(input: Omit<DecisionInput, "queue">): Promise<ItemDetail> {
     const note = input.note?.trim() || undefined;
@@ -252,7 +285,7 @@ export const itemsService = {
       return reviewDetail(raw);
     }
     const reason = [input.reason, note].filter(Boolean).join(": ").slice(0, 500);
-    await api.post(`/listings/${input.itemId}/${input.action === "restore" ? "restore" : "remove"}`, input.action === "restore" ? { note: reason } : { reason });
+    await api.post(`/listings/${input.itemId}/${input.action === "restore" ? "restore" : "remove"}`, input.action === "restore" ? { reason } : { reason });
     return listingDetail(input.itemId);
   },
 };

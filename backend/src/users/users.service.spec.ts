@@ -9,6 +9,7 @@ function build() {
   const prisma: any = {
     user: { findUnique: jest.fn() },
     auditLog: { count: jest.fn().mockResolvedValue(0) },
+    country: { findUnique: jest.fn().mockResolvedValue({ code: "PK" }) },
     notificationPreference: { findMany: jest.fn().mockResolvedValue([]) },
     session: { updateMany: jest.fn() },
     $transaction: jest.fn(async (fn: any) => fn(tx)),
@@ -29,6 +30,23 @@ describe("UsersService", () => {
     const err = await svc.updateMe(principal, { firstName: "Ana" }, client).catch((e) => e);
     expect(err).toBeInstanceOf(HttpException);
     expect(err.getStatus()).toBe(429);
+  });
+
+  it("allows one country change per 24 hours with the exact message", async () => {
+    const { svc, prisma } = build();
+    prisma.user.findUnique.mockResolvedValue(current);
+    prisma.auditLog.count.mockResolvedValue(1);
+    const err = await svc.updateMe(principal, { countryCode: "PK" }, client).catch((e) => e);
+    expect(err.getStatus()).toBe(429);
+    expect(err.getResponse()).toMatchObject({ code: "COUNTRY_CHANGE_LIMIT", message: "You can change your country once every 24 hours." });
+    expect(prisma.auditLog.count.mock.calls[0][0].where.action).toBe("ACCOUNT_COUNTRY_CHANGED");
+  });
+
+  it("refuses a country that is not in the list", async () => {
+    const { svc, prisma } = build();
+    prisma.user.findUnique.mockResolvedValue(current);
+    prisma.country.findUnique.mockResolvedValue(null);
+    await expect(svc.updateMe(principal, { countryCode: "ZZ" }, client)).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it("records a name change in the audit log inside the transaction", async () => {

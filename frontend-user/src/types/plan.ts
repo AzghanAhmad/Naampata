@@ -16,6 +16,8 @@ export interface PlanPricing {
   countryCode: string;
   prices: PlanPrice[] | null;
   checkedAt: ISODate | null;
+  /** Whole percent the yearly price saves against 12 months, computed on the server from the saved prices; null when not a positive whole percent. */
+  savePercent?: number | null;
 }
 
 export interface Subscription {

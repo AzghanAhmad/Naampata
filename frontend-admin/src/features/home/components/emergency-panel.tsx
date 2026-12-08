@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { MailX, MessageSquareOff, UserX } from "lucide-react";
-import { Badge, Button, Card, CardHeader, ConfirmDialog } from "@/components/ui";
+import { Badge, Button, Card, CardHeader } from "@/components/ui";
+import { ReasonDialog } from "@/components/admin/reason-dialog";
+import { EMERGENCY_REASONS, joinReason } from "@/constants/reasons";
 import { usePermissions } from "@/hooks/use-permission";
 import { formatDateTime } from "@/lib/format";
 import type { EmergencyState, EmergencySwitch } from "@/types/setting";
@@ -50,11 +52,12 @@ export function EmergencyPanel({ state }: { state: EmergencyState }) {
         })}
       </ul>
       {current && pending && (
-        <ConfirmDialog
+        <ReasonDialog
           open
           onClose={() => setPending(null)}
-          onConfirm={() => mutation.mutate({ which: pending.id, on: pending.on })}
-          loading={mutation.isPending}
+          onConfirm={(v) => mutation.mutate({ which: pending.id, on: pending.on, reason: joinReason(v.reason, v.note) })}
+          pending={mutation.isPending}
+          reasons={pending.on ? EMERGENCY_REASONS.pause : EMERGENCY_REASONS.restart}
           tone={pending.on ? "danger" : "default"}
           title={pending.on ? `${current.label}?` : `Restart: ${current.label.replace("Pause ", "")}?`}
           description={pending.on ? current.effect : "Normal operation resumes. This is logged."}

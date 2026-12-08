@@ -1,7 +1,7 @@
 import { Compass, Heart, MessageSquare, ShieldCheck, Sparkles, Star, Tag, Users } from "lucide-react";
 import { ButtonLink, Reveal } from "@/components/ui";
 
-export const metadata = { title: "About Us", alternates: { canonical: "/about" } };
+export const metadata = { title: "About Us", description: "NAAMPATA helps people find trusted local businesses and helps businesses get found.", alternates: { canonical: "/about" } };
 
 // Figures and copy as published on naampata.com/about.
 const STATS = [

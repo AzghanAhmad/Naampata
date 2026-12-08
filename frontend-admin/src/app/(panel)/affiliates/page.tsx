@@ -95,7 +95,7 @@ export default function AffiliatesPage() {
             <div className="min-w-60 flex-1"><SearchBox label="affiliates" value={q} onChange={setQ} placeholder="Code, phone, or full CNIC" /></div>
             <Select aria-label="State" className="w-40" value={state} onChange={(e) => setState(e.target.value as AffiliateState | "")}>
               <option value="">All states</option>
-              {(["Active", "Stopped", "Removed", "Left"] as const).map((x) => <option key={x} value={x}>{x}</option>)}
+              {(["Pending", "Active", "Stopped", "Removed", "Left"] as const).map((x) => <option key={x} value={x}>{x}</option>)}
             </Select>
           </div>
         }

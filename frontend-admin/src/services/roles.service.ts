@@ -61,11 +61,12 @@ export const rolesService = {
     return (await api.get<CatalogueDto>("/permissions")).groups;
   },
 
-  async create(input: RoleInput): Promise<Role> {
+  async create(input: RoleInput, reason: string): Promise<Role> {
     const created = await api.post<{ id: string; key: string; name: string; description: string | null; isSystem: boolean; permissions: string[] }>("/roles", {
       name: input.name.trim(),
       description: input.description.trim() || undefined,
       permissions: input.permissions,
+      reason,
     });
     const now = new Date().toISOString();
     return { id: created.id, key: created.key, name: created.name, description: created.description ?? "", builtIn: false, state: "active", permissions: created.permissions, permissionCount: created.permissions.length, holderCount: 0, createdAt: now, updatedAt: now };
@@ -75,16 +76,16 @@ export const rolesService = {
    * Editing changes the role for every holder at once and ends their sessions (AP 4.12). Name and description are one
    * call and the permission set another; the permission call is made last so a refused name leaves the keys alone.
    */
-  async update(id: string, input: RoleInput, current: Role): Promise<Role> {
+  async update(id: string, input: RoleInput, current: Role, reason: string): Promise<Role> {
     const nameChanged = input.name.trim() !== current.name || input.description.trim() !== current.description;
-    if (nameChanged) await api.patch<unknown>(`/roles/${id}`, { name: input.name.trim(), description: input.description.trim() });
+    if (nameChanged) await api.patch<unknown>(`/roles/${id}`, { name: input.name.trim(), description: input.description.trim(), reason });
     const sameKeys = input.permissions.length === current.permissions.length && input.permissions.every((k) => current.permissions.includes(k));
-    if (!sameKeys) await api.put<unknown>(`/roles/${id}/permissions`, { permissions: input.permissions });
+    if (!sameKeys) await api.put<unknown>(`/roles/${id}/permissions`, { permissions: input.permissions, reason });
     return rolesService.get(id);
   },
 
   /** DELETE retires a custom role; the API refuses while any admin still holds it (409 with who holds it). */
-  async retire(id: string): Promise<void> {
-    await api.delete<unknown>(`/roles/${id}`);
+  async retire(id: string, reason: string): Promise<void> {
+    await api.delete<unknown>(`/roles/${id}`, { body: { reason } });
   },
 };

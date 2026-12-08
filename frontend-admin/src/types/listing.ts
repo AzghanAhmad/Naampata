@@ -18,6 +18,8 @@ export interface ListingSummary {
 }
 
 export interface ListingDetail extends ListingSummary {
+  /** Read-only plan source: Store purchase #id, Test switch or Seed. Nothing in the panel can change a plan. */
+  planSource?: string;
   /** Absent when the owner never set a map pin. */
   pin?: { lat: number; lng: number };
   /** The reason the API holds for a rejection. */

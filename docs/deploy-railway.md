@@ -202,3 +202,83 @@ CLOUDINARY_FOLDER=naampata           # optional
 ```
 
 Without them the API falls back to local disk (`UPLOAD_DIR`), which needs a Volume.
+
+## Delete test accounts (maintenance script)
+
+`backend/scripts/delete-users.ts` removes user accounts by email together with their sessions, tokens, codes, notifications, owned businesses, requests, reviews, chat messages, saved items and follows, in one transaction (all or nothing). Audit rows are left intact. It is a dry run unless `--yes` is given.
+
+Run it in the backend service shell (Railway: backend service, "Shell", or `railway run` locally with the production `DATABASE_URL`), from the `backend` folder.
+
+1. Dry run (prints what would be deleted, changes nothing):
+
+```
+npm run users:delete -- muhamed.humayun@gmail.com muhamed.humayun.test@gmail.com muhamed.humayun.fake@gmail.com hassan.humayun121@gmail.com
+```
+
+2. Check the list, then execute:
+
+```
+npm run users:delete -- muhamed.humayun@gmail.com muhamed.humayun.test@gmail.com muhamed.humayun.fake@gmail.com hassan.humayun121@gmail.com --yes
+```
+
+Emails that do not exist are reported and skipped. Deleting cannot be undone.
+
+## Paid plan and the free test switch (ALLOW_FREE_PLAN_SWITCH)
+
+A business becomes Paid only from a verified store purchase (Business Listing 11.4). The old test shortcut, `POST /businesses/:id/plan` (the Upgrade button in the business dashboard), sets Paid with no payment. It is controlled by one environment variable on the backend service:
+
+| Value | Meaning |
+|---|---|
+| `ALLOW_FREE_PLAN_SWITCH=true` | the free switch to Paid works (keep this on the current Railway test environment) |
+| `ALLOW_FREE_PLAN_SWITCH=false` | the switch to Paid is refused (`PLAN_REQUIRES_PURCHASE`); going back to Free always works |
+| not set | allowed when `NODE_ENV` is not `production`, refused in production |
+
+**Set `ALLOW_FREE_PLAN_SWITCH=false` before launch.** Every business shows its plan source (Store purchase, Test switch or Seed) read-only in the admin panel. No admin screen or endpoint can change a plan.
+
+To put businesses that show Paid without a purchase (for example Syam Cafe, DevXion) back on Free, run in the backend shell. Dry run first; nothing is changed without `--yes`; an audit row is written for each:
+
+```
+npm run plans:reset -- "Syam Cafe" "DevXion"
+npm run plans:reset -- "Syam Cafe" "DevXion" --yes
+```
+
+## Import the full place list (GeoNames)
+
+The place picker (country, then regions and cities, rows like "Gujranwala, Punjab") is fed by the GeoNames files from Rulebook 4.4.2.1:
+`countryInfo.txt` (countries), `admin1CodesASCII.txt` (regions), `admin2Codes.txt` (district names) and `cities1000.txt` (cities, about 150,000).
+Data from GeoNames (geonames.org), licensed CC BY 4.0, is credited on the public **Credits** page (already in place).
+
+The importer is `backend/scripts/import-geonames.ts`. It is safe to run more than once: rows are matched by GeoNames id, rows that already
+exist (seeded or bootstrapped cities) are matched by country + name (+ region) and filled in rather than duplicated, so ids used by businesses stay valid.
+It never deletes anything and never changes the name, slug or radius of an existing place. Run the migration `20261207000100_geonames_places` first (`npm run prisma:deploy`; the Railway start command does this).
+
+```bash
+cd backend
+
+# Count what would change, write nothing (needs the files already in a folder)
+npm run geonames:import -- --dir ./geonames --dry-run
+
+# Files already downloaded into ./geonames (countryInfo.txt, admin1CodesASCII.txt, admin2Codes.txt, cities1000.txt or cities1000.zip)
+npm run geonames:import -- --dir ./geonames
+
+# Download from https://download.geonames.org/export/dump/ into a temp folder, then import
+npm run geonames:import -- --download
+
+# Download into a folder you choose, then import
+npm run geonames:import -- --download --dir ./geonames
+```
+
+The zip is unpacked with `unzip`, `tar` or PowerShell, whichever the machine has; if none work, unzip `cities1000.zip` yourself and re-run.
+
+**On Railway** (runs from your computer against the Railway database; needs the Railway CLI, logged in and linked to the project):
+
+```bash
+railway link                      # once, choose the project and the backend service
+railway run --service <backend-service-name> npm --prefix backend run geonames:import -- --download
+```
+
+`railway run` injects the service variables (including `DATABASE_URL`), so use the database's **public** URL if the internal one does not resolve from your machine.
+Alternatively open a one-off shell on the deployed backend (`railway ssh`, or the service's shell in the dashboard) and run `npm run geonames:import -- --download` there.
+The first import takes a few minutes (about 150,000 rows in batches of 1,000).
+
+Searching the place list (`GET /places/countries/:code/cities?q=&region=&page=&limit=`) is paged and server-side, so the 150,000 rows are never sent at once.

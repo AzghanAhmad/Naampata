@@ -47,12 +47,4 @@ export function useAuthStep() {
   };
 }
 
-/** AL 3.1 step 7: the device's region setting, sent as a hint; the API falls back to the IP. */
-export function regionHint() {
-  try {
-    const locale = new Intl.Locale(Intl.DateTimeFormat().resolvedOptions().locale);
-    return locale.region ?? undefined;
-  } catch {
-    return undefined;
-  }
-}
+export { regionHint } from "@/lib/region";

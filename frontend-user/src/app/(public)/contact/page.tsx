@@ -3,7 +3,7 @@ import { ContactForm } from "@/features/support/contact-form";
 import { Reveal } from "@/components/ui";
 import { SUPPORT, telHref } from "@/constants/site";
 
-export const metadata = { title: "Contact Us", alternates: { canonical: "/contact" } };
+export const metadata = { title: "Contact Us", description: "Contact the NAAMPATA team by email or phone for help with your account or listing.", alternates: { canonical: "/contact" } };
 
 // Every detail comes from constants/site.ts (NEXT_PUBLIC_SUPPORT_*); a row with no value is not shown.
 const CARDS = [

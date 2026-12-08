@@ -44,7 +44,7 @@ export function useNewsMutations() {
 export function usePauseMarketing(onDone?: () => void) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (paused: boolean) => marketingService.setPaused(paused),
+    mutationFn: (v: { paused: boolean; reason: string }) => marketingService.setPaused(v.paused, v.reason),
     onSuccess: (status) => {
       qc.invalidateQueries({ queryKey: ["marketing"] });
       toast.success(status.state === "Paused" ? "Marketing email paused" : "Marketing email restarted", "Logged.");

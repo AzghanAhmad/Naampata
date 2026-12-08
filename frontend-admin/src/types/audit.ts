@@ -7,6 +7,8 @@ export interface AuditRow {
   adminName: string;
   roleUsed: string;
   action: string;
+  /** Readable action, e.g. "Item opened (investigation access)". */
+  actionLabel?: string;
   /** Resource type and ID, e.g. "AdminUser 93964b53-...". */
   target: string;
   oldValue?: string;

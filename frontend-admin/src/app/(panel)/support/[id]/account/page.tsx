@@ -11,6 +11,7 @@ import { Card, CardBody, CardHeader, Notice } from "@/components/ui";
 import { useTicketAccount } from "@/features/accounts/hooks/use-accounts";
 import { HistoryList } from "@/features/accounts/components/account-records";
 import { FEATURE_LABELS } from "@/constants/geo";
+import { formatPhoneDisplay } from "@/lib/phone";
 
 /**
  * AP 2.2 / AP 4.14: the reduced, read-only account view a Support Agent opens from a ticket.
@@ -36,7 +37,7 @@ export default function TicketAccountPage() {
                   rows={[
                     { label: "Display name", value: a.displayName },
                     { label: "Account ID", value: a.id },
-                    { label: "Phone", value: a.phone },
+                    { label: "Phone", value: formatPhoneDisplay(a.phone) },
                     { label: "Email", value: a.email },
                     { label: "State", value: <StateBadge state={a.state} /> },
                     { label: "Plan", value: a.plan },

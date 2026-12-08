@@ -6,7 +6,7 @@ import faqs from "@/content/faqs.json";
 
 // Named "NAAMPATA FAQs" so it is never confused with the FAQs a business writes on its own listing (PRD-02 2.8.1).
 export const metadata: Metadata = {
-  title: "NAAMPATA FAQs",
+  title: "FAQs",
   description: "Answers to common questions about using NAAMPATA, listing a business, your account and earning with NAAMPATA.",
   alternates: { canonical: "/faqs" },
 };

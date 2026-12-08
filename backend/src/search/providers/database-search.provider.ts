@@ -1,11 +1,13 @@
 import { Injectable, Optional } from "@nestjs/common";
 import { ShownPointService } from "../../common/geo/shown-point.service";
-import { BusinessStatus, ListingStatus, MediaKind, Prisma } from "@prisma/client";
+import { BusinessStatus, ListingStatus, MediaKind, PhoneHideStatus, Prisma } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { CategoriesService } from "../../businesses/categories.service";
 import { slugify } from "../../common/utils/slug";
 import { SearchProvider } from "../search.provider";
-import { SearchQuery, SearchResultItem, SearchResultPage, SearchSort, SearchSuggestion } from "../search.types";
+import { SearchFacets, SearchQuery, SearchResultItem, SearchResultPage, SearchSort, SearchSuggestion } from "../search.types";
+import { correctTokens } from "../fuzzy";
+import { normalizeNumber } from "../../businesses/phone-reports";
 import { boundingBox, haversineKm } from "../geo";
 import { isOpenNow } from "../open-now";
 import { ResponseMetricsService, publicResponse } from "../../chats/response-metrics.service";
@@ -52,6 +54,11 @@ const select = {
   description: true,
   products: true,
   priceRange: true,
+  yearEstablished: true,
+  serviceArea: true,
+  contactEmail: true,
+  contactPhone: true,
+  whatsapp: true,
   ratingAverage: true,
   ratingCount: true,
   publishedAt: true,
@@ -66,6 +73,43 @@ const select = {
 type Row = Prisma.BusinessGetPayload<{ select: typeof select }>;
 type Scored = SearchResultItem & { _score: number; _recency: number };
 
+type Entry = { row: Row; item: Scored };
+type Dim = "priceRange" | "amenities" | "workModes" | "sellsTo" | "experience" | "open";
+interface Selection {
+  price: string[];
+  amenities: string[];
+  workModes: string[];
+  sellsTo: string[];
+  experience?: number;
+  open: boolean;
+}
+
+const selection = (q: SearchQuery): Selection => ({ price: q.priceRange ?? [], amenities: q.amenities ?? [], workModes: q.workModes ?? [], sellsTo: q.sellsTo ?? [], experience: q.experience, open: Boolean(q.openNow || q.onlineNow) });
+
+/** The web app keeps profile answers inside `serviceArea.extras`. */
+export const extrasOf = (serviceArea: unknown): Record<string, unknown> => {
+  const e = serviceArea && typeof serviceArea === "object" ? (serviceArea as Record<string, unknown>)["extras"] : undefined;
+  return e && typeof e === "object" ? (e as Record<string, unknown>) : {};
+};
+const listOf = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+/** Whole years since the founding year; 0 when the business has not given one (it then matches no experience filter). */
+export const yearsOf = (r: { yearEstablished?: number | null }, at: Date): number => (r.yearEstablished ? Math.max(0, at.getFullYear() - r.yearEstablished) : 0);
+
+/** All profile filters except `skip`, which facet counting needs to leave out. */
+function passes(e: Entry, s: Selection, skip?: Dim): boolean {
+  const x = extrasOf(e.row.serviceArea);
+  if (skip !== "priceRange" && s.price.length && !(e.item.priceRange && s.price.includes(e.item.priceRange))) return false;
+  if (skip !== "amenities" && s.amenities.length) {
+    const have = listOf(x["amenities"]);
+    if (!s.amenities.every((a) => have.includes(a))) return false;
+  }
+  if (skip !== "workModes" && s.workModes.length && !listOf(x["workModes"]).some((m) => s.workModes.includes(m))) return false;
+  if (skip !== "sellsTo" && s.sellsTo.length && !listOf(x["sellsTo"]).some((m) => s.sellsTo.includes(m))) return false;
+  if (skip !== "experience" && s.experience && yearsOf(e.row, new Date()) < s.experience) return false;
+  if (skip !== "open" && s.open && e.item.openNow !== true) return false;
+  return true;
+}
+
 /**
  * Default engine: PostgreSQL through Prisma. It is correct and needs no extra service, which is why it is the
  * default; switch to OpenSearch (SEARCH_PROVIDER=opensearch) when the catalogue outgrows the candidate cap.
@@ -73,6 +117,10 @@ type Scored = SearchResultItem & { _score: number; _recency: number };
  */
 @Injectable()
 export class DatabaseSearchProvider extends SearchProvider {
+  private dict?: { at: number; words: Set<string>; categories: Map<string, { name: string; path: string }> };
+  /** undefined = not tried yet, false = pg_trgm is not installed. */
+  private trgm?: boolean;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly categories: CategoriesService,
@@ -83,40 +131,216 @@ export class DatabaseSearchProvider extends SearchProvider {
   }
 
   async search(q: SearchQuery): Promise<SearchResultPage> {
-    const where = await this.buildWhere(q);
-    const rows = await this.prisma.business.findMany({ where, select, take: CANDIDATE_CAP, orderBy: { id: "asc" } });
-    const tokens = this.tokens(q.text);
-    const now = new Date();
+    let query = q;
+    let tokens = this.tokens(q.text);
+    let rows = await this.candidates(query);
+    let didYouMean: string | undefined;
+    let corrected = false;
 
-    let items = rows.map((r) => this.toItem(r, q, tokens, now));
-    if (this.metrics && items.length) {
-      const m = await this.metrics.forBusinesses(items.map((i) => i.id));
-      items = items.map((i) => ({ ...i, ...publicResponse(m.get(i.id)) }));
+    // Nothing found for the typed words: try the closest dictionary spelling ("plumbr" finds plumbers, S 4.3.9).
+    if (rows.length === 0 && tokens.length) {
+      const fixed = await this.correction(tokens);
+      if (fixed) {
+        didYouMean = fixed.join(" ");
+        query = { ...q, text: didYouMean };
+        tokens = fixed;
+        rows = await this.candidates(query);
+        corrected = rows.length > 0;
+      }
     }
-    if (q.openNow) items = items.filter((i) => i.openNow === true);
-    if (!q.includeOtherCities) items = items.filter((i) => i.group !== "ALSO_AVAILABLE");
 
-    const sort = q.sort === SearchSort.NEAREST && (q.lat == null || q.lng == null) ? SearchSort.RELEVANCE : q.sort;
+    const now = new Date();
+    const rowById = new Map(rows.map((r) => [r.id, r]));
+    let entries: Entry[] = rows.map((r) => ({ row: r, item: this.toItem(r, query, tokens, now) }));
+    if (this.metrics && entries.length) {
+      const m = await this.metrics.forBusinesses(entries.map((e) => e.item.id));
+      entries = entries.map((e) => ({ ...e, item: { ...e.item, ...publicResponse(m.get(e.item.id)) } }));
+    }
+    if (!query.includeOtherCities) entries = entries.filter((e) => e.item.group !== "ALSO_AVAILABLE");
+
+    const sel = selection(query);
+    const facets = this.facets(entries, sel);
+    const items = entries.filter((e) => passes(e, sel)).map((e) => e.item);
+
+    const sort = query.sort === SearchSort.NEAREST && (query.lat == null || query.lng == null) ? SearchSort.RELEVANCE : query.sort;
     items.sort((a, b) => this.compare(a, b, sort));
 
-    const start = (q.page - 1) * q.limit;
-    const page = items.slice(start, start + q.limit).map(({ _score, _recency, ...item }) => item);
-    return { items: page, total: items.length, page: q.page, limit: q.limit };
+    const start = (query.page - 1) * query.limit;
+    const slice = items.slice(start, start + query.limit);
+    const contacts = await this.contacts(slice.map((i) => rowById.get(i.id)).filter((r): r is Row => !!r));
+    const page = slice.map(({ _score, _recency, ...item }) => ({ ...item, contact: contacts.get(item.id) }));
+    return { items: page, total: items.length, page: query.page, limit: query.limit, facets, didYouMean, corrected };
   }
 
+  /** Candidate rows for the text, place and category; profile filters are applied afterwards so facet counts can see them. */
+  private async candidates(q: SearchQuery): Promise<Row[]> {
+    const where = await this.buildWhere(q);
+    return this.prisma.business.findMany({ where, select, take: CANDIDATE_CAP, orderBy: { id: "asc" } });
+  }
+
+  /**
+   * Phone, WhatsApp and email exactly as the public page shows them (S 4.4.3). A number hidden after reports is
+   * left out, so its Call, SMS and WhatsApp buttons never appear. One query for the whole page of results.
+   */
+  private async contacts(rows: Row[]): Promise<Map<string, NonNullable<SearchResultItem["contact"]>>> {
+    const out = new Map<string, NonNullable<SearchResultItem["contact"]>>();
+    if (!rows.length) return out;
+    const hidden = new Map<string, Set<string>>();
+    try {
+      const hides = await this.prisma.phoneNumberHide?.findMany({ where: { businessId: { in: rows.map((r) => r.id) }, status: { in: [PhoneHideStatus.HIDDEN_AUTO, PhoneHideStatus.CONFIRMED_HIDDEN] } }, select: { businessId: true, number: true } });
+      for (const h of hides ?? []) {
+        const set = hidden.get(h.businessId) ?? new Set<string>();
+        set.add(h.number);
+        hidden.set(h.businessId, set);
+      }
+    } catch {
+      /* best effort: a failed lookup must not hide the whole results page */
+    }
+    for (const r of rows) {
+      const gone = hidden.get(r.id);
+      const shown = (n: string | null) => (n && !gone?.has(normalizeNumber(n) ?? "") ? n : null);
+      out.set(r.id, { phone: shown(r.contactPhone), whatsapp: shown(r.whatsapp), email: r.contactEmail || null });
+    }
+    return out;
+  }
+
+  /** Per-value result counts for the current query and filters; a value that would give 0 results reads 0 (S 4.5.8). */
+  private facets(entries: Entry[], sel: Selection): SearchFacets {
+    const others = (dim: Dim) => entries.filter((e) => passes(e, sel, dim));
+    const tally = (dim: Dim, values: (e: Entry) => string[], withValue: (e: Entry, v: string) => boolean) => {
+      const base = others(dim);
+      const seen = new Set<string>(base.flatMap(values));
+      return Object.fromEntries([...seen].map((v) => [v, base.filter((e) => withValue(e, v)).length]));
+    };
+    const amenityOf = (e: Entry) => listOf(extrasOf(e.row.serviceArea).amenities);
+    const modesOf = (e: Entry) => listOf(extrasOf(e.row.serviceArea).workModes);
+    const sellsOf = (e: Entry) => listOf(extrasOf(e.row.serviceArea).sellsTo);
+    const exp = others("experience");
+    const at = new Date();
+    return {
+      priceRange: tally("priceRange", (e) => (e.item.priceRange ? [e.item.priceRange] : []), (e, v) => e.item.priceRange === v),
+      // Amenities must all match, so a value counts rows that would still match with it added to the picked ones.
+      amenities: tally("amenities", amenityOf, (e, v) => [...new Set([...sel.amenities, v])].every((a) => amenityOf(e).includes(a))),
+      workModes: tally("workModes", modesOf, (e, v) => modesOf(e).includes(v)),
+      sellsTo: tally("sellsTo", sellsOf, (e, v) => sellsOf(e).includes(v)),
+      experience: { "5": exp.filter((e) => yearsOf(e.row, at) >= 5).length, "10": exp.filter((e) => yearsOf(e.row, at) >= 10).length },
+      openNow: others("open").filter((e) => e.item.openNow === true).length,
+    };
+  }
+
+  /** Dictionary of category, business and product words, kept for a minute: used for typos and "Did you mean". */
+  private async dictionary(): Promise<{ words: Set<string>; categories: Map<string, { name: string; path: string }> }> {
+    if (this.dict && Date.now() - this.dict.at < 60_000) return this.dict;
+    const [cats, biz] = await Promise.all([
+      this.prisma.businessCategory.findMany({ select: { id: true, name: true, parentId: true } }),
+      this.prisma.business.findMany({ where: { status: BusinessStatus.LIVE }, select: { name: true, products: true }, take: 5000 }),
+    ]);
+    const byId = new Map((cats ?? []).map((c) => [c.id, c]));
+    const categories = new Map<string, { name: string; path: string }>();
+    for (const c of cats ?? []) {
+      const names = [c.name];
+      let p = c.parentId ? byId.get(c.parentId) : undefined;
+      for (let i = 0; p && i < 5; i++) {
+        names.unshift(p.name);
+        p = p.parentId ? byId.get(p.parentId) : undefined;
+      }
+      categories.set(c.id, { name: c.name, path: names.join(" › ") });
+    }
+    const words = new Set<string>();
+    const add = (text?: string | null) => tokenise(text ?? "").forEach((w) => w.length >= 3 && words.add(w));
+    for (const c of cats ?? []) add(c.name);
+    for (const b of (biz ?? []) as { name: string; products?: string[] }[]) {
+      add(b.name);
+      (b.products ?? []).forEach(add);
+    }
+    this.dict = { at: Date.now(), words, categories };
+    return this.dict;
+  }
+
+  /**
+   * Words from names that are trigram-close to the typed word (pg_trgm, indexed). Used on top of the in-memory
+   * dictionary; when the extension is not installed the first failure switches this off and the dictionary alone answers.
+   */
+  private async trigramWords(token: string): Promise<string[]> {
+    if (this.trgm === false || token.length < 4 || typeof this.prisma.$queryRaw !== "function") return [];
+    try {
+      const rows = await this.prisma.$queryRaw<{ name?: string }[]>(Prisma.sql`
+        (SELECT lower("name") AS name FROM "BusinessCategory" WHERE lower("name") % ${token} LIMIT 20)
+        UNION ALL
+        (SELECT lower("name") AS name FROM "Business" WHERE "status" = 'LIVE' AND lower("name") % ${token} LIMIT 20)`);
+      this.trgm = true;
+      return (Array.isArray(rows) ? rows : []).flatMap((r) => (typeof r?.name === "string" ? tokenise(r.name) : []));
+    } catch {
+      this.trgm = false; // extension missing: the in-memory dictionary answers alone
+      return [];
+    }
+  }
+
+  /** The closest spelling of the typed words, or null when they already match something or nothing is close. */
+  private async correction(tokens: string[]): Promise<string[] | null> {
+    const dict = await this.dictionary();
+    const extra = (await Promise.all(tokens.map((t) => this.trigramWords(t)))).flat();
+    return correctTokens(tokens, extra.length ? new Set([...dict.words, ...extra]) : dict.words);
+  }
+
+  /**
+   * Type-ahead, in this order (S 4.3.3): Did you mean, Businesses, Categories (with their full path), Products,
+   * Popular searches. The closing `Search "text"` row is added by the screen so it is there even when this fails.
+   */
   async suggest(text: string, countryCode?: string): Promise<SearchSuggestion[]> {
     const term = text.trim();
     if (term.length < 2) return [];
-    const [businesses, categories] = await Promise.all([
+    const has = { contains: term, mode: "insensitive" as const };
+    const pattern = `%${escapeLike(term)}%`;
+    const [dictionary, businesses, products, popular] = await Promise.all([
+      this.dictionary(),
       this.prisma.business.findMany({
-        where: { status: BusinessStatus.LIVE, name: { contains: term, mode: "insensitive" }, location: countryCode ? { countryCode: countryCode.toUpperCase() } : undefined },
+        where: { status: BusinessStatus.LIVE, name: has, location: countryCode ? { countryCode: countryCode.toUpperCase() } : undefined },
         select: { name: true, slug: true },
         orderBy: [{ ratingCount: "desc" }, { id: "asc" }],
         take: 5,
       }),
-      this.prisma.businessCategory.findMany({ where: { name: { contains: term, mode: "insensitive" } }, select: { name: true, slug: true }, orderBy: { name: "asc" }, take: 3 }),
+      this.productNames(pattern),
+      this.popular(term),
     ]);
-    return [...categories.map((c): SearchSuggestion => ({ type: "category", text: c.name, slug: c.slug })), ...businesses.map((b): SearchSuggestion => ({ type: "business", text: b.name, slug: b.slug }))];
+    const lower = term.toLowerCase();
+    const starts = (n: string) => Number(n.toLowerCase().startsWith(lower));
+    const categories = [...dictionary.categories.entries()]
+      .filter(([, c]) => c.name.toLowerCase().includes(lower))
+      .sort((a, b) => starts(b[1].name) - starts(a[1].name) || a[1].path.localeCompare(b[1].path))
+      .slice(0, 4);
+
+    const out: SearchSuggestion[] = [];
+    const fixed = correctTokens(tokenise(term), dictionary.words);
+    if (fixed) out.push({ type: "didYouMean", text: fixed.join(" "), query: fixed.join(" ") });
+    for (const b of businesses ?? []) out.push({ type: "business", text: b.name, query: b.name, slug: b.slug });
+    for (const [id, c] of categories) out.push({ type: "category", text: c.path, query: c.name, categoryId: id });
+    for (const p of products) out.push({ type: "product", text: p, query: p });
+    for (const p of popular) out.push({ type: "popular", text: p, query: p });
+    return out;
+  }
+
+  private async productNames(pattern: string): Promise<string[]> {
+    if (typeof this.prisma.$queryRaw !== "function") return [];
+    try {
+      const rows = await this.prisma.$queryRaw<{ name: string }[]>(Prisma.sql`
+        SELECT DISTINCT p AS name FROM "Business" b, unnest(b."products") p
+        WHERE b."status" = 'LIVE' AND p ILIKE ${pattern} ORDER BY p LIMIT 4`);
+      return (Array.isArray(rows) ? rows : []).map((r) => r.name).filter((n) => typeof n === "string");
+    } catch {
+      return [];
+    }
+  }
+
+  /** Searches people actually made that found something, most common first (last 90 days). */
+  private async popular(term: string): Promise<string[]> {
+    try {
+      const since = new Date(Date.now() - 90 * 86_400_000);
+      const rows = await this.prisma.searchEvent.groupBy({ by: ["query"], where: { query: { startsWith: term, mode: "insensitive" }, resultCount: { gt: 0 }, createdAt: { gte: since } }, _count: { query: true }, orderBy: { _count: { query: "desc" } }, take: 3 });
+      return rows.map((r) => r.query).filter((v): v is string => !!v && v.toLowerCase() !== term.toLowerCase());
+    } catch {
+      return [];
+    }
   }
 
   private tokens(text?: string): string[] {
@@ -153,6 +377,7 @@ export class DatabaseSearchProvider extends SearchProvider {
 
     const location: Prisma.BusinessLocationWhereInput = {};
     if (q.countryCode) location.countryCode = q.countryCode.toUpperCase();
+    if (q.area) location.area = { contains: q.area, mode: "insensitive" };
     if (q.cityId && !q.includeOtherCities) location.cityId = q.cityId;
     if (q.lat != null && q.lng != null && !q.includeOtherCities) {
       // +0.5 km so a home-based listing whose shown point is inside the radius is still a candidate.
@@ -165,7 +390,6 @@ export class DatabaseSearchProvider extends SearchProvider {
     return {
       status: BusinessStatus.LIVE,
       categoryId: categoryIds ? { in: categoryIds } : undefined,
-      priceRange: q.priceRange?.length ? { in: q.priceRange } : undefined,
       location: Object.keys(location).length ? location : undefined,
       AND: and,
     };

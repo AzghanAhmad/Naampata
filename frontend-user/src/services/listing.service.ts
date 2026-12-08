@@ -87,16 +87,28 @@ export const listingService = {
   },
 
   /** Category browse page: /{country}/{city}/{category} (BL 3.17). */
-  async browse(country: string, city: string, categorySlug: string): Promise<{ category: CategoryRef; cityName: string; results: ListingSummary[] } | null> {
+  async browse(country: string, city: string, categorySlug: string): Promise<{ category: CategoryRef; cityName: string; results: ListingSummary[]; nearbyCities: { name: string; href: string }[]; otherCategories: CategoryRef[] } | null> {
     const [categories, cityRow, ctx] = await Promise.all([categoryService.all(), geoService.cityBySlug(country, city), mapContext()]);
-    const category = categories.find((c) => c.slug === categorySlug);
+    // Tolerate plural/singular slugs ("dentists" for "dentist"); only an unknown slug is a 404.
+    const norm = (s: string) => s.toLowerCase().replace(/s$/, "");
+    const category = categories.find((c) => c.slug === categorySlug) ?? categories.find((c) => norm(c.slug) === norm(categorySlug));
     if (!category || !cityRow) return null;
-    const res = await api.page<ApiSearchItem>("/search", {
-      query: { categoryId: category.id, countryCode: cityRow.countryCode, cityId: cityRow.id, includeOtherCities: false, limit: 100 },
-      anonymous: true,
-      next: { revalidate: 120 },
-    });
-    return { category, cityName: cityRow.name, results: res.items.map((i) => toSummary(i, ctx)) };
+    // A failing or empty search is an empty browse page, never a 404.
+    const res = await api
+      .page<ApiSearchItem>("/search", {
+        query: { categoryId: category.id, countryCode: cityRow.countryCode, cityId: cityRow.id, includeOtherCities: false, limit: 100 },
+        anonymous: true,
+        next: { revalidate: 120 },
+      })
+      .catch(() => null);
+    const results = res ? res.items.map((i) => toSummary(i, ctx)) : [];
+    let nearbyCities: { name: string; href: string }[] = [];
+    if (results.length === 0) {
+      const places = await geoService.places(cityRow.countryCode).catch(() => null);
+      nearbyCities = (places?.cities ?? []).filter((c) => c.id !== cityRow.id).slice(0, 6).map((c) => ({ name: c.name, href: `/${country}/${c.slug}/${category.slug}` }));
+    }
+    const otherCategories = categories.filter((c) => c.path.length === 1 && c.id !== category.id).slice(0, 8);
+    return { category, cityName: cityRow.name, results, nearbyCities, otherCategories };
   },
 
   /* ---- Consumer actions on a listing (BL 4A). The API enforces sign-in; guests are sent to sign in first. ---- */

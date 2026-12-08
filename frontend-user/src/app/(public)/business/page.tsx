@@ -1,8 +1,7 @@
 import { BarChart3, Megaphone, Search, Store } from "lucide-react";
 import { ButtonLink, Badge } from "@/components/ui";
 import { PlanComparison } from "@/components/business/plan-table";
-import { planService } from "@/services/plan.service";
-import { formatMoney } from "@/lib/format";
+import { PlanPrices } from "@/components/business/plan-prices";
 
 export const metadata = {
   title: "List My Business",
@@ -18,12 +17,7 @@ const BENEFITS = [
 ];
 
 /** Plan contents with saved-copy prices; the button never says "Buy" (PRD-02, SP). */
-export default async function ForBusinessPage() {
-  // Global prices; the app confirms the local store price (SP).
-  const pricing = await planService.pricing("");
-  const monthly = pricing.prices?.find((p) => p.period === "MONTHLY");
-  const yearly = pricing.prices?.find((p) => p.period === "YEARLY");
-
+export default function ForBusinessPage() {
   return (
     <>
       <section className="bg-navy-900 text-white">
@@ -52,19 +46,7 @@ export default async function ForBusinessPage() {
       <section className="container-page py-14">
         <div className="mx-auto max-w-3xl">
           <h2 className="text-section-title text-center">Free and Paid</h2>
-          {pricing.prices && monthly && yearly ? (
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-2xl border border-line bg-surface p-5 text-center shadow-card">
-                <p className="text-meta">Paid Plan · Monthly</p>
-                <p className="mt-1 text-3xl font-semibold">{formatMoney(monthly.amount, monthly.currency)}<span className="text-base font-normal text-muted"> / month</span></p>
-              </div>
-              <div className="rounded-2xl border-2 border-brand-500 bg-surface p-5 text-center shadow-card">
-                <p className="text-meta">Paid Plan · Yearly <Badge tone="brand" className="ml-1">Save 16%</Badge></p>
-                <p className="mt-1 text-3xl font-semibold">{formatMoney(yearly.amount, yearly.currency)}<span className="text-base font-normal text-muted"> / year</span></p>
-              </div>
-            </div>
-          ) : null}
-          <p className="mt-3 text-center text-caption">Final price is confirmed in the app.</p>
+          <PlanPrices />
           <div className="mt-8"><PlanComparison /></div>
           <div className="mt-8 flex justify-center"><ButtonLink href="/account/business/new" size="lg">List My Business</ButtonLink></div>
         </div>

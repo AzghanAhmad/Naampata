@@ -172,11 +172,24 @@ export interface ApiSearchItem {
   openNow: boolean | null;
   distanceKm: number | null;
   group: "NEARBY" | "ALSO_AVAILABLE" | null;
+  /** Public contact values (a number hidden after reports is already left out). */
+  contact?: { phone: string | null; whatsapp: string | null; email: string | null };
+}
+
+export interface ApiSearchFacets {
+  priceRange: Record<string, number>;
+  amenities: Record<string, number>;
+  workModes: Record<string, number>;
+  sellsTo: Record<string, number>;
+  experience: { "5": number; "10": number };
+  openNow: number;
 }
 
 export interface ApiSuggestion {
-  type: "business" | "category";
+  type: "didYouMean" | "business" | "category" | "product" | "popular";
   text: string;
+  query?: string;
+  categoryId?: string;
   slug?: string;
 }
 

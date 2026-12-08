@@ -32,7 +32,7 @@ export interface PlatformSetting {
   /** Loaded on demand (GET /settings/:key) for the version drawer; the list does not carry it. */
   versions?: SettingVersion[];
   /** The value as the API holds it: a number, or a list of text values. Decides how a new value is parsed. */
-  raw?: number | string[];
+  raw?: number | string[] | boolean;
   /** True while the setting still runs on its launch value (never changed). */
   isDefault?: boolean;
 }

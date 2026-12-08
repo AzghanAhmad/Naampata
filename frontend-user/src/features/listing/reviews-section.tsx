@@ -22,8 +22,8 @@ import type { ReviewSort } from "@/types/engagement";
 
 const SORTS: { value: ReviewSort; label: string }[] = [
   { value: "newest", label: "Newest" },
-  { value: "highest", label: "Highest" },
-  { value: "lowest", label: "Lowest" },
+  { value: "highest", label: "Highest rating" },
+  { value: "lowest", label: "Lowest rating" },
   { value: "photos", label: "With photos" },
 ];
 

@@ -33,12 +33,32 @@ export interface CityContext {
   lng: number;
   timezone: string;
   radiusKm: number;
+  regionId?: string;
+  regionName?: string;
 }
 
 /** Places come from NAAMPATA's own database (`/places/*`); nothing is geocoded through Google (ML 6.6). */
 export const geoService = {
   countries(): Promise<Country[]> {
     return cached("countries", async () => (await api.get<ApiCountry[]>("/places/countries", { anonymous: true, next: { revalidate: 300 } })).map(toCountry));
+  },
+
+  /** Regions of a country for the place dialog, optionally filtered by a search text (server side). */
+  async regions(countryCode: string, q?: string): Promise<Region[]> {
+    const rows = await api.get<ApiRegion[]>(`/places/countries/${countryCode}/regions`, { query: { q: q?.trim() || undefined }, anonymous: true });
+    return rows.map((r): Region => ({ id: r.id, name: r.name, countryCode }));
+  },
+
+  /**
+   * One page of a country's cities for the place dialog: most populous first, names that start with `q` before names that
+   * contain it; each city carries its region (R 4.11.4). Never loads the whole country (it can hold 150,000 rows).
+   */
+  async citiesPage(countryCode: string, opts: { q?: string; regionId?: string; page: number; limit?: number }): Promise<{ cities: City[]; page: number; totalPages: number; total: number }> {
+    const res = await api.page<ApiCity>(`/places/countries/${countryCode}/cities`, {
+      query: { q: opts.q?.trim() || undefined, regionId: opts.regionId, page: opts.page, limit: opts.limit ?? 40 },
+      anonymous: true,
+    });
+    return { cities: res.items.filter((c) => !c.hidden).map(toCity), page: opts.page, totalPages: res.meta.totalPages, total: res.meta.total };
   },
 
   places(countryCode: string): Promise<{ regions: Region[]; cities: City[] }> {
@@ -59,7 +79,7 @@ export const geoService = {
     if (!isUuid(cityId)) return null;
     const c = await cached(`city:${cityId}`, () => api.get<ApiCity>(`/places/cities/${cityId}`, { anonymous: true }));
     if (c.latitude == null || c.longitude == null) return null;
-    return { lat: c.latitude, lng: c.longitude, timezone: c.timeZone ?? "UTC", radiusKm: c.radiusKm ?? 25 };
+    return { lat: c.latitude, lng: c.longitude, timezone: c.timeZone ?? "UTC", radiusKm: c.radiusKm ?? 25, regionId: c.region?.id, regionName: c.region?.name };
   },
 
   /** Up to 5 stored areas of a city whose name matches `q` (BL 4.4.12). */
@@ -81,6 +101,9 @@ export const geoService = {
   async cityBySlug(countrySlug: string, citySlug: string): Promise<City | null> {
     const country = (await geoService.countries()).find((c) => c.slug === countrySlug);
     if (!country) return null;
-    return (await geoService.places(country.code)).cities.find((c) => c.slug === citySlug) ?? null;
+    // Asked for by slug: a big country has far more cities than one list holds.
+    const res = await api.page<ApiCity>(`/places/countries/${country.code}/cities`, { query: { slug: citySlug, limit: 1 }, anonymous: true });
+    const row = res.items.find((c) => !c.hidden);
+    return row ? toCity(row) : null;
   },
 };

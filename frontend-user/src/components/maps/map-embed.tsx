@@ -11,7 +11,7 @@ interface MapEmbedProps {
   address: string;
   plusCode?: string;
   point?: { lat: number; lng: number };
-  /** Home-based listings show an approximate area: view mode, no marker, no "Open in Google Maps" (ML 3.1.3, ML 8.6.2). */
+  /** Home-based listings show an approximate area: text query of area and city only, no coordinates, no marker (ML 3.1.3, ML 8.6.2). */
   approximate?: boolean;
 }
 
@@ -28,8 +28,9 @@ export function MapEmbed({ address, plusCode, point, approximate }: MapEmbedProp
   const [offline, setOffline] = useState(false);
   const loaded = useRef(false);
   // The plus code is worked out by our own code from the pin, never fetched (ML 6.5.3). A home-based map uses the shown point.
-  const code = plusCode ?? (point && !approximate ? encodePlusCode(point.lat, point.lng) : undefined);
-  const src = mapProvider.embedUrl({ plusCode: code, point, approximate, address });
+  const code = approximate ? undefined : plusCode ?? (point ? encodePlusCode(point.lat, point.lng) : undefined);
+  // Home-based: area and city text only, never a coordinate (BL 4.4.7).
+  const src = mapProvider.embedUrl(approximate ? { approximate, address } : { plusCode: code, point, address });
   const canEmbed = Boolean(src);
 
   useEffect(() => {
@@ -53,10 +54,12 @@ export function MapEmbed({ address, plusCode, point, approximate }: MapEmbedProp
     setRetries((r) => r + 1);
   }
 
+  // No key means the same as a map that cannot load: address plus the external link (ML 4.5).
+  const unavailable = failed || !canEmbed;
   const showMap = shown && canEmbed && !failed;
   const outOfRetries = retries >= MAX_RETRIES;
-  // A Google error is never shown; failed means address (+ link) only (ML 7.5).
-  const externalOk = !approximate && Boolean(code || point || address);
+  // A Google error is never shown; failed means address (+ link) only (ML 7.5). A home-based link carries area and city text only.
+  const externalOk = Boolean(address) || (!approximate && Boolean(code || point));
 
   return (
     <div className="overflow-hidden rounded-2xl border border-line bg-surface">
@@ -77,27 +80,26 @@ export function MapEmbed({ address, plusCode, point, approximate }: MapEmbedProp
           <p className="max-w-sm text-sm text-ink">{address}</p>
           {offline ? (
             <p className="text-meta" role="status">You are offline. The map needs internet.</p>
-          ) : failed ? (
+          ) : unavailable ? (
             <>
               <p className="text-meta" role="status">The map could not load. Here is the address.</p>
-              {!outOfRetries && (
+              {canEmbed && !outOfRetries && (
                 <Button variant="outline" size="sm" onClick={retry}>
                   <RotateCw className="h-4 w-4" /> Retry
                 </Button>
               )}
             </>
-          ) : canEmbed ? (
-            <Button variant="outline" size="sm" onClick={show}>Show map · the map service may set its own cookies</Button>
           ) : (
-            <p className="text-caption">Map preview is unavailable here. Use the link below.</p>
+            <Button variant="outline" size="sm" onClick={show}>Show map · the map service may set its own cookies</Button>
           )}
           {approximate && !failed && <p className="text-caption">Approximate area</p>}
         </div>
       )}
       <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-3">
-        <p className="text-caption">{approximate ? (showMap ? "Approximate area" : address) : code ? `Plus code ${code}` : address}</p>
+        {/* The plus code goes into the map query only; it is never printed (ML 3.1.3). */}
+        <p className="text-caption">{approximate && showMap ? "Approximate area" : address}</p>
         {externalOk && (
-          <a href={mapProvider.openExternalUrl({ plusCode: code, point, address })} target="_blank" rel="nofollow noopener noreferrer" className={buttonClasses("ghost", "sm")}>
+          <a href={mapProvider.openExternalUrl(approximate ? { address } : { plusCode: code, point, address })} target="_blank" rel="nofollow noopener noreferrer" className={buttonClasses("ghost", "sm")}>
             Open in Google Maps <ExternalLink className="h-3.5 w-3.5" />
           </a>
         )}

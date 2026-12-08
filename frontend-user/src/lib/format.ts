@@ -1,3 +1,5 @@
+import { formatPhoneDisplay } from "./phone";
+
 const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 const dateTimeFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 const compactFmt = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
@@ -20,12 +22,17 @@ export function formatMoney(amount: number, currency: string) {
   return new Intl.NumberFormat("en", { style: "currency", currency }).format(amount);
 }
 
-/** E.164 shown with light grouping for readability; the stored value never changes (TS 6.1). */
-export function formatPhone(e164: string) {
-  return e164.replace(/^(\+\d{2})(\d{3})(\d+)$/, "$1 $2 $3");
+/** Display form of a stored number (BL 4.7.1); the stored value and tel: links never change. */
+export function formatPhone(e164: string, defaultIso?: string) {
+  return formatPhoneDisplay(e164, defaultIso);
 }
 
 export function resultCount(total?: number) {
   if (total === undefined) return "";
   return total > 500 ? "500+" : total.toLocaleString("en");
+}
+
+/** "1 save", "2 saves", "1.2K saves": the word follows the real count, not the shortened text. */
+export function countLabel(n: number, one: string, many = `${one}s`) {
+  return `${formatCompact(n)} ${n === 1 ? one : many}`;
 }

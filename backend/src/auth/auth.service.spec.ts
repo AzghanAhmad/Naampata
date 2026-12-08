@@ -1,4 +1,4 @@
-import { ConflictException, ForbiddenException, HttpException, UnauthorizedException, BadRequestException } from "@nestjs/common";
+import { ForbiddenException, HttpException, UnauthorizedException, BadRequestException } from "@nestjs/common";
 import { sha256 } from "../common/utils/crypto";
 import { AuthService } from "./auth.service";
 
@@ -9,10 +9,13 @@ function build() {
     user: { create: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
     verificationToken: { create: jest.fn(), updateMany: jest.fn() },
     loginAttempt: { create: jest.fn() },
+    emailCode: { create: jest.fn(), updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
   };
   const prisma: any = {
     ...tx,
     user: { ...tx.user, findUnique: jest.fn() },
+    country: { findUnique: jest.fn().mockResolvedValue(null) },
+    emailCode: { ...tx.emailCode, findUnique: jest.fn(), findFirst: jest.fn(), findMany: jest.fn().mockResolvedValue([]), update: jest.fn(), updateMany: jest.fn() },
     verificationToken: { ...tx.verificationToken, findUnique: jest.fn(), findFirst: jest.fn() },
     $transaction: jest.fn(async (arg: any) => (typeof arg === "function" ? arg(tx) : Promise.all(arg))),
   };
@@ -49,10 +52,10 @@ const userRow = (over: Record<string, unknown> = {}) => ({
 describe("AuthService.register", () => {
   const dto = { email: "a@b.c", password: "password123", firstName: "Ada", lastName: "Lovelace", marketingOptIn: true };
 
-  it("creates the user, role, profile and verification token in one transaction and emails the link", async () => {
+  it("creates the user, role, profile and a hashed code in one transaction, emails the code and answers with a challenge", async () => {
     const { svc, prisma, tx, email } = build();
     prisma.user.findUnique.mockResolvedValue(null);
-    tx.user.create.mockResolvedValue({ id: "u1", email: dto.email, status: "UNVERIFIED" });
+    tx.user.create.mockResolvedValue({ id: "u1" });
     const res = await svc.register(dto, client);
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     const data = tx.user.create.mock.calls[0][0].data;
@@ -60,17 +63,102 @@ describe("AuthService.register", () => {
     expect(data.status).toBe("UNVERIFIED");
     expect(data.displayName).toBe("Ada L.");
     expect(data.roles.create.role.connect.key).toBe("USER");
-    expect(tx.verificationToken.create).toHaveBeenCalledTimes(1);
-    expect(tx.verificationToken.create.mock.calls[0][0].data.purpose).toBe("EMAIL_VERIFICATION");
-    expect(email.send.mock.calls[0][0].text).toContain("http://app/verify-email?token=");
-    expect(res).not.toHaveProperty("passwordHash");
+    const stored = tx.emailCode.create.mock.calls[0][0].data;
+    expect(stored.purpose).toBe("JOIN");
+    const sent = email.send.mock.calls[0][0];
+    const code = /code is (\d{6})/.exec(sent.text)![1];
+    expect(stored.codeHash).toBe(sha256(stored.id + ":" + code));
+    expect(stored.codeHash).not.toContain(code);
+    expect(res).toEqual({ challengeId: stored.id, maskedEmail: "a•••@b.c", delivery: "SENT", sends: 1 });
   });
 
-  it("rejects a duplicate email", async () => {
-    const { svc, prisma, tx } = build();
+  it("saves the country from the region hint, then from the proxy header, only when it is a known country", async () => {
+    const known = async ({ where }: any) => (where.code === "PK" ? { code: "PK" } : null);
+    const mk = () => {
+      const x = build();
+      x.prisma.user.findUnique.mockResolvedValue(null);
+      x.tx.user.create.mockResolvedValue({ id: "u1" });
+      x.prisma.country.findUnique.mockImplementation(known);
+      return x;
+    };
+    const a = mk();
+    await a.svc.register({ ...dto, regionHint: "pk" }, client);
+    expect(a.tx.user.create.mock.calls[0][0].data.countryCode).toBe("PK");
+    const b = mk();
+    await b.svc.register({ ...dto, regionHint: "ZZ" }, { ...client, countryHeader: "PK" });
+    expect(b.tx.user.create.mock.calls[0][0].data.countryCode).toBe("PK");
+    const c = mk();
+    await c.svc.register({ ...dto, regionHint: "not-a-region" }, { ...client, countryHeader: "XX" });
+    expect(c.tx.user.create.mock.calls[0][0].data.countryCode).toBeNull();
+  });
+
+  it("an email already registered gets the same challenge shape, no code, and the owner gets a notice", async () => {
+    const { svc, prisma, tx, email } = build();
     prisma.user.findUnique.mockResolvedValue({ id: "x" });
-    await expect(svc.register(dto, client)).rejects.toBeInstanceOf(ConflictException);
+    const res = await svc.register(dto, client);
     expect(tx.user.create).not.toHaveBeenCalled();
+    expect(tx.emailCode.create).not.toHaveBeenCalled();
+    expect(Object.keys(res).sort()).toEqual(["challengeId", "delivery", "maskedEmail", "sends"]);
+    expect(res.maskedEmail).toBe("a•••@b.c");
+    expect(email.send).toHaveBeenCalledTimes(1);
+    const mail = email.send.mock.calls[0][0];
+    expect(mail.to).toBe("a@b.c");
+    expect(mail.text).toContain("Someone tried to create an account with your email");
+    expect(mail.text).not.toMatch(/\d{6}/);
+    for (let i = 0; i < 4; i++) await expect(svc.verifyCode(res.challengeId, "123456", client)).rejects.toMatchObject({ response: { code: "CODE_INVALID" } });
+    await expect(svc.verifyCode(res.challengeId, "123456", client)).rejects.toMatchObject({ response: { code: "CODE_TOO_MANY_TRIES" } });
+  });
+
+  it("a mail provider failure does not fail the join", async () => {
+    const { svc, prisma, tx, email } = build();
+    prisma.user.findUnique.mockResolvedValue(null);
+    tx.user.create.mockResolvedValue({ id: "u1" });
+    email.send.mockRejectedValue(new Error("provider down"));
+    await expect(svc.register(dto, client)).resolves.toHaveProperty("challengeId");
+  });
+});
+
+describe("AuthService email codes", () => {
+  const ID = "11111111-1111-1111-1111-111111111111";
+  const live = (over: Record<string, unknown> = {}) => ({ id: ID, purpose: "JOIN", userId: "u1", codeHash: sha256(ID + ":123456"), attempts: 0, usedAt: null, expiresAt: new Date(Date.now() + 60_000), ...over });
+
+  it("the right code verifies the email and signs in", async () => {
+    const { svc, prisma, tx } = build();
+    prisma.emailCode.findUnique.mockResolvedValue(live());
+    prisma.emailCode.updateMany.mockResolvedValue({ count: 1 });
+    prisma.user.findUnique.mockResolvedValue(userRow({ status: "UNVERIFIED", emailVerifiedAt: null }));
+    tx.user.updateMany.mockResolvedValue({ count: 1 });
+    const res = await svc.verifyCode(ID, "123456", client);
+    expect(res.accessToken).toBe("a");
+    expect(res.user.status).toBe("ACTIVE");
+    expect(res.user.emailVerified).toBe(true);
+  });
+
+  it("a wrong code counts a try, and the fifth one locks the code", async () => {
+    const { svc, prisma } = build();
+    prisma.emailCode.findUnique.mockResolvedValue(live());
+    prisma.emailCode.update.mockResolvedValueOnce({ attempts: 1 }).mockResolvedValueOnce({ attempts: 5 });
+    await expect(svc.verifyCode(ID, "000000", client)).rejects.toMatchObject({ response: { code: "CODE_INVALID" } });
+    await expect(svc.verifyCode(ID, "000000", client)).rejects.toMatchObject({ response: { code: "CODE_TOO_MANY_TRIES" } });
+    prisma.emailCode.findUnique.mockResolvedValue(live({ attempts: 5 }));
+    await expect(svc.verifyCode(ID, "123456", client)).rejects.toMatchObject({ response: { code: "CODE_TOO_MANY_TRIES" } });
+  });
+
+  it("an expired code says expired", async () => {
+    const { svc, prisma } = build();
+    prisma.emailCode.findUnique.mockResolvedValue(live({ expiresAt: new Date(Date.now() - 1) }));
+    await expect(svc.verifyCode(ID, "123456", client)).rejects.toMatchObject({ response: { code: "CODE_EXPIRED" } });
+  });
+
+  it("resend keeps a 60 second cooldown and then sends a new code", async () => {
+    const { svc, prisma, email } = build();
+    prisma.emailCode.findUnique.mockResolvedValue({ purpose: "JOIN", userId: "u1", user: { email: "a@b.c", status: "UNVERIFIED" } });
+    prisma.emailCode.findMany.mockResolvedValue([{ createdAt: new Date() }]);
+    await expect(svc.resendCode(ID)).rejects.toMatchObject({ response: { code: "RATE_LIMITED" } });
+    prisma.emailCode.findMany.mockResolvedValue([{ createdAt: new Date(Date.now() - 61_000) }]);
+    const res = await svc.resendCode(ID);
+    expect(res.sends).toBe(2);
+    expect(email.send).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -148,29 +236,53 @@ describe("AuthService logout and password flows", () => {
     expect(sessions.revoke).toHaveBeenCalledWith("s9");
   });
 
-  it("forgot-password answers the same for unknown emails and sends nothing", async () => {
-    const { svc, prisma, email } = build();
-    prisma.user.findUnique.mockResolvedValue(null);
-    const res = await svc.forgotPassword({ email: "no@b.c" }, client);
-    expect(res.message).toBeTruthy();
-    expect(email.send).not.toHaveBeenCalled();
+  it("forgot-password answers the same challenge shape for an unknown email and sends nothing", async () => {
+    const a = build();
+    a.prisma.user.findUnique.mockResolvedValue(null);
+    const unknown = await a.svc.forgotPassword({ email: "no@b.c" }, client);
+    expect(a.email.send).not.toHaveBeenCalled();
+
+    const b = build();
+    b.prisma.user.findUnique.mockResolvedValue({ id: "u1", email: "no@b.c", status: "ACTIVE" });
+    const known = await b.svc.forgotPassword({ email: "no@b.c" }, client);
+    expect(Object.keys(known).sort()).toEqual(Object.keys(unknown).sort());
+    expect(known.message).toBe("If that email has an account we sent a code.");
+    expect(unknown.message).toBe(known.message);
+    expect(unknown.maskedEmail).toBe(known.maskedEmail);
+    expect(b.email.send.mock.calls[0][0].text).toMatch(/code is \d{6}/);
   });
 
-  it("reset-password works once and revokes all sessions", async () => {
-    const { svc, prisma, tx, sessions } = build();
+  it("verify-reset-code hands out a single ticket for the right code", async () => {
+    const { svc, prisma } = build();
+    prisma.emailCode.findUnique.mockResolvedValue({ id: "22222222-2222-2222-2222-222222222222", purpose: "RESET_PASSWORD", userId: "u1", codeHash: sha256("22222222-2222-2222-2222-222222222222:654321"), attempts: 0, usedAt: null, expiresAt: new Date(Date.now() + 60_000) });
+    prisma.emailCode.updateMany.mockResolvedValue({ count: 1 });
+    const res = await svc.verifyResetCode("22222222-2222-2222-2222-222222222222", "654321");
+    expect(res.resetToken).toBeTruthy();
+    expect(prisma.verificationToken.create.mock.calls[0][0].data.tokenHash).toBe(sha256(res.resetToken));
+  });
+
+  it("login shows the lock message for an unknown email after repeated failures, like for a real one", async () => {
+    const { svc, prisma } = build();
+    prisma.user.findUnique.mockResolvedValue(null);
+    prisma.loginAttempt = { count: jest.fn().mockResolvedValue(5), create: jest.fn() };
+    await expect(svc.login({ email: "no@b.c", password: "x" }, client)).rejects.toMatchObject({ response: { code: "ACCOUNT_LOCKED" } });
+  });
+
+  it("reset-password works once, revokes all sessions and confirms by email", async () => {
+    const { svc, prisma, tx, sessions, email } = build();
     const record = { id: "t1", purpose: "PASSWORD_RESET", userId: "u1", usedAt: null, expiresAt: new Date(Date.now() + 60_000) };
     prisma.verificationToken.findUnique.mockResolvedValue(record);
+    prisma.user.findUnique.mockResolvedValue({ email: "a@b.c" });
     tx.verificationToken.updateMany.mockResolvedValue({ count: 1 });
     await svc.resetPassword({ token: "tok", newPassword: "newpassword1" }, client);
     expect(prisma.verificationToken.findUnique.mock.calls[0][0].where.tokenHash).toBe(sha256("tok"));
     expect(sessions.revokeAll).toHaveBeenCalledWith({ type: "USER", id: "u1" }, undefined, tx);
+    expect(email.send).toHaveBeenCalledTimes(1);
 
-    // second use: the token is claimed already
     tx.verificationToken.updateMany.mockResolvedValue({ count: 0 });
-    await expect(svc.resetPassword({ token: "tok", newPassword: "newpassword1" }, client)).rejects.toBeInstanceOf(BadRequestException);
-    // a used token never gets that far
+    await expect(svc.resetPassword({ token: "tok", newPassword: "newpassword1" }, client)).rejects.toBeInstanceOf(HttpException);
     prisma.verificationToken.findUnique.mockResolvedValue({ ...record, usedAt: new Date() });
-    await expect(svc.resetPassword({ token: "tok", newPassword: "newpassword1" }, client)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(svc.resetPassword({ token: "tok", newPassword: "newpassword1" }, client)).rejects.toBeInstanceOf(HttpException);
   });
 
   it("change-password needs the right current password and keeps only this session", async () => {

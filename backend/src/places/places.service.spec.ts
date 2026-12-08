@@ -43,4 +43,32 @@ describe("PlacesService", () => {
     await expect(service.city("c1", undefined)).rejects.toBeInstanceOf(NotFoundException);
     await expect(service.city("c1", manager)).resolves.toMatchObject({ id: "c1" });
   });
+
+  describe("cities list for the place dialog", () => {
+    const q = (extra: object) => ({ page: 1, limit: 3, sortOrder: "desc", ...extra }) as never;
+    beforeEach(() => {
+      prisma.$transaction = jest.fn(async (ops: unknown) => (Array.isArray(ops) ? Promise.all(ops) : ops));
+      prisma.country = { findUnique: jest.fn().mockResolvedValue({ code: "PK" }) };
+      prisma.region.findFirst = jest.fn().mockResolvedValue({ id: "r-punjab" });
+    });
+
+    it("orders by population (largest first) when nothing is typed and resolves a region name", async () => {
+      prisma.city.findMany = jest.fn().mockResolvedValue([]);
+      prisma.city.count = jest.fn().mockResolvedValue(0);
+      await service.cities("pk", q({ region: "Punjab" }));
+      const args = prisma.city.findMany.mock.calls[0][0];
+      expect(args.orderBy[0]).toEqual({ population: { sort: "desc", nulls: "last" } });
+      expect(args.where).toMatchObject({ countryCode: "PK", hidden: false, regionId: "r-punjab" });
+    });
+
+    it("lists names that start with the search before names that only contain it, across pages", async () => {
+      prisma.city.count = jest.fn().mockResolvedValueOnce(2).mockResolvedValueOnce(5);
+      prisma.city.findMany = jest.fn().mockResolvedValueOnce([{ name: "Gujranwala" }, { name: "Gujrat" }]).mockResolvedValueOnce([{ name: "Ahmed Gujar" }]);
+      const out = await service.cities("PK", q({ q: "guj" }));
+      expect(out.data.map((c: { name: string }) => c.name)).toEqual(["Gujranwala", "Gujrat", "Ahmed Gujar"]);
+      expect(out.meta.total).toBe(7);
+      expect(prisma.city.findMany.mock.calls[1][0]).toMatchObject({ skip: 0, take: 1 });
+    });
+  });
 });
+

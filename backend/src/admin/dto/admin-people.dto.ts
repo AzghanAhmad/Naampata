@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { AdminStatus } from "@prisma/client";
 import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsEmail, IsEnum, IsOptional, IsString, IsUUID, MaxLength, MinLength } from "class-validator";
 import { PaginationQueryDto } from "../../common/dto/pagination.dto";
+import { ReasonRequiredDto } from "../../common/dto/reason.dto";
 
 export class ListAdminPeopleQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ enum: AdminStatus })
@@ -21,7 +22,7 @@ export class ListAdminPeopleQueryDto extends PaginationQueryDto {
   search?: string;
 }
 
-export class CreateAdminPersonDto {
+export class CreateAdminPersonDto extends ReasonRequiredDto {
   @ApiProperty({ maxLength: 100 })
   @IsString()
   @MinLength(2)
@@ -42,7 +43,7 @@ export class CreateAdminPersonDto {
   roleIds: string[];
 }
 
-export class ChangeAdminRolesDto {
+export class ChangeAdminRolesDto extends ReasonRequiredDto {
   @ApiProperty({ type: [String], description: "The complete set of role ids the person will hold" })
   @IsArray()
   @ArrayMinSize(1)
@@ -52,10 +53,4 @@ export class ChangeAdminRolesDto {
   roleIds: string[];
 }
 
-export class AdminActionReasonDto {
-  @ApiPropertyOptional({ maxLength: 500 })
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  reason?: string;
-}
+export class AdminActionReasonDto extends ReasonRequiredDto {}

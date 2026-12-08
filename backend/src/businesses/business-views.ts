@@ -1,3 +1,4 @@
+import { planSourceLabel } from "./plan-switch";
 import { Prisma } from "@prisma/client";
 import { slugify } from "../common/utils/slug";
 import { GeoPoint, isHomeBased } from "../common/geo/shown-point";
@@ -81,5 +82,6 @@ export function toPublicView(full: BusinessFull, publicPoint: (lat: number | nul
 
 /** The full record for members and admins. */
 export function toOwnerView(b: BusinessFull, myRole: string | null) {
-  return { ...b, publicPath: publicPath(b), myRole };
+  // Admins (myRole null) also get the read-only plan source: Store purchase #id, Test switch or Seed. No admin screen can change a plan.
+  return { ...b, publicPath: publicPath(b), myRole, ...(myRole === null ? { planSourceLabel: planSourceLabel(b.planSource, b.planSourceRef, b.plan) } : {}) };
 }

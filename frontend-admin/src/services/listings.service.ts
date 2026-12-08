@@ -8,7 +8,7 @@ import { delay, fail, paginate } from "./mock/delay";
 import { accounts, findAccount, findListing, items, listings } from "./mock/catalog";
 import { recordAudit } from "./mock/audit";
 import { int, seeded } from "./mock/helpers";
-import { PAGE_SIZE, businessState, businessStatusOf, pageFromCursor, row, toCursorPage, type BackendUserRef, type BusinessStatus } from "./admin-mappers";
+import { PAGE_SIZE, businessState, businessStatusOf, historyText, pageFromCursor, row, toCursorPage, type BackendHistoryRow, type BackendUserRef, type BusinessStatus } from "./admin-mappers";
 
 const BENCHMARK_MIN_LISTINGS = 5;
 
@@ -48,6 +48,8 @@ interface BusinessRecord {
   description: string | null;
   status: BusinessStatus;
   plan: "FREE" | "PAID";
+  /** Read-only: Store purchase #id, Test switch or Seed (admins only). */
+  planSourceLabel?: string;
   contactEmail: string | null;
   contactPhone: string | null;
   whatsapp: string | null;
@@ -65,8 +67,31 @@ interface BusinessRecord {
   publishedAt: string | null;
   category: { id: string; name: string } | null;
   location: { countryCode: string; cityName: string; area: string | null; street: string | null; landmark: string | null; latitude: number | null; longitude: number | null } | null;
-  hours: unknown[];
+  hours: { dayOfWeek: number; open24h: boolean; closed: boolean; opensAt: string | null; closesAt: string | null; timeZone: string | null }[];
+  media?: { kind: string; url: string }[];
+  /** The service area JSON; the profile answers without their own column live under `extras`. */
+  serviceArea?: ({ extras?: Record<string, unknown> } & Record<string, unknown>) | null;
   publicPath: string;
+}
+
+const DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/** "Monday 09:00-17:00", "Sunday closed", one line per day. */
+function hoursLines(hours: BusinessRecord["hours"]): string[] {
+  return [...hours]
+    .sort((a, b) => a.dayOfWeek - b.dayOfWeek || (a.opensAt ?? "").localeCompare(b.opensAt ?? ""))
+    .map((h) => `${DAY[h.dayOfWeek] ?? h.dayOfWeek} ${h.closed ? "closed" : h.open24h ? "open 24 hours" : `${h.opensAt}-${h.closesAt}`}`);
+}
+
+const asList = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const text = (v: unknown) => (typeof v === "string" ? v : "");
+
+function linksOf(v: unknown): string[] {
+  return asList(v).map((l) => (l && typeof l === "object" ? [text((l as Record<string, unknown>).label), text((l as Record<string, unknown>).url)].filter(Boolean).join(": ") : text(l))).filter(Boolean);
+}
+
+function faqsOf(v: unknown): string[] {
+  return asList(v).map((f) => (f && typeof f === "object" ? `Q: ${text((f as Record<string, unknown>).question ?? (f as Record<string, unknown>).q)} A: ${text((f as Record<string, unknown>).answer ?? (f as Record<string, unknown>).a)}` : text(f))).filter((x) => x.trim() !== "Q:  A:");
 }
 
 interface AuditRecord {
@@ -100,8 +125,16 @@ const humanize = (action: string) => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
-/** The record's own audit trail, as History rows. Roles without audit access simply get an empty History. */
+/** The record's own history: admin NAME (never the role) and old -> new values. Falls back to the plain audit log when the history route is not allowed. */
 export async function auditHistory(resourceType: string, resourceId: string): Promise<HistoryRow[]> {
+  if (resourceType === "Business" || resourceType === "Listing") {
+    try {
+      const rows = await api.get<BackendHistoryRow[]>("/admin/history", { query: { resourceType, resourceId } });
+      return rows.map((a) => ({ id: a.id, at: a.createdAt, text: historyText(a), adminName: a.actorName }));
+    } catch {
+      return [];
+    }
+  }
   try {
     const page = await api.page<AuditRecord>("/audit-logs", { query: { resourceType, resourceId, limit: 50, sortOrder: "desc" } });
     return page.items.map((a) => ({
@@ -117,7 +150,7 @@ export async function auditHistory(resourceType: string, resourceId: string): Pr
 
 async function ownerName(ownerId: string): Promise<string> {
   try {
-    return (await api.get<BackendUserRef>(`/admin/users/${ownerId}`)).displayName;
+    return (await api.get<BackendUserRef>(`/admin/users/${ownerId}/name`)).displayName;
   } catch {
     return "Owner";
   }
@@ -134,6 +167,7 @@ async function businessDetail(id: string): Promise<ListingDetail> {
   ]);
   const owner = await ownerName(b.ownerId);
   const loc = b.location;
+  const extras = (b.serviceArea?.extras ?? {}) as Record<string, unknown>;
   return {
     id: b.id,
     name: b.name,
@@ -144,6 +178,7 @@ async function businessDetail(id: string): Promise<ListingDetail> {
     countryCode: loc?.countryCode ?? "",
     state: businessState(b.status),
     plan: planName(b.plan),
+    planSource: b.plan === "PAID" ? (b.planSourceLabel ?? "Unknown (no purchase on record)") : "Free plan",
     createdAt: b.createdAt,
     pin: loc && loc.latitude !== null && loc.longitude !== null ? { lat: loc.latitude, lng: loc.longitude } : undefined,
     suspensionReason: b.suspendedReason ?? undefined,
@@ -163,8 +198,19 @@ async function businessDetail(id: string): Promise<ListingDetail> {
       row("Price range", b.priceRange),
       row("Year established", b.yearEstablished),
       row("Operating modes", b.operatingModes),
-      row("Address", [loc?.street, loc?.landmark, loc?.area, loc?.cityName].filter(Boolean).join(", ")),
-      row("Opening hours rows", b.hours.length),
+      row("Address (street)", loc?.street),
+      row("Area", loc?.area),
+      row("Landmark", loc?.landmark),
+      row("City", loc?.cityName),
+      row("Service area", b.serviceArea ? Object.fromEntries(Object.entries(b.serviceArea).filter(([k]) => k !== "extras")) : null),
+      row("Service declaration", extras.serviceDeclaration),
+      row("Amenities", extras.amenities),
+      row("Opening hours", hoursLines(b.hours)),
+      row("Links", linksOf(extras.links)),
+      row("FAQs", faqsOf(extras.faqs)),
+      row("How they work", extras.workModes),
+      row("Who they sell to", extras.sellsTo),
+      row("Team size", extras.employees),
       row("Rating", b.ratingCount ? `${b.ratingAverage.toFixed(1)} from ${b.ratingCount} reviews` : "No reviews yet"),
       row("Published", b.publishedAt),
     ],
@@ -173,7 +219,18 @@ async function businessDetail(id: string): Promise<ListingDetail> {
   };
 }
 
+export interface CategoryNode {
+  id: string;
+  name: string;
+  children: CategoryNode[];
+}
+
 export const listingsService = {
+  /** The business category tree (GET /categories, public). Shown as groups in the correction dialog. */
+  categories(): Promise<CategoryNode[]> {
+    return api.get<CategoryNode[]>("/categories");
+  },
+
   async list(filters: ListingFilters, cursor?: string): Promise<CursorPage<ListingSummary>> {
     const page = await api.page<AdminBusinessRow>("/admin/businesses", {
       query: { page: pageFromCursor(cursor), limit: PAGE_SIZE, search: filters.q, status: businessStatusOf(filters.state), sortBy: "createdAt", sortOrder: "desc" },
@@ -226,7 +283,7 @@ export const listingsService = {
           .filter((i) => i.listingId === id && i.type !== "review" && i.type !== "request")
           .map((i) => {
             const bought = i.ledger.filter((l) => l.kind === "bought").reduce((s, l) => s + l.days, 0);
-            return { id: i.id, title: i.title, type: i.type, ...i.numbers, state: i.state, daysBought: bought, daysUsed: bought - i.daysLeft, daysLeft: i.daysLeft };
+            return { id: i.id, title: i.title, type: i.type, ...i.numbers, shares: i.numbers.shares ?? 0, contacts: i.numbers.contacts ?? 0, state: i.state, daysBought: bought, daysUsed: bought - i.daysLeft, daysLeft: i.daysLeft };
           }),
         comparison: {
           similarCount: similar,
@@ -283,10 +340,10 @@ export const listingsService = {
     const note = input.note?.trim() || undefined;
     switch (input.kind) {
       case "approve":
-        await api.post(`/businesses/${id}/approve`, { note: joinNote(input.reason, note) });
+        await api.post(`/businesses/${id}/approve`, { reason: joinNote(input.reason, note) });
         break;
       case "restore":
-        await api.post(`/businesses/${id}/restore`, { note: joinNote(input.reason, note) });
+        await api.post(`/businesses/${id}/restore`, { reason: joinNote(input.reason, note) });
         break;
       case "reject":
         await api.post(`/businesses/${id}/reject`, { reason: joinNote(input.reason, note) });
@@ -294,8 +351,16 @@ export const listingsService = {
       case "suspend":
         await api.post(`/businesses/${id}/suspend`, { reason: joinNote(input.reason, note) });
         break;
+      case "move_pin":
+        if (!input.pin) return fail(422, "VALIDATION", "Enter a latitude and a longitude.");
+        await api.patch(`/admin/businesses/${id}/pin`, { lat: input.pin.lat, lng: input.pin.lng, reason: joinNote(input.reason, note) });
+        break;
+      case "correct_category":
+        if (!input.category) return fail(422, "VALIDATION", "Choose the correct category.");
+        await api.patch(`/admin/businesses/${id}/category`, { categoryId: input.category, reason: joinNote(input.reason, note) });
+        break;
       default:
-        // NO BACKEND YET: moving a pin, correcting a category and suspending a duplicate have no admin endpoint.
+        // NO BACKEND YET: suspending a duplicate has no admin endpoint.
         return fail(422, "NOT_AVAILABLE", "This correction is not available yet.");
     }
     return businessDetail(id);

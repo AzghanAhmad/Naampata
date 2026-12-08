@@ -214,7 +214,7 @@ export class MarketingService {
 
   // ---------- emergency switch ----------
 
-  private async setPaused(admin: Principal, paused: boolean, client?: ClientInfoValue) {
+  private async setPaused(admin: Principal, paused: boolean, reason: string, client?: ClientInfoValue) {
     const value = paused;
     await this.prisma.$transaction(async (tx) => {
       const before = await tx.platformSetting.findUnique({ where: { key: MARKETING_PAUSED_KEY } });
@@ -223,7 +223,7 @@ export class MarketingService {
         create: { key: MARKETING_PAUSED_KEY, value, description: "Emergency switch: stops all marketing email." },
         update: { value, version: { increment: 1 } },
       });
-      await tx.settingVersion.create({ data: { key: MARKETING_PAUSED_KEY, version: row.version, value, changedById: admin.id, reason: paused ? "Marketing email paused" : "Marketing email restarted" } });
+      await tx.settingVersion.create({ data: { key: MARKETING_PAUSED_KEY, version: row.version, value, changedById: admin.id, reason } });
       await this.audit.recordInTx(tx, {
         actorId: admin.id,
         actorType: "ADMIN",
@@ -233,6 +233,7 @@ export class MarketingService {
         resourceId: MARKETING_PAUSED_KEY,
         oldValue: { paused: before ? before.value : false },
         newValue: { paused },
+        reason,
         ipAddress: client?.ipAddress,
         userAgent: client?.userAgent,
       });
@@ -240,12 +241,12 @@ export class MarketingService {
     return { paused };
   }
 
-  pause(admin: Principal, client?: ClientInfoValue) {
-    return this.setPaused(admin, true, client);
+  pause(admin: Principal, reason: string, client?: ClientInfoValue) {
+    return this.setPaused(admin, true, reason, client);
   }
 
-  restart(admin: Principal, client?: ClientInfoValue) {
-    return this.setPaused(admin, false, client);
+  restart(admin: Principal, reason: string, client?: ClientInfoValue) {
+    return this.setPaused(admin, false, reason, client);
   }
 
   // ---------- report ----------

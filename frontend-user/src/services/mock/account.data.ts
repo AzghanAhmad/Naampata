@@ -1,6 +1,6 @@
 import type { HistoryEntry, NotificationPreference, Session, User } from "@/types/user";
 import type { ChatMessage, ChatThread, ConsumerRequest, FollowedListing, SavedEntry } from "@/types/engagement";
-import type { PlanFeatureRow, PlanPricing, Subscription } from "@/types/plan";
+import type { PlanFeatureRow, Subscription } from "@/types/plan";
 
 /**
  * Demo accounts so every Accounts & Login state can be explored without a backend. Sign in with an
@@ -240,17 +240,11 @@ export const leadRows: ConsumerRequest[] = [
   { id: "ld-5", title: "Logo design for a food truck", description: "Looking for a simple logo and menu board.", categories: ["Design"], where: { kind: "CITIES", cities: ["Denver"], radiusKm: 25 }, photos: [], state: "LIVE", responses: 1, createdAt: "2026-11-03T10:00:00Z", expiresAt: "2026-11-10T10:00:00Z", dismissed: true },
 ];
 
-export const planPricing: Record<string, PlanPricing> = {
-  US: { countryCode: "US", prices: [{ period: "MONTHLY", amount: 9.99, currency: "USD" }, { period: "YEARLY", amount: 99.99, currency: "USD" }], checkedAt: "2026-10-29T00:00:00Z" },
-  DEFAULT: { countryCode: "*", prices: [{ period: "MONTHLY", amount: 9.99, currency: "USD" }, { period: "YEARLY", amount: 99.99, currency: "USD" }], checkedAt: "2026-10-29T00:00:00Z" },
-};
-
 export const subscription: Subscription = {
   state: "ACTIVE",
   period: "YEARLY",
   store: "GOOGLE",
   listingName: "Main Street Bakery",
-  price: { amount: 99.99, currency: "USD" },
   renewsAt: "2027-03-01T00:00:00Z",
   purchases: [
     { id: "pu-1", date: "2026-03-01T10:00:00Z", product: "Paid Plan · Yearly", store: "GOOGLE" },

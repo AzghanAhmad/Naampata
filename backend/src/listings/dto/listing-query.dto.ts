@@ -37,6 +37,11 @@ export class ListingQueryDto extends PaginationQueryDto {
   @IsUUID()
   cityId?: string;
 
+  @ApiPropertyOptional({ format: "uuid", description: "Only businesses in a city of this region" })
+  @IsOptional()
+  @IsUUID()
+  regionId?: string;
+
   @ApiPropertyOptional({ type: String, format: "date-time", description: "Starts at or after" })
   @IsOptional()
   @Type(() => Date)

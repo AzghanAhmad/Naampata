@@ -1,3 +1,4 @@
+import { parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js";
 import { env } from "@/config/env";
 import type { ApiBusiness, ApiBusinessStatus, ApiCategoryNode, ApiCity, ApiCountry, ApiHoursRow, ApiListing, ApiReview, ApiSearchItem } from "./api-types";
 import type { City, Country } from "@/types/geo";
@@ -40,7 +41,7 @@ export function flattenCategories(nodes: ApiCategoryNode[], parents: string[] = 
 
 export const toCountry = (c: ApiCountry): Country => ({ code: c.code, name: c.name, slug: c.code.toLowerCase() });
 
-export const toCity = (c: ApiCity): City => ({ id: c.id, name: c.name, slug: c.slug, region: c.region?.name ?? "", countryCode: c.countryCode });
+export const toCity = (c: ApiCity): City => ({ id: c.id, name: c.name, slug: c.slug, region: c.region?.name ?? "", regionId: c.region?.id, countryCode: c.countryCode });
 
 /* ---- hours ---- */
 
@@ -229,6 +230,14 @@ export function toPublicBusiness(b: ApiBusiness, ctx: MapContext): PublicListing
   return { ...rest, profileStrength: 0 };
 }
 
+/** One phone number as E.164 (`+923001234567`) for tel:, sms: and wa.me links; null when it cannot be read as a number. */
+export function toE164(raw: string | null | undefined, countryCode?: string): string | null {
+  if (!raw) return null;
+  const text = raw.trim();
+  const parsed = parsePhoneNumberFromString(text.startsWith("00") ? `+${text.slice(2)}` : text, (countryCode?.toUpperCase() || undefined) as CountryCode | undefined);
+  return parsed?.isPossible() ? parsed.number : null;
+}
+
 /** Search result -> the card type. Only what the search index holds is filled in. */
 export function toSummary(i: ApiSearchItem, ctx: MapContext): ListingSummary {
   const code = i.slug?.split("-").pop() ?? "";
@@ -255,7 +264,7 @@ export function toSummary(i: ApiSearchItem, ctx: MapContext): ListingSummary {
     counts: { contacts: 0, saves: 0, shares: 0, followers: 0 },
     fastResponse: i.fastResponse ?? false,
     logoUrl: i.thumbnailUrl ?? undefined,
-    contact: {},
+    contact: searchContact(i.contact, countryCode),
     hours: undefined,
     description: undefined,
     serviceArea: { kind: "CITY" },
@@ -264,6 +273,15 @@ export function toSummary(i: ApiSearchItem, ctx: MapContext): ListingSummary {
     urlPath: i.publicPath ?? undefined,
     distanceKm: i.group === "NEARBY" && i.distanceKm != null ? Math.round(i.distanceKm * 10) / 10 : undefined,
   };
+}
+
+/** Only the buttons a listing really has: a missing or unreadable value gives no button. */
+function searchContact(c: ApiSearchItem["contact"], countryCode: string): ListingSummary["contact"] {
+  if (!c) return {};
+  const phone = toE164(c.phone, countryCode);
+  const wa = toE164(c.whatsapp, countryCode);
+  const email = c.email?.trim();
+  return { primaryPhone: phone ? { e164: phone } : undefined, whatsapp: wa ?? undefined, email: email ? { address: email } : undefined };
 }
 
 /* ---- backend Listing (post) -> ItemBase ---- */

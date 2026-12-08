@@ -1,9 +1,11 @@
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from "@nestjs/common";
-import { ActorType, AnalyticsEventType, BusinessStatus, ListingKind, ListingStatus, NotificationCategory, Prisma } from "@prisma/client";
+import { ActorType, AnalyticsEventType, BusinessStatus, ListingDaysType, ListingKind, ListingStatus, NotificationCategory, Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
 import { NotificationsService } from "../notifications/notifications.service";
 import { AnalyticsService } from "../analytics/analytics.service";
+import { SettingsService } from "../settings/settings.service";
+import { ContentFilterService } from "../reviews/content-filter.service";
 import { BusinessAccessService } from "../businesses/business-access.service";
 import { PERMISSIONS } from "../common/constants/permissions";
 import { orderByOf, pageArgs, paginated } from "../common/utils/pagination";
@@ -11,6 +13,8 @@ import { shortCode, slugify } from "../common/utils/slug";
 import type { Principal } from "../common/interfaces/principal";
 import { CreateListingDto, UpdateListingDto } from "./dto/listing-fields.dto";
 import { ListingQueryDto, ListingSort, MyListingsQueryDto } from "./dto/listing-query.dto";
+import { itemZone, venueCityId, withZone } from "./listing-timezone";
+import { effectiveStatus, withEffectiveStatus } from "./listing-lifecycle.service";
 import { APPROVED_STATUSES, EDITABLE_STATUSES, bidCount, bidLockedChanges, cannotSubmitReason, materialChanges, validateListing, type EditableState } from "./listing-rules";
 
 const listingSelect = {
@@ -35,6 +39,7 @@ const listingSelect = {
   searchTerms: true,
   details: true,
   removedReason: true,
+  heldReason: true,
   createdAt: true,
   updatedAt: true,
   category: { select: { id: true, name: true, slug: true } },
@@ -45,9 +50,21 @@ const listingSelect = {
 type ListingRow = Prisma.ListingGetPayload<{ select: typeof listingSelect }>;
 
 /** `ownerId` and the removal reason are private; strangers get neither. */
-function toPublic({ removedReason: _removedReason, business, ...rest }: ListingRow) {
+function toPublic({ removedReason: _removedReason, heldReason: _heldReason, business, ...rest }: ListingRow) {
   const { ownerId: _ownerId, status: _status, ...publicBusiness } = business;
   return { ...rest, business: publicBusiness };
+}
+
+/** The fields kept in an item version (AP 4.8). Days, counters and media order are not part of the words an admin compares. */
+export function versionSnapshot(r: Pick<ListingRow, "title" | "description" | "status" | "categoryId" | "reachLevel" | "reachPlace" | "reachCountries" | "reachCityOther" | "visibleFrom" | "visibleUntil" | "startsAt" | "endsAt" | "searchTerms" | "details"> & { media?: { url: string }[] }): Prisma.InputJsonValue {
+  return {
+    title: r.title, description: r.description, status: r.status, categoryId: r.categoryId,
+    reachLevel: r.reachLevel, reachPlace: r.reachPlace, reachCountries: r.reachCountries, reachCityOther: r.reachCityOther,
+    visibleFrom: r.visibleFrom?.toISOString() ?? null, visibleUntil: r.visibleUntil?.toISOString() ?? null,
+    startsAt: r.startsAt?.toISOString() ?? null, endsAt: r.endsAt?.toISOString() ?? null,
+    searchTerms: r.searchTerms, details: (r.details ?? {}) as Prisma.InputJsonValue,
+    ...(r.media ? { images: r.media.map((m) => m.url) } : {}),
+  } as Prisma.InputJsonValue;
 }
 
 const SORTABLE_MINE = ["createdAt", "updatedAt", "startsAt", "endsAt", "title"] as const;
@@ -62,11 +79,35 @@ export class ListingsService {
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
     private readonly analytics: AnalyticsService,
+    private readonly settings: SettingsService,
+    private readonly filter: ContentFilterService,
   ) {}
 
+  /** Platform Setting REQUIRE_POST_APPROVAL. Off (default, Rulebook 3.2): no approval queue; the automatic checks decide. */
+  async approvalRequired(): Promise<boolean> {
+    return (await this.settings.get<boolean>("REQUIRE_POST_APPROVAL", false)) === true;
+  }
+
+  /** The automatic check: returns why a post is held, or null when it passes (content filter, banned words, link rules). */
+  async autoCheck(title: string, description: string, searchTerms: string[] = []): Promise<string | null> {
+    const hit = await this.filter.firstHit(title, description, searchTerms.join(" "));
+    return hit ? `Automatic check: contains a blocked word or link ("${hit}")` : null;
+  }
+
+  /**
+   * Where a submitted post goes. Switch on: always PENDING (waits for approval). Switch off: LIVE straight away, or PENDING
+   * with the reason when an automatic check flags it. A LIVE post still needs paid days to be public.
+   */
+  async submitOutcome(title: string, description: string, searchTerms: string[] = []): Promise<{ status: ListingStatus; heldReason: string | null }> {
+    const held = await this.autoCheck(title, description, searchTerms);
+    if (held) return { status: ListingStatus.PENDING, heldReason: held };
+    if (await this.approvalRequired()) return { status: ListingStatus.PENDING, heldReason: null };
+    return { status: ListingStatus.LIVE, heldReason: null };
+  }
+
   /** Public rule: status LIVE and paid days not yet used up (days are bought in the mobile app). */
-  isPubliclyVisible(l: Pick<ListingRow, "status" | "daysBought" | "daysUsed" | "business">): boolean {
-    return l.status === ListingStatus.LIVE && l.daysBought > l.daysUsed && l.business.status === BusinessStatus.LIVE;
+  isPubliclyVisible(l: Pick<ListingRow, "status" | "daysBought" | "daysUsed" | "business"> & { endsAt?: Date | null }): boolean {
+    return effectiveStatus(l) === ListingStatus.LIVE && l.daysBought > l.daysUsed && l.business.status === BusinessStatus.LIVE;
   }
 
   private async uniqueSlug(title: string): Promise<string> {
@@ -75,6 +116,19 @@ export class ListingsService {
       if (!(await this.prisma.listing.findUnique({ where: { slug }, select: { id: true } }))) return slug;
     }
     throw new ConflictException("Could not allocate an address for this item. Please try again.");
+  }
+
+  /** The time zone an item must carry: its listing's city (or an event's venue city). Client-sent zones are ignored (OF 5.6). */
+  async zoneFor(businessId: string, kind: ListingKind, details: unknown): Promise<string | null> {
+    const loc = await this.prisma.businessLocation.findUnique({ where: { businessId }, select: { city: { select: { timeZone: true } } } });
+    const vId = venueCityId(details);
+    const venue = vId ? await this.prisma.city.findUnique({ where: { id: vId }, select: { timeZone: true } }) : null;
+    return itemZone(kind, details, loc?.city?.timeZone ?? null, venue?.timeZone ?? null);
+  }
+
+  private async nextVersion(tx: Prisma.TransactionClient, listingId: string): Promise<number> {
+    const last = await tx.listingVersion.aggregate({ where: { listingId }, _max: { version: true } });
+    return (last._max.version ?? 0) + 1;
   }
 
   private async assertCategory(kind: ListingKind, categoryId?: string) {
@@ -93,6 +147,8 @@ export class ListingsService {
     await this.assertCategory(dto.kind, dto.categoryId);
 
     const slug = await this.uniqueSlug(dto.title);
+    const details = withZone(dto.details, await this.zoneFor(dto.businessId, dto.kind, dto.details));
+    const outcome = submitting ? await this.submitOutcome(dto.title, dto.description, dto.searchTerms) : null;
     const created = await this.prisma.listing.create({
       data: {
         businessId: dto.businessId,
@@ -100,7 +156,8 @@ export class ListingsService {
         slug,
         title: dto.title.trim(),
         description: dto.description.trim(),
-        status: submitting ? ListingStatus.PENDING : ListingStatus.DRAFT,
+        status: outcome ? outcome.status : ListingStatus.DRAFT,
+        heldReason: outcome?.heldReason ?? null,
         categoryId: dto.categoryId ?? null,
         reachLevel: dto.reachLevel ?? null,
         reachPlace: dto.reachPlace ?? null,
@@ -111,11 +168,12 @@ export class ListingsService {
         startsAt: dto.startsAt ?? null,
         endsAt: dto.endsAt ?? null,
         searchTerms: (dto.searchTerms ?? []).map((t) => t.toLowerCase()),
-        details: (dto.details ?? {}) as Prisma.InputJsonValue,
+        details: details as Prisma.InputJsonValue,
         media: { create: (dto.images ?? []).map((url, i) => ({ url, sortOrder: i })) },
       },
       select: listingSelect,
     });
+    await this.prisma.listingVersion.create({ data: { listingId: created.id, version: 1, snapshot: versionSnapshot({ ...created, media: created.media }), changedBy: user.id } });
     return created;
   }
 
@@ -125,6 +183,8 @@ export class ListingsService {
     const and: Prisma.ListingWhereInput[] = [
       { OR: [{ visibleFrom: null }, { visibleFrom: { lte: now } }] },
       { OR: [{ visibleUntil: null }, { visibleUntil: { gte: now } }] },
+      // Never Live after the end time, even before the lifecycle job has moved the row to Ended (OF 5.2).
+      { OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
     ];
     if (q.q?.trim()) {
       const text = q.q.trim();
@@ -140,6 +200,7 @@ export class ListingsService {
     const locationFilter: Prisma.BusinessLocationWhereInput = {};
     if (q.countryCode) locationFilter.countryCode = q.countryCode.toUpperCase();
     if (q.cityId) locationFilter.cityId = q.cityId;
+    if (q.regionId) locationFilter.city = { regionId: q.regionId };
 
     const where: Prisma.ListingWhereInput = {
       status: ListingStatus.LIVE,
@@ -174,7 +235,7 @@ export class ListingsService {
       this.prisma.listing.findMany({ where, orderBy: orderByOf(q, SORTABLE_MINE, "createdAt"), select: listingSelect, ...pageArgs(q) }),
       this.prisma.listing.count({ where }),
     ]);
-    return paginated(rows, total, q);
+    return paginated(rows.map((r) => withEffectiveStatus(r)), total, q);
   }
 
   private async findRow(id: string): Promise<ListingRow> {
@@ -191,7 +252,7 @@ export class ListingsService {
       const { role } = await this.access.roleOf(row.businessId, principal.id).catch(() => ({ role: null }));
       member = role !== null;
     }
-    if (member || isAdmin) return row;
+    if (member || isAdmin) return withEffectiveStatus(row);
     if (!this.isPubliclyVisible(row)) throw new NotFoundException("Listing not found.");
     this.analytics.track({ type: AnalyticsEventType.LISTING_VIEW, userId: principal?.type === "USER" ? principal.id : undefined, viewerKey: principal?.id, businessId: row.businessId, listingId: row.id });
     return toPublic(row);
@@ -221,7 +282,7 @@ export class ListingsService {
     }
     const material = approved ? materialChanges(row, edit) : [];
     const sendBack = material.length > 0;
-    if (sendBack) {
+    if (sendBack && (await this.approvalRequired())) {
       const { role: _r, business } = await this.access.roleOf(row.businessId, user.id);
       const why = cannotSubmitReason(business.status);
       if (why) throw new ConflictException(why);
@@ -240,8 +301,30 @@ export class ListingsService {
     };
     validateListing(merged, submitting);
     await this.assertCategory(row.kind, dto.categoryId);
+    // The time zone is the listing's, whatever the client sent (OF 5.6).
+    const forcedDetails = dto.details ? withZone(dto.details, await this.zoneFor(row.businessId, row.kind, dto.details)) : undefined;
 
-    const nextStatus = sendBack ? ListingStatus.PENDING : dto.submit && row.status === ListingStatus.DRAFT ? ListingStatus.PENDING : undefined;
+    // Where the post goes after this save. Switch on: the old rules (a first send and a material edit wait for approval).
+    // Switch off: a first send goes LIVE unless an automatic check flags it; an edit to a live post goes to review only when flagged.
+    const required = await this.approvalRequired();
+    const mergedTitle = dto.title ?? row.title;
+    const mergedDescription = dto.description ?? row.description;
+    const textChanged = dto.title !== undefined || dto.description !== undefined || dto.searchTerms !== undefined;
+    const flagged = textChanged || (dto.submit && row.status === ListingStatus.DRAFT) ? await this.autoCheck(mergedTitle, mergedDescription, dto.searchTerms ?? undefined) : null;
+    let nextStatus: ListingStatus | undefined;
+    let heldReason: string | null | undefined;
+    const goesBack = approved && (required ? sendBack : !!flagged);
+    if (goesBack) {
+      nextStatus = ListingStatus.PENDING;
+      heldReason = flagged;
+    } else if (dto.submit && row.status === ListingStatus.DRAFT) {
+      nextStatus = required || flagged ? ListingStatus.PENDING : ListingStatus.LIVE;
+      heldReason = flagged;
+    } else if (row.status === ListingStatus.PENDING && !required && row.heldReason && textChanged) {
+      // The owner fixed a post an automatic check held: the checks run again and decide.
+      nextStatus = flagged ? undefined : ListingStatus.LIVE;
+      heldReason = flagged ?? null;
+    }
     return this.prisma.$transaction(async (tx) => {
       if (dto.images) {
         await tx.listingMedia.deleteMany({ where: { listingId: id } });
@@ -262,21 +345,24 @@ export class ListingsService {
           startsAt: dto.startsAt,
           endsAt: dto.endsAt,
           searchTerms: dto.searchTerms?.map((t) => t.toLowerCase()),
-          details: dto.details as Prisma.InputJsonValue | undefined,
+          details: forcedDetails as Prisma.InputJsonValue | undefined,
           status: nextStatus,
+          heldReason,
         },
         select: listingSelect,
       });
+      await tx.listingVersion.create({ data: { listingId: id, version: await this.nextVersion(tx, id), snapshot: versionSnapshot(saved), changedBy: user.id } });
       // Changes to an approved post are audited; a material one also puts it back in the admin Review Queue (PENDING). Paid days are untouched.
       if (approved) {
         await this.audit.recordInTx(tx, {
           actorId: user.id,
           actorType: ActorType.USER,
-          action: sendBack ? "LISTING_SENT_BACK_FOR_REVIEW" : "LISTING_UPDATED",
-          resourceType: "Listing",
+          action: goesBack ? "LISTING_SENT_BACK_FOR_REVIEW" : "LISTING_UPDATED",
+          resourceType: "Item",
+        metadata: { kind: row.kind },
           resourceId: id,
           oldValue: { status: row.status, daysBought: row.daysBought, daysUsed: row.daysUsed },
-          newValue: { status: nextStatus ?? row.status, changed: sendBack ? material : Object.keys(dto).filter((k) => k !== "submit") },
+          newValue: { status: nextStatus ?? row.status, changed: goesBack && required ? material : Object.keys(dto).filter((k) => k !== "submit") },
         });
       }
       return saved;
@@ -339,12 +425,14 @@ export class ListingsService {
     await this.prisma.$transaction(async (tx) => {
       const res = await tx.listing.updateMany({ where: { id, status: { in: removable } }, data: { status: ListingStatus.REMOVED, removedReason: reason } });
       if (res.count === 0) throw new ConflictException("Only a pending, scheduled or live item can be removed.");
+      await tx.listingDaysEntry.create({ data: { listingId: id, type: ListingDaysType.PAUSED, days: Math.max(0, row.daysBought - row.daysUsed), note: "Paused while removed" } });
       await this.audit.recordInTx(tx, {
         actorId: admin.id,
         actorType: ActorType.ADMIN,
         roleUsed: admin.roles[0] ?? null,
         action: "LISTING_REMOVED",
-        resourceType: "Listing",
+        resourceType: "Item",
+        metadata: { kind: row.kind },
         resourceId: id,
         oldValue: { status: row.status },
         newValue: { status: ListingStatus.REMOVED },
@@ -361,21 +449,22 @@ export class ListingsService {
    * Admin approval: a PENDING post becomes LIVE. It is public only while it also has paid days left (isPubliclyVisible),
    * so approving an unpaid offer does not show it yet.
    */
-  async adminApprove(id: string, admin: Principal, note?: string, ip?: string, ua?: string) {
+  async adminApprove(id: string, admin: Principal, reason: string, ip?: string, ua?: string) {
     const row = await this.findRow(id);
     await this.prisma.$transaction(async (tx) => {
-      const res = await tx.listing.updateMany({ where: { id, status: ListingStatus.PENDING }, data: { status: ListingStatus.LIVE, removedReason: null } });
+      const res = await tx.listing.updateMany({ where: { id, status: ListingStatus.PENDING }, data: { status: ListingStatus.LIVE, removedReason: null, heldReason: null } });
       if (res.count === 0) throw new ConflictException("Only a pending item can be approved.");
       await this.audit.recordInTx(tx, {
         actorId: admin.id,
         actorType: ActorType.ADMIN,
         roleUsed: admin.roles[0] ?? null,
         action: "LISTING_APPROVED",
-        resourceType: "Listing",
+        resourceType: "Item",
+        metadata: { kind: row.kind },
         resourceId: id,
         oldValue: { status: row.status },
         newValue: { status: ListingStatus.LIVE },
-        note: note ?? null,
+        reason,
         ipAddress: ip,
         userAgent: ua,
       });
@@ -388,14 +477,15 @@ export class ListingsService {
   async adminDecline(id: string, admin: Principal, reason: string, ip?: string, ua?: string) {
     const row = await this.findRow(id);
     await this.prisma.$transaction(async (tx) => {
-      const res = await tx.listing.updateMany({ where: { id, status: ListingStatus.PENDING }, data: { status: ListingStatus.DRAFT, removedReason: reason } });
+      const res = await tx.listing.updateMany({ where: { id, status: ListingStatus.PENDING }, data: { status: ListingStatus.DRAFT, removedReason: reason, heldReason: null } });
       if (res.count === 0) throw new ConflictException("Only a pending item can be declined.");
       await this.audit.recordInTx(tx, {
         actorId: admin.id,
         actorType: ActorType.ADMIN,
         roleUsed: admin.roles[0] ?? null,
         action: "LISTING_DECLINED",
-        resourceType: "Listing",
+        resourceType: "Item",
+        metadata: { kind: row.kind },
         resourceId: id,
         oldValue: { status: row.status },
         newValue: { status: ListingStatus.DRAFT },
@@ -409,7 +499,7 @@ export class ListingsService {
   }
 
   /** A restored item goes live again if days remain and its end has not passed; otherwise it is ENDED. */
-  async adminRestore(id: string, admin: Principal, note?: string, ip?: string, ua?: string) {
+  async adminRestore(id: string, admin: Principal, reason: string, ip?: string, ua?: string) {
     const row = await this.findRow(id);
     if (row.status !== ListingStatus.REMOVED) throw new ConflictException("Only a removed item can be restored.");
     const live = row.daysBought > row.daysUsed && (!row.endsAt || row.endsAt > new Date());
@@ -417,16 +507,18 @@ export class ListingsService {
     await this.prisma.$transaction(async (tx) => {
       const res = await tx.listing.updateMany({ where: { id, status: ListingStatus.REMOVED }, data: { status: next, removedReason: null } });
       if (res.count === 0) throw new ConflictException("Only a removed item can be restored.");
+      await tx.listingDaysEntry.create({ data: { listingId: id, type: ListingDaysType.ADDED_BACK, days: Math.max(0, row.daysBought - row.daysUsed), note: "Added back after restore" } });
       await this.audit.recordInTx(tx, {
         actorId: admin.id,
         actorType: ActorType.ADMIN,
         roleUsed: admin.roles[0] ?? null,
         action: "LISTING_RESTORED",
-        resourceType: "Listing",
+        resourceType: "Item",
+        metadata: { kind: row.kind },
         resourceId: id,
         oldValue: { status: ListingStatus.REMOVED },
         newValue: { status: next },
-        note: note ?? null,
+        reason,
         ipAddress: ip,
         userAgent: ua,
       });

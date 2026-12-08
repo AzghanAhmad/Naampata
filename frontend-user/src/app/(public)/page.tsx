@@ -1,22 +1,17 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ClipboardPlus, MessageSquare, Search, Star, Store } from "lucide-react";
 import { SearchBox } from "@/components/search/search-box";
 import { PlaceSelector } from "@/components/search/place-selector";
-import { ListingCard } from "@/components/business/listing-card";
 import { ButtonLink, Reveal } from "@/components/ui";
-import { IntroHero } from "@/features/home/intro-hero";
-import { HeroCarousel, PromoCards } from "@/features/home/hero";
 import { PromoPopup, SideTabs } from "@/features/home/floating-promos";
+import { OrganizationJsonLd } from "@/features/home/organization-json-ld";
 import { STATS, TRENDING, q } from "@/constants/browse";
 import { categoryService } from "@/services/category.service";
 import { categoryIcon } from "@/lib/category-icons";
 import { categoryHref, homeTiles, topLevel } from "@/lib/category-tiles";
-import { listingService } from "@/services/listing.service";
-import { itemService } from "@/services/item.service";
-import { ItemCard } from "@/features/items/item-card";
-import { ITEM_SORTS } from "@/types/item";
 
-export const metadata = { alternates: { canonical: "/" } };
+export const metadata: Metadata = { title: { absolute: "NAAMPATA - Find local businesses near you" }, alternates: { canonical: "/" } };
 
 const STEPS = [
   { n: "01", icon: <Search className="h-6 w-6" />, title: "Search your area", text: "Choose a city or region, then search for a shop, service or product." },
@@ -29,42 +24,34 @@ const STEPS = [
  * No location prompt on load and no city guessed from the IP address (PRD-02).
  */
 export default async function HomePage() {
-  const [allCategories, featured, events] = await Promise.all([
-    // The same category list (GET /categories) every other screen uses.
-    categoryService.all().catch(() => []),
-    // A failing featured call must never take the home page down either.
-    listingService.featured(4).catch(() => []),
-    // A failing events call must never take the home page down.
-    itemService.browseItems("EVENT", { sort: ITEM_SORTS.EVENT.default, viewerZone: "UTC", reach: "ALL" }).catch(() => null),
-  ]);
-  const upcoming = events?.items.slice(0, 3) ?? [];
-  const offers = await itemService.browseItems("OFFER", { sort: ITEM_SORTS.OFFER.default, viewerZone: "UTC", reach: "ALL" }).catch(() => null);
-  const latestOffers = offers?.items.slice(0, 3) ?? [];
+  // The same category list (GET /categories) every other screen uses. No business, offer or event is shown on Home (PRD-02 2.3.1, 2.3.3).
+  const allCategories = await categoryService.all().catch(() => []);
   return (
     <>
+      <OrganizationJsonLd />
       <SideTabs />
       <PromoPopup />
-      <IntroHero />
 
-      <section id="explore" className="container-page scroll-mt-20 pt-12 pb-6">
-        <h2 className="text-3xl font-black tracking-tighter text-navy-900 sm:text-4xl">
-          Search across <span className="text-brand-500">10,000+</span> <span className="text-info">Businesses &amp; Services</span>
-        </h2>
-        <div className="relative z-20 mt-5 flex max-w-3xl flex-col gap-3 sm:flex-row">
-          <PlaceSelector className="h-12 shrink-0 sm:w-56" />
-          <SearchBox className="flex-1" />
+      <section
+        aria-labelledby="home-title"
+        className="relative bg-gradient-to-b from-brand-50 via-white to-white"
+      >
+        <div className="container-page flex flex-col items-center py-14 text-center sm:py-24">
+          <h1 id="home-title" className="text-4xl leading-[1.05] font-black tracking-tighter text-ink sm:text-6xl">
+            Find local <span className="text-brand-500">businesses</span> near you
+          </h1>
+          <p className="mt-4 max-w-xl text-base text-muted sm:text-lg">Search shops, services and products, then contact them directly.</p>
+          <div className="relative z-20 mt-8 flex w-full max-w-4xl flex-col gap-3 sm:mt-10">
+            <SearchBox size="xl" />
+            <div className="flex justify-center"><PlaceSelector className="h-12 w-full shrink-0 sm:w-72" /></div>
+          </div>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-sm">
+            <span className="text-muted">Trending:</span>
+            {TRENDING.map((t) => (
+              <Link key={t} href={q(t)} className="rounded-full border border-line bg-surface px-3 py-1 hover:border-brand-500 hover:text-brand-700">{t}</Link>
+            ))}
+          </div>
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-muted">Trending:</span>
-          {TRENDING.map((t) => (
-            <Link key={t} href={q(t)} className="rounded-full border border-line bg-surface px-3 py-1 hover:border-brand-500 hover:text-brand-700">{t}</Link>
-          ))}
-        </div>
-      </section>
-
-      <section className="container-page grid gap-4 py-4 lg:grid-cols-[1.45fr_1fr]">
-        <HeroCarousel />
-        <PromoCards categories={topLevel(allCategories).slice(0, 4)} />
       </section>
 
       <section aria-labelledby="cats" className="container-page py-10">
@@ -84,52 +71,6 @@ export default async function HomePage() {
         </ul>
         <div className="mt-8 text-center"><ButtonLink href="/search" variant="outline">Browse all categories</ButtonLink></div>
       </section>
-
-      {featured.length > 0 && (
-        <section aria-labelledby="featured" className="container-page py-8">
-          <div className="flex items-end justify-between gap-4">
-            <h2 id="featured" className="text-2xl font-black tracking-tighter text-navy-900">Popular near <span className="text-brand-500">you</span></h2>
-            <Link href="/search" className="text-sm font-semibold text-brand-600 hover:underline">See all</Link>
-          </div>
-          <ul className="mt-5 grid gap-3 lg:grid-cols-2">
-            {featured.map((l) => <li key={l.id}><ListingCard listing={l} /></li>)}
-          </ul>
-        </section>
-      )}
-
-      {latestOffers.length > 0 && (
-        <section aria-labelledby="offers" className="container-page py-8">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <p className="text-xs font-bold tracking-[0.2em] text-brand-600 uppercase">Save more</p>
-              <h2 id="offers" className="mt-1 text-2xl font-black tracking-tighter text-navy-900">Latest <span className="text-brand-500">offers</span></h2>
-            </div>
-            <Link href="/offers" className="text-sm font-semibold text-brand-600 hover:underline">See all offers</Link>
-          </div>
-          <ul className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {latestOffers.map((c) => (
-              <li key={c.id}><ItemCard card={c} href={`/offers/${c.id}`} /></li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {upcoming.length > 0 && (
-        <section aria-labelledby="events" className="container-page py-8">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <p className="text-xs font-bold tracking-[0.2em] text-brand-600 uppercase">What&apos;s on</p>
-              <h2 id="events" className="mt-1 text-2xl font-black tracking-tighter text-navy-900">Upcoming <span className="text-brand-500">events</span></h2>
-            </div>
-            <Link href="/events" className="text-sm font-semibold text-brand-600 hover:underline">See all events</Link>
-          </div>
-          <ul className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {upcoming.map((c) => (
-              <li key={c.id}><ItemCard card={c} href={`/events/${c.id}`} /></li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       <section aria-label="NAAMPATA in numbers" className="container-page py-12">
         <Reveal className="relative overflow-hidden rounded-[40px] bg-navy-900 px-6 py-12 text-white sm:px-12">

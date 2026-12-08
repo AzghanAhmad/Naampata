@@ -1,6 +1,6 @@
 import { StaticPage } from "@/components/layout/static-page";
 
-export const metadata = { title: "How it works", alternates: { canonical: "/how-it-works" } };
+export const metadata = { title: "How it works", description: "Search a place, compare local businesses, then contact them directly. See how NAAMPATA works for customers and businesses.", alternates: { canonical: "/how-it-works" } };
 
 // PRD-02 2.2: three short steps for people, three for businesses.
 const PEOPLE = [

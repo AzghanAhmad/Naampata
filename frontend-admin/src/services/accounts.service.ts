@@ -2,11 +2,16 @@ import { api, ApiError } from "@/lib/api-client";
 import { pageOfCursor, toCursorPage } from "@/lib/paging";
 import type {
   AccountActionInput,
+  AccountExtras,
+  AccountHistoryRow,
+  AdminNote,
+  ChatMessageRow,
+  ChatThreadRow,
+  PurchaseRow,
   AccountActivity,
   AccountBusiness,
   AccountCounts,
   AccountDetail,
-  AccountEditInput,
   AccountFilters,
   AccountSession,
   AccountState,
@@ -15,6 +20,7 @@ import type {
   SupportAccountView,
 } from "@/types/account";
 import type { CursorPage } from "@/types/common";
+import { actionLabel } from "./audit.service";
 
 /** Wire shapes of /admin/users (backend/src/admin/admin-users.service.ts). */
 type UserStatus = "UNVERIFIED" | "ACTIVE" | "RESTRICTED" | "SUSPENDED" | "DELETION_PENDING" | "DELETED";
@@ -36,7 +42,7 @@ interface UserDto {
   updatedAt: string;
 }
 
-interface UserDetailDto extends UserDto {
+interface UserDetailDto extends UserDto, Partial<AccountExtras> {
   requestsRestrictedAt?: string | null;
   profile: { avatarUrl: string | null; bio: string | null; timeZone: string | null } | null;
   roles: { key: string; name: string }[];
@@ -65,6 +71,18 @@ interface AuditDto {
 interface ActivityDto {
   sessions: SessionDto[];
   audit: { items: AuditDto[]; meta: { page: number; totalPages: number; total: number } };
+}
+
+interface HistoryDto {
+  id: string;
+  at: string;
+  actorName: string;
+  action: string;
+  resourceLabel: string;
+  reason: string | null;
+  note: string | null;
+  oldValue: unknown;
+  newValue: unknown;
 }
 
 interface TicketDto {
@@ -152,14 +170,44 @@ export const accountsService = {
       profile: u.profile,
       business: u.business,
       counts: u.counts,
+      extras: u.trustScore === undefined ? undefined : {
+        trustScore: u.trustScore,
+        ladder: u.ladder!,
+        violations: u.violations ?? [],
+        appeals: u.appeals ?? [],
+        analytics: u.analytics!,
+        linked: u.linked ?? { google: false, apple: false },
+        affiliate: u.affiliate ?? null,
+        referredByCode: u.referredByCode ?? null,
+        plan: u.plan ?? null,
+      },
     };
   },
+
+  /** History tab: audit rows about the account, with the admin NAME, the action, the reason and old -> new values. */
+  async history(id: string, cursor?: string): Promise<{ rows: AccountHistoryRow[]; total: number; nextCursor: string | null }> {
+    const page = await api.page<HistoryDto>(`/admin/users/${id}/history`, { query: { page: pageOfCursor(cursor), limit: 15 } });
+    const shown = (v: unknown) => (v === null || v === undefined ? undefined : typeof v === "string" ? v : JSON.stringify(v));
+    return {
+      rows: page.items.map((r) => ({ id: r.id, at: r.at, actorName: r.actorName, action: r.action, actionLabel: actionLabel(r.action), target: r.resourceLabel, reason: r.reason, note: r.note, oldValue: shown(r.oldValue), newValue: shown(r.newValue) })),
+      total: page.meta.total,
+      nextCursor: page.meta.page < page.meta.totalPages ? String(page.meta.page + 1) : null,
+    };
+  },
+
+  notes: (id: string) => api.get<AdminNote[]>(`/admin/users/${id}/notes`),
+  addNote: (id: string, body: string) => api.post<AdminNote>(`/admin/users/${id}/notes`, { body }),
+  /** NAAMPATA's own purchase log. Read-only: there is no call that changes a plan. */
+  purchases: (id: string) => api.get<PurchaseRow[]>(`/admin/users/${id}/purchases`),
+  chats: (id: string) => api.get<ChatThreadRow[]>(`/admin/users/${id}/chats`),
+  /** Reading a conversation needs a reason and is logged as CHAT_OPENED. */
+  openChat: (id: string, threadId: string, reason: string) => api.post<{ id: string; messages: ChatMessageRow[] }>(`/admin/users/${id}/chats/${threadId}/open`, { reason }),
 
   /** Sessions and a page of the audit rows that mention the account. */
   async activity(id: string, cursor?: string): Promise<AccountActivity> {
     const a = await api.get<ActivityDto>(`/admin/users/${id}/activity`, { query: { page: pageOfCursor(cursor), limit: 15 } });
     const { page, totalPages, total } = a.audit.meta;
-    return { sessions: a.sessions.map(toSession), history: a.audit.items.map(toHistory), total, nextCursor: page < totalPages ? String(page + 1) : null };
+    return { sessions: a.sessions.map(toSession), history: a.audit.items.filter((r) => !r.action.endsWith("_OPENED")).map(toHistory), total, nextCursor: page < totalPages ? String(page + 1) : null };
   },
 
   /**
@@ -209,10 +257,5 @@ export const accountsService = {
     }
     // NO BACKEND YET: store purchases and an under-18 flag are not modelled, so lifting a purchase block and confirming under 18 stay off.
     throw new ApiError(501, "NOT_AVAILABLE", "This action is not available yet.");
-  },
-
-  /** Corrections only: display name and country (PATCH /admin/users/:id). Needs user.update and a reason. */
-  async edit(input: AccountEditInput): Promise<void> {
-    await api.patch<unknown>(`/admin/users/${input.accountId}`, { displayName: input.displayName, countryCode: input.countryCode?.toUpperCase(), reason: input.reason });
   },
 };

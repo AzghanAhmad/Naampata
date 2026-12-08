@@ -77,15 +77,15 @@ export const systemService = {
     return delay(row);
   },
 
-  async removeRateOverride(id: string): Promise<void> {
+  async removeRateOverride(id: string, reason: string): Promise<void> {
     if (!useMocks) {
-      await api.delete(`/admin/system/rate-overrides/${id}`);
+      await api.delete(`/admin/system/rate-overrides/${id}`, { body: { reason } });
       return;
     }
     const idx = rateOverrides.findIndex((r) => r.id === id);
     if (idx < 0) return fail(404, "NOT_FOUND", "Override not found.");
     const [row] = rateOverrides.splice(idx, 1);
-    recordAudit({ action: "Rate limit override ended", target: `Account ${row.accountId}`, oldValue: `${row.limit} = ${row.value}` });
+    recordAudit({ action: "Rate limit override ended", target: `Account ${row.accountId}`, oldValue: `${row.limit} = ${row.value}`, reason });
     return delay(undefined);
   },
 
@@ -95,11 +95,11 @@ export const systemService = {
   },
 
   /** ML 11.6: key restrictions are edited here; key values stay on the server and are never shown in full. */
-  async updateMapKeyRestrictions(id: string, restrictions: string): Promise<MapKey> {
-    if (!useMocks) return api.put<MapKey>(`/admin/system/map-keys/${id}/restrictions`, { restrictions });
+  async updateMapKeyRestrictions(id: string, restrictions: string, reason: string): Promise<MapKey> {
+    if (!useMocks) return api.put<MapKey>(`/admin/system/map-keys/${id}/restrictions`, { restrictions, reason });
     const key = mapKeys.find((k) => k.id === id);
     if (!key) return fail(404, "NOT_FOUND", "Key not found.");
-    recordAudit({ action: "Map key restrictions changed", target: key.label, oldValue: key.restrictions, newValue: restrictions });
+    recordAudit({ action: "Map key restrictions changed", target: key.label, oldValue: key.restrictions, newValue: restrictions, reason });
     Object.assign(key, { restrictions, updatedAt: new Date().toISOString(), updatedBy: currentActor().name });
     return delay(key);
   },

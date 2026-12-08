@@ -1,7 +1,8 @@
 import { ApiProperty } from "@nestjs/swagger";
+import { ReasonRequiredDto } from "../../common/dto/reason.dto";
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsString, MaxLength, MinLength } from "class-validator";
 
-export class ListEntryDto {
+export class ListEntryDto extends ReasonRequiredDto {
   @ApiProperty({ maxLength: 120, example: "example.com" })
   @IsString()
   @MinLength(1)
@@ -33,7 +34,7 @@ export class TemplateDto {
   body: string;
 }
 
-export class PublishLegalDto {
+export class PublishLegalDto extends ReasonRequiredDto {
   @ApiProperty({ enum: ["material", "small"] })
   @IsIn(["material", "small"])
   change: "material" | "small";
@@ -45,11 +46,13 @@ export class PublishLegalDto {
   body: string;
 }
 
-export class EmergencyDto {
+export class EmergencyDto extends ReasonRequiredDto {
   @ApiProperty({ description: "true pauses the switch, false restarts it" })
   @IsBoolean()
   paused: boolean;
 }
+
+export class RemoveEntryDto extends ReasonRequiredDto {}
 
 /** Ids come from the panel (for example `action:remove` or `tpl-removal`); only letters, digits, `:`, `_` and `-` are accepted. */
 export const DOC_ID = /^[a-z0-9][a-z0-9:_-]{0,60}$/i;

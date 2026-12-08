@@ -6,6 +6,7 @@ import { capitalTimeZones, demoUsers, mockAuthTriggers, type DemoKey } from "./m
 import type { DeletionStatus, Provider, User } from "@/types/user";
 import { AL, AL_TEXT, SESSION_COOKIE } from "@/constants/auth";
 import { maskEmail } from "@/features/auth/mask";
+import { regionHint } from "@/lib/region";
 
 /* ------------------------------------------------------------------------------------------------
  * Contract
@@ -271,6 +272,8 @@ export interface ApiMe {
   lastName: string;
   displayName: string;
   countryCode: string | null;
+  /** When the country may be changed again (24 hours after the last change), if it was changed recently. */
+  countryChangeAvailableAt?: string | null;
   phone: string | null;
   status: "UNVERIFIED" | "ACTIVE" | "RESTRICTED" | "SUSPENDED" | "DELETION_PENDING" | "DELETED";
   marketingOptIn: boolean;
@@ -308,6 +311,7 @@ export function mapUser(me: ApiMe): User {
     lastName: me.lastName,
     displayName: me.displayName,
     countryCode: me.countryCode ?? "",
+    countryChangeAvailableAt: me.countryChangeAvailableAt ?? undefined,
     timeZone: me.profile?.timeZone ?? browserTimeZone(),
     phone: me.phone ?? undefined,
     state: STATES.includes(me.status as User["state"]) ? (me.status as User["state"]) : "SUSPENDED",
@@ -352,7 +356,7 @@ export const authService = {
 
   /** Google sign-in: the ID token from Google Identity Services is checked by the API, which signs in or creates the account. */
   async googleSignIn(credential: string): Promise<AuthStep> {
-    const tokens = await api.post<LoginResponse>("/auth/google", { credential }, { anonymous: true });
+    const tokens = await api.post<LoginResponse>("/auth/google", { credential, regionHint: regionHint() }, { anonymous: true });
     authTokens.set({ accessToken: tokens.accessToken });
     sessionEnding = false;
     try {
@@ -365,7 +369,7 @@ export const authService = {
 
   /** Apple sign-in: the identity token from Sign in with Apple is checked by the API. Apple sends the name only the first time. */
   async appleSignIn(identityToken: string, name?: { firstName?: string; lastName?: string }): Promise<AuthStep> {
-    const tokens = await api.post<LoginResponse>("/auth/apple", { identityToken, ...name }, { anonymous: true });
+    const tokens = await api.post<LoginResponse>("/auth/apple", { identityToken, ...name, regionHint: regionHint() }, { anonymous: true });
     authTokens.set({ accessToken: tokens.accessToken });
     sessionEnding = false;
     try {
@@ -397,20 +401,19 @@ export const authService = {
     }
   },
 
-  /** Creates an UNVERIFIED account (the API emails a verification link), then signs in. */
+  /**
+   * AL 3.1: creates the account and emails a 6-digit code; the answer is always the code screen. A registered email gets the
+   * same answer (the owner is told by email), so the screen never shows who has an account. The session starts when the code is right.
+   */
   async join(input: JoinInput): Promise<AuthStep> {
-    try {
-      await api.post(
-        "/auth/register",
-        { email: input.email.trim().toLowerCase(), password: input.password, firstName: input.firstName, lastName: input.lastName, marketingOptIn: input.marketingOptIn },
-        { anonymous: true },
-      );
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 409) throw new ApiError(409, "EMAIL_TAKEN", err.message);
-      throw err;
-    }
-    // NO BACKEND YET: referral code (register has no field for it), region hint (country is set from Profile) and bot token.
-    return authService.signIn(input.email, input.password);
+    const email = input.email.trim().toLowerCase();
+    if (useMocks) return mockCodes.issue(email, "JOIN", { neverMatches: Boolean(keyForEmail(email)), key: "joined" }).then((challenge) => ({ kind: "CODE_REQUIRED" as const, challenge }));
+    const challenge = await api.post<CodeChallenge>(
+      "/auth/register",
+      { email, password: input.password, firstName: input.firstName, lastName: input.lastName, marketingOptIn: input.marketingOptIn, regionHint: input.regionHint ?? regionHint() },
+      { anonymous: true },
+    );
+    return { kind: "CODE_REQUIRED", challenge };
   },
 
   /** Asks the API to email a new verification link to the signed-in account. */
@@ -425,20 +428,32 @@ export const authService = {
     await api.post("/auth/verify-email", { token }, { anonymous: true });
   },
 
-  /** NO BACKEND YET: one-time-code verification. The API verifies by emailed link (see verifyEmailToken). */
-  verifyCode(challengeId: string, code: string): Promise<AuthStep> {
-    if (!useMocks) return notAvailable();
-    return mockCodes.check(challengeId, code).then((c) => {
-      const step = c.onSuccess?.();
-      if (step) return step;
-      return signInStep(c.key ?? mockSessionKey() ?? "consumer");
-    });
+  /** Join code: the right code verifies the email and the API signs the person in. */
+  async verifyCode(challengeId: string, code: string): Promise<AuthStep> {
+    if (useMocks) {
+      return mockCodes.check(challengeId, code).then((c) => {
+        const step = c.onSuccess?.();
+        if (step) return step;
+        return signInStep(c.key ?? mockSessionKey() ?? "consumer");
+      });
+    }
+    const tokens = await api.post<LoginResponse>("/auth/verify-code", { challengeId, code }, { anonymous: true });
+    authTokens.set({ accessToken: tokens.accessToken });
+    sessionEnding = false;
+    try {
+      return { kind: "SIGNED_IN", user: mapUser(await api.get<ApiMe>("/users/me")) };
+    } catch (err) {
+      // The code was right and the session exists; only reading the account failed.
+      if (err instanceof ApiError && err.code === "NETWORK_ERROR") throw new ApiError(0, "SESSION_LOAD_FAILED", "You're signed in, but we couldn't load your account. Refresh the page.");
+      authTokens.clear();
+      throw err;
+    }
   },
 
-  /** NO BACKEND YET: resend of a one-time code. */
-  resendCode(challengeId: string): Promise<CodeChallenge> {
-    if (!useMocks) return notAvailable();
-    return mockCodes.resend(challengeId);
+  /** A new code for a code screen (60 s apart, 5 per hour). */
+  async resendCode(challengeId: string): Promise<CodeChallenge> {
+    if (useMocks) return mockCodes.resend(challengeId);
+    return api.post<CodeChallenge>("/auth/resend-code", { challengeId }, { anonymous: true });
   },
 
   /** AL 13: OAuth is not implemented by the API, so both providers read as unavailable and their buttons stay disabled. */
@@ -521,14 +536,23 @@ export const authService = {
     return delay({ kind: "SIGNED_IN", user });
   },
 
-  /** AL 3.7: the same neutral answer whether or not the account exists. The API emails a reset link. */
-  async requestPasswordReset(email: string, _botToken?: string): Promise<void> {
+  /** AL 3.7: the same code screen whether or not the account exists. The API emails a 6-digit code to a real account. */
+  async requestPasswordReset(email: string, _botToken?: string): Promise<CodeChallenge> {
     void _botToken;
-    await api.post("/auth/forgot-password", { email: email.trim().toLowerCase() }, { anonymous: true });
+    const e = email.trim().toLowerCase();
+    if (useMocks) return mockCodes.issue(e, "RESET_PASSWORD", { neverMatches: !keyForEmail(e) });
+    return api.post<CodeChallenge>("/auth/forgot-password", { email: e }, { anonymous: true });
   },
 
-  /** Sets the new password from the emailed link. The API ends every session, so the person signs in again. */
+  /** Checks the reset code; the right one returns a short-lived ticket for the new-password step. */
+  async verifyResetCode(challengeId: string, code: string): Promise<string> {
+    if (useMocks) return mockCodes.check(challengeId, code).then(() => "mock-reset-ticket");
+    return (await api.post<{ resetToken: string }>("/auth/verify-reset-code", { challengeId, code }, { anonymous: true })).resetToken;
+  },
+
+  /** Sets the new password with the ticket. The API ends every session and emails a confirmation, so the person signs in again. */
   async resetPassword(token: string, password: string): Promise<void> {
+    if (useMocks) return;
     await api.post("/auth/reset-password", { token, newPassword: password }, { anonymous: true });
     sessionEnding = true;
     authTokens.clear();

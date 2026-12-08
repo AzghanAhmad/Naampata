@@ -8,7 +8,7 @@ import { orderByOf, pageArgs, paginated } from "../common/utils/pagination";
 import { NotificationsService } from "../notifications/notifications.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { adminActor, revokeUserSessions } from "./admin-helpers";
-import { ListUsersQueryDto, UpdateUserDto } from "./dto/admin-users.dto";
+import { ListUsersQueryDto } from "./dto/admin-users.dto";
 
 /** Fields an admin may see. The password hash is never selected. */
 const userSelect = {
@@ -86,6 +86,12 @@ export class AdminUsersService {
     return { ...rest, roles: roles.map((r) => r.role), counts: { reviews: reviewCount, reportsFiled, reportsAgainst, appeals, activeSessions: sessions } };
   }
 
+  async displayName(id: string) {
+    const u = await this.prisma.user.findUnique({ where: { id }, select: { id: true, displayName: true } });
+    if (!u) throw new NotFoundException("Account not found.");
+    return u;
+  }
+
   async suspend(principal: Principal, id: string, reason: string, client?: ClientInfoValue) {
     const user = await this.mustFind(id);
     if (UNTOUCHABLE.includes(user.status)) throw new BadRequestException("This account is deleted or being deleted and cannot be suspended.");
@@ -154,28 +160,6 @@ export class AdminUsersService {
     });
     await this.tell(id, "Your account is active again", "The suspension on your NAAMPATA account has been lifted.");
     return result;
-  }
-
-  /** Corrections only: display name and country. Contact details, plan and marketing choice are never editable here. */
-  async update(principal: Principal, id: string, dto: UpdateUserDto, client?: ClientInfoValue) {
-    if (dto.displayName === undefined && dto.countryCode === undefined) throw new BadRequestException("Nothing to change.");
-    const user = await this.mustFind(id);
-    const data: Prisma.UserUpdateInput = {};
-    if (dto.displayName !== undefined) data.displayName = dto.displayName.trim();
-    if (dto.countryCode !== undefined) data.countryCode = dto.countryCode.toUpperCase();
-    return this.prisma.$transaction(async (tx) => {
-      const updated = await tx.user.update({ where: { id }, data, select: userSelect });
-      await this.audit.recordInTx(tx, {
-        ...adminActor(principal, client),
-        action: "USER_UPDATED",
-        resourceType: "User",
-        resourceId: id,
-        oldValue: { displayName: user.displayName, countryCode: user.countryCode },
-        newValue: { displayName: updated.displayName, countryCode: updated.countryCode },
-        reason: dto.reason,
-      });
-      return updated;
-    });
   }
 
   async activity(id: string, query: PaginationQueryDto) {

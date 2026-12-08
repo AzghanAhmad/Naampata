@@ -33,8 +33,9 @@ export class BusinessModerationService {
     private readonly notifications: NotificationsService,
   ) {}
 
-  approve(id: string, admin: Principal, note?: string, ip?: string, ua?: string) {
-    return this.apply("approve", id, admin, undefined, note, ip, ua);
+  approve(id: string, admin: Principal, reason?: string, ip?: string, ua?: string) {
+    // The reason is required by the API (ApproveDto) and stored as the audit row reason (AP 4.4).
+    return this.apply("approve", id, admin, reason, undefined, ip, ua);
   }
   reject(id: string, admin: Principal, reason: string, ip?: string, ua?: string) {
     return this.apply("reject", id, admin, reason, undefined, ip, ua);
@@ -42,8 +43,8 @@ export class BusinessModerationService {
   suspend(id: string, admin: Principal, reason: string, ip?: string, ua?: string) {
     return this.apply("suspend", id, admin, reason, undefined, ip, ua);
   }
-  restore(id: string, admin: Principal, note?: string, ip?: string, ua?: string) {
-    return this.apply("restore", id, admin, undefined, note, ip, ua);
+  restore(id: string, admin: Principal, reason?: string, ip?: string, ua?: string) {
+    return this.apply("restore", id, admin, reason, undefined, ip, ua);
   }
 
   /** Status change, side fields and audit row commit together; the owner notification follows and never blocks. */

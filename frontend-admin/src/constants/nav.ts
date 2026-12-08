@@ -52,7 +52,7 @@ export const NAV: NavSection[] = [
   {
     label: "Overview",
     items: [
-      { label: "Home", href: "/", icon: House, anyOf: [...BACKEND_PERMISSION_KEYS] },
+      { label: "Home", href: "/", icon: House, anyOf: BACKEND_PERMISSION_KEYS.filter((k) => k !== "csam.review") },
       { label: "Alerts", href: "/alerts", icon: Bell, anyOf: ["alerts.read"], badge: "alerts" },
     ],
   },
@@ -67,7 +67,7 @@ export const NAV: NavSection[] = [
       { label: "Dead Links", href: "/queues/dead-links", icon: Link2Off, anyOf: ["review.read", "report.read"], badge: "deadLinks" },
       { label: "Rule-Hidden", href: "/queues/rule-hidden", icon: EyeOff, anyOf: ["review.read", "report.read"], badge: "ruleHidden" },
       { label: "Watch List", href: "/queues/watch", icon: Eye, anyOf: ["review.read", "report.read"] },
-      { label: "CSAM Queue", href: "/queues/csam", icon: ShieldAlert, anyOf: ["VIEW_CSAM"], badge: "csam" },
+      { label: "CSAM Queue", href: "/queues/csam", icon: ShieldAlert, anyOf: ["csam.review"], badge: "csam" },
     ],
   },
   {
@@ -82,9 +82,9 @@ export const NAV: NavSection[] = [
   {
     label: "Affiliates",
     items: [
-      { label: "Affiliates", href: "/affiliates", icon: HandCoins, anyOf: ["VIEW_AFFILIATES"] },
-      { label: "Payouts", href: "/affiliates/payouts", icon: Wallet, anyOf: ["VIEW_AFFILIATES"] },
-      { label: "Watch list", href: "/affiliates/watch", icon: UserRoundSearch, anyOf: ["VIEW_AFFILIATES"] },
+      { label: "Affiliates", href: "/affiliates", icon: HandCoins, anyOf: ["affiliate.read"] },
+      { label: "Payouts", href: "/affiliates/payouts", icon: Wallet, anyOf: ["affiliate.read"] },
+      { label: "Watch list", href: "/affiliates/watch", icon: UserRoundSearch, anyOf: ["affiliate.read"] },
     ],
   },
   {

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Bell, Building2, ClipboardList, Gavel, Inbox, MessageSquareText, Users } from "lucide-react";
+import { Bell, Building2, ClipboardList, Gauge, Gavel, Inbox, MessageSquareText, ShieldAlert, ShieldBan, Users } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { RequirePermission } from "@/components/auth/require-permission";
 import { Can } from "@/components/auth/can";
@@ -49,6 +49,7 @@ export default function HomePage() {
   const canSupport = usePermission("support.read");
   const canAccounts = usePermission("user.read");
   const canAlerts = usePermission("alerts.read");
+  const canBans = usePermission("report.read") || canReviews;
   const s = summary.data;
   const value = (n: number | undefined) => (n === undefined ? <Skeleton className="h-8 w-12" /> : n);
 
@@ -71,6 +72,9 @@ export default function HomePage() {
             {canBusinesses && <CounterTile label="Businesses waiting for approval" value={value(s?.businessesPendingApproval)} href="/listings" icon={<Building2 className="h-4 w-4" />} tone={(s?.businessesPendingApproval ?? 0) > 0 ? "attention" : "default"} />}
             {canSupport && <CounterTile label="Open support tickets" value={value(s?.openSupportTickets)} href="/support" icon={<Inbox className="h-4 w-4" />} />}
             {canAlerts && <CounterTile label="Open alerts" value={value(s?.openAlerts)} href="/alerts" icon={<Bell className="h-4 w-4" />} tone={(s?.openAlerts ?? 0) > 0 ? "attention" : "default"} />}
+            {canBans && <CounterTile label="Pending ban confirmations" value={value(s?.pendingBanConfirmations ?? (s ? 0 : undefined))} href="/queues/bans" icon={<ShieldBan className="h-4 w-4" />} tone={(s?.pendingBanConfirmations ?? 0) > 0 ? "attention" : "default"} hint="Waiting for a second admin" />}
+            {s && s.csamFlags !== null && s.csamFlags !== undefined && <CounterTile label="CSAM flags" value={s.csamFlags} href="/queues/csam" icon={<ShieldAlert className="h-4 w-4" />} tone={s.csamFlags > 0 ? "attention" : "restricted"} hint="Open cases. Only Super Admin and the CSAM Reviewer see this" />}
+            {canReports && <CounterTile label="Queue valve" value={s?.queueValve ? (s.queueValve.state === "THROTTLED" ? "Throttled" : "Open") : <Skeleton className="h-8 w-12" />} href="/queues/review" icon={<Gauge className="h-4 w-4" />} tone={s?.queueValve?.state === "THROTTLED" ? "attention" : "default"} hint={s?.queueValve ? `${s.queueValve.openItems} open of ${s.queueValve.limit}. Above the limit, Threshold A rises by itself` : undefined} />}
             {canAccounts && <CounterTile label="Accounts" value={value(s?.users)} href="/accounts" icon={<Users className="h-4 w-4" />} hint="Everyone who has not deleted their account" />}
           </div>
           {s && <p className="mt-3 text-caption">Numbers as of {formatDateTime(s.generatedAt)}. They refresh every 5 minutes.</p>}

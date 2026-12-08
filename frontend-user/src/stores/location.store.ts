@@ -26,6 +26,11 @@ const ACCURACY_LIMIT_M = 50000; // ML 5.3.2 says 5 km; laptops without GPS repor
 let pending: ((ok: boolean) => void) | null = null;
 const st = () => useLocationStore.getState();
 
+/** True when the browser already holds a refusal. Asks nothing and shows nothing. */
+export async function browserLocationDenied() {
+  return browserDenied();
+}
+
 async function browserDenied() {
   try {
     const r = await navigator.permissions?.query({ name: "geolocation" as PermissionName });

@@ -17,6 +17,7 @@ const COLUMNS = [
       { href: q("automotive"), label: "Automotive" },
       { href: "/offers", label: "Offers" },
       { href: "/events", label: "Events" },
+      { href: "/auctions", label: "Auctions" },
       { href: "/opportunities", label: "Business opportunities" },
     ],
   },

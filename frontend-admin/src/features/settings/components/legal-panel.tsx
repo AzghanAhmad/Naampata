@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Badge, Button, Card, ConfirmDialog, Radio, Textarea } from "@/components/ui";
+import { Badge, Button, Card, Radio, Textarea } from "@/components/ui";
+import { ReasonDialog } from "@/components/admin/reason-dialog";
+import { joinReason, LEGAL_PUBLISH_REASONS } from "@/constants/reasons";
 import { QueryBoundary } from "@/components/admin/query-boundary";
 import { formatDate } from "@/lib/format";
 import type { LegalPage } from "@/types/setting";
@@ -44,11 +46,12 @@ export function LegalPanel() {
             ))}
           </ul>
           {target && (
-            <ConfirmDialog
+            <ReasonDialog
               open
               onClose={() => setTarget(null)}
-              onConfirm={() => publish.mutate({ id: target.id, change, body })}
-              loading={publish.isPending}
+              onConfirm={(v) => publish.mutate({ id: target.id, change, body, reason: joinReason(v.reason, v.note) })}
+              pending={publish.isPending}
+              reasons={LEGAL_PUBLISH_REASONS}
               title={`Publish ${target.title} version ${target.version + 1}?`}
               confirmLabel="Publish"
             >
@@ -63,7 +66,7 @@ export function LegalPanel() {
                   ? "Material change: every user must accept the new version before they continue. Super Admins are alerted and emailed, and the change is logged."
                   : "Small change: users are not asked to accept again. Super Admins are alerted and emailed, and the change is logged."}
               </p>
-            </ConfirmDialog>
+            </ReasonDialog>
           )}
         </Card>
       )}

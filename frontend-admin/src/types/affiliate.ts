@@ -1,4 +1,4 @@
-export type AffiliateState = "Active" | "Stopped" | "Removed" | "Left";
+export type AffiliateState = "Pending" | "Active" | "Stopped" | "Removed" | "Left";
 
 /** AF 5.1.2: the kind changes only what happens to Ready money if the affiliate is later Removed. */
 export type StopKind = "Policy breach" | "Joining condition";
@@ -182,4 +182,5 @@ export interface AffiliateFilters {
 export type AffiliateAction =
   | { kind: "stop"; stopKind: StopKind }
   | { kind: "close" }
-  | { kind: "restart" };
+  | { kind: "restart" }
+  | { kind: "approve" };

@@ -12,11 +12,12 @@ import { useCursor } from "@/hooks/use-cursor";
 import { useDebounced } from "@/hooks/use-debounced";
 import { COUNTRY_NAME } from "@/constants/geo";
 import { formatDate } from "@/lib/format";
+import { formatPhoneDisplay } from "@/lib/phone";
 import type { AccountState, AccountSummary } from "@/types/account";
 
 const columns: Column<AccountSummary>[] = [
   { key: "name", header: "Account", primary: true, cell: (a) => (<div><p className="font-medium text-ink">{a.displayName}</p><p className="text-caption">{a.id}</p></div>) },
-  { key: "contact", header: "Email · phone", cell: (a) => (<div className="text-sm"><p>{a.email}</p><p className="text-caption">{a.phone ?? "No phone"}</p></div>) },
+  { key: "contact", header: "Email · phone", cell: (a) => (<div className="text-sm"><p>{a.email}</p><p className="text-caption">{a.phone ? formatPhoneDisplay(a.phone, a.countryCode ?? undefined) : "No phone"}</p></div>) },
   { key: "country", header: "Country", cell: (a) => (a.countryCode ? (COUNTRY_NAME[a.countryCode] ?? a.countryCode) : <span className="text-muted">—</span>), hideable: true },
   { key: "state", header: "State", cell: (a) => <StateBadge state={a.state} /> },
   { key: "login", header: "Last sign-in", cell: (a) => formatDate(a.lastLoginAt), hideable: true },

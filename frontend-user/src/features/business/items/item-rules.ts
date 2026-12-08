@@ -7,7 +7,7 @@ export const canEdit = (i: Pick<ItemBase, "state">) => i.state === "DRAFT" || i.
 /** An item that has already been approved: material edits send it back for review. */
 export const isApproved = (i: Pick<ItemBase, "state">) => i.state === "LIVE" || i.state === "SCHEDULED";
 
-export const REVIEW_WARNING = "Changing the title, dates or place sends this post back for review. It stays hidden until approved; your paid days are kept.";
+export const REVIEW_WARNING = "If a change is held for review (by our automatic checks, or because every post needs approval right now), the post stays hidden until it is cleared; your paid days are kept.";
 
 const SAFE_VALUE_KEYS = ["price", "priceText", "bookingLink", "joinLink", "contactLink", "link", "website", "phone", "whatsapp", "contact"];
 const SAFE_AUCTION_KEYS = ["biddingLink", "viewingTimes", "howToTakePart", "terms", "startingPrice"];

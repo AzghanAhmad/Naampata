@@ -92,7 +92,7 @@ export class SettingsService {
   private async writeNewVersion(
     principal: Principal,
     def: SettingDef,
-    value: number | string[],
+    value: number | string[] | boolean,
     opts: { reason?: string; action: string; restoredFrom?: number },
     client?: ClientInfoValue,
   ) {

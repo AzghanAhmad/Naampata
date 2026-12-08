@@ -7,6 +7,7 @@ import { ITEM_LABELS, type ItemBase, type ItemKind } from "@/types/item";
 import type { PublicListing } from "@/types/listing";
 import { RichText } from "./rich-text";
 import { HoursStatus } from "./hours-status";
+import { HoursZoneNote } from "./hours-zone-note";
 
 const PRICE_LABEL = { BUDGET: "Budget", MID_RANGE: "Mid-range", PREMIUM: "Premium", LUXURY: "Luxury" } as const;
 const MODE_LABEL = { PHYSICAL: "Physical location", HOME_BASED: "Home-based", ONLINE: "Online / digital only", AT_CUSTOMER: "At the customer's location", MOBILE_UNIT: "Mobile unit" } as const;
@@ -48,7 +49,7 @@ export function HoursCard({ listing }: { listing: PublicListing }) {
   const city = listing.address.cityName;
   return (
     <Card>
-      <CardHeader title={<span className="flex items-center gap-2"><Clock className="h-4 w-4 text-brand-500" />Hours</span>} description={`Shown in ${city} time`} />
+      <CardHeader title={<span className="flex items-center gap-2"><Clock className="h-4 w-4 text-brand-500" />Hours</span>} description={<HoursZoneNote timezone={listing.hours.timezone} cityName={city} />} />
       <CardBody className="space-y-3">
         <HoursStatus hours={listing.hours} cityName={city} />
         <dl className="space-y-1.5 text-sm">

@@ -41,7 +41,8 @@ function useItemZone(kind: ItemKind, listing: OwnerListing, form: ReturnType<typ
   const usesVenue = (kind === "EVENT" || kind === "AUCTION") && delivery !== "ONLINE" && mode === "ELSEWHERE" && !!venueCityId;
   const cityId = usesVenue ? venueCityId : listing.address.cityId;
   const info = useCityInfo(cityId);
-  const zone = (kind === "EVENT" || kind === "AUCTION" ? info.data?.timezone : listing.hours?.timezone) ?? listing.hours?.timezone ?? browserZone();
+  // An item always runs on its listing's city zone (OF 5.6), never the opening-hours zone or the browser's. The server enforces it too.
+  const zone = info.data?.timezone ?? listing.hours?.timezone ?? browserZone();
   useEffect(() => {
     if (form.getValues("timezone") !== zone) form.setValue("timezone", zone);
   }, [zone, form]);
@@ -124,7 +125,7 @@ function ItemForm({ kind, listing, item, copyMode, backHref = itemListHref(kind)
       baseline.current = next;
       if (!then) toast.success("Draft saved");
       if (then === "keep") {
-        toast.success(approved && needsReview(patch, item) ? "Sent back for review" : "Changes saved", approved && needsReview(patch, item) ? "It stays hidden until approved; your paid days are kept." : undefined);
+        toast.success(approved && needsReview(patch, item) ? "Sent back for review" : "Changes saved", approved && needsReview(patch, item) ? "It stays hidden until it is cleared; your paid days are kept." : undefined);
         router.push(itemHref(kind, item!.id));
       }
       if (then === "submit") {

@@ -1,4 +1,6 @@
 import { api } from "@/lib/api-client";
+import { csamService } from "./csam.service";
+import { effectivePermissions, useSessionStore } from "@/stores/session.store";
 import type {
   AppealItem,
   BanConfirmation,
@@ -51,6 +53,15 @@ interface ReportRow {
   createdAt: string;
   reporter?: BackendUserRef | null;
   assignedTo?: BackendActor | null;
+  /** Card extras the API works out (account age, trust, prior violations, threshold ...). */
+  context?: {
+    threshold: "A" | "B" | null;
+    openReports: number;
+    countryCode: string | null;
+    account: { accountId: string; accountName: string; accountAgeDays: number; trustScore: number; priorViolations: number } | null;
+    reporterTrust: number | null;
+    paidDaysPausedSince: string | null;
+  } | null;
 }
 
 interface ReportDetail extends ReportRow {
@@ -73,6 +84,7 @@ interface ListingRecord {
 
 /** A row of GET /admin/listings (a business post of any kind). */
 interface PostRow {
+  heldReason?: string | null;
   id: string;
   title: string;
   kind: ListingKind;
@@ -129,7 +141,9 @@ function targetTypeOfFeature(feature?: string): ReportTargetType | "NONE" | unde
   if (feature === "listing") return "BUSINESS";
   if (feature === "review") return "REVIEW";
   if (["offer", "event", "auction", "opportunity"].includes(feature)) return "LISTING";
-  return "NONE"; // requests and chats do not exist in the API
+  if (feature === "request") return "REQUEST";
+  if (feature === "chat") return "CHAT";
+  return "NONE";
 }
 
 interface TargetFacts {
@@ -170,18 +184,24 @@ async function reportToCard(r: ReportRow): Promise<ReviewQueueItem> {
   const facts = await targetFacts(r.targetType, r.targetId);
   const label = t?.label ?? "Item no longer available";
   const feature = featureOfTarget(r.targetType, facts.kind);
+  const ctx = r.context ?? null;
+  const acc = ctx?.account ?? null;
   return {
     id: r.id,
     feature,
     title: label,
-    threshold: "A",
-    countryCode: facts.countryCode,
+    threshold: ctx?.threshold ?? null,
+    countryCode: ctx?.countryCode ?? facts.countryCode,
     city: facts.city,
-    accountId: facts.ownerId,
-    accountName: facts.ownerLabel || "Owner",
-    accountAgeDays: 0,
-    trustScore: 0,
-    priorViolations: 0,
+    accountId: acc?.accountId ?? facts.ownerId,
+    accountName: acc?.accountName ?? (facts.ownerLabel || "Owner"),
+    accountAgeDays: acc?.accountAgeDays ?? 0,
+    trustScore: acc?.trustScore ?? 0,
+    priorViolations: acc?.priorViolations ?? 0,
+    reporterTrust: ctx?.reporterTrust ?? null,
+    openReports: ctx?.openReports,
+    paidDaysPausedSince: ctx?.paidDaysPausedSince ?? undefined,
+    hasAccountFacts: !!acc,
     reports: [],
     enteredAt: r.createdAt,
     visibility: t?.removed ? "removed" : "visible",
@@ -209,11 +229,11 @@ const KIND_LABEL: Record<ListingKind, string> = { OFFER: "Offer", EVENT: "Event"
 function postToCard(p: PostRow): ReviewQueueItem {
   const kindLabel = KIND_LABEL[p.kind] ?? p.kind;
   const owner = p.business.owner?.displayName ?? "Owner";
-  const post: PostMeta = { kindLabel, businessName: p.business.name, ownerName: owner, status: p.status };
+  const post: PostMeta = { kindLabel, businessName: p.business.name, ownerName: owner, status: p.status, heldReason: p.heldReason };
   return {
     id: p.id,
     feature: KIND_TO_TYPE[p.kind] ?? "offer",
-    title: `${kindLabel} · pending approval: ${p.title}`,
+    title: `${kindLabel} · ${p.heldReason ? "held by automatic check" : "pending approval"}: ${p.title}`,
     threshold: "A",
     countryCode: p.business.location?.countryCode ?? "",
     city: p.business.location?.cityName ?? "—",
@@ -230,6 +250,7 @@ function postToCard(p: PostRow): ReviewQueueItem {
       row("Business", p.business.name),
       row("Owner", owner),
       row("Submitted", p.updatedAt ?? p.createdAt),
+      ...(p.heldReason ? [row("Held by automatic check", p.heldReason)] : []),
       row("Public once", "Approved and it has paid days"),
     ],
     post,
@@ -315,13 +336,16 @@ export const moderationService = {
   async reviewQueue(filters: ReviewFilters): Promise<ReviewQueuePage> {
     const page = filters.page ?? 1;
     const targetType = targetTypeOfFeature(filters.feature);
+    // The threshold and country filters are about reports on an item, so posts waiting for approval are left out while one is set.
+    const reportOnly = !!filters.threshold || !!filters.country;
+    const extra = { threshold: filters.threshold, country: filters.country };
     // Posts waiting for approval (every kind) sit in the queue next to the open reports. They have no "under review" state.
-    const withPosts = (!filters.status || filters.status === "OPEN") && (!filters.feature || POST_KIND_FEATURES.includes(filters.feature));
+    const withPosts = !reportOnly && (!filters.status || filters.status === "OPEN") && (!filters.feature || POST_KIND_FEATURES.includes(filters.feature));
     const postKind = filters.feature && withPosts ? TYPE_TO_KIND[filters.feature as keyof typeof TYPE_TO_KIND] : undefined;
     if (targetType === "NONE") return { items: [], total: 0, page: 1, totalPages: 1 };
 
     if (!withPosts) {
-      const result = await api.page<ReportRow>("/reports", { query: { status: filters.status ?? "OPEN", targetType, page, limit: REPORT_QUEUE_LIMIT, sortOrder: "asc" } });
+      const result = await api.page<ReportRow>("/reports", { query: { status: filters.status ?? "OPEN", targetType, page, limit: REPORT_QUEUE_LIMIT, sortOrder: "asc", ...extra } });
       let items = await Promise.all(result.items.map(reportToCard));
       // The API filters by kind of target; the kind of listing (offer, event ...) is only known after the lookup.
       if (filters.feature && POST_KIND_FEATURES.includes(filters.feature)) items = items.filter((i) => i.feature === filters.feature);
@@ -331,7 +355,7 @@ export const moderationService = {
     // Oldest first across both lists: take the head of each (enough for this page), merge by time, cut the page, then build the cards.
     const need = Math.min(page * REPORT_QUEUE_LIMIT, 100);
     const [reports, posts] = await Promise.all([
-      api.page<ReportRow>("/reports", { query: { status: "OPEN", targetType, page: 1, limit: need, sortOrder: "asc" } }),
+      api.page<ReportRow>("/reports", { query: { status: "OPEN", targetType, page: 1, limit: need, sortOrder: "asc", ...extra } }),
       // Admins without the listing keys simply see the reports.
       api
         .page<PostRow>("/admin/listings", { query: { status: "PENDING", kind: postKind, page: 1, limit: need, sortBy: "updatedAt", sortOrder: "asc" } })
@@ -413,15 +437,18 @@ export const moderationService = {
   },
 
   async counts(): Promise<QueueCounts> {
-    const d = await api.get<Dashboard>("/admin/dashboard");
+    // A CSAM Reviewer holds no other key, so the dashboard call may be refused: that must not break the sidebar.
+    const d = await api.get<Dashboard>("/admin/dashboard").catch(() => null);
+    const held = effectivePermissions(useSessionStore.getState());
+    const csam = held.includes("csam.review") ? await csamService.count().then((c) => c.open, () => 0) : 0;
     return {
-      review: d.openReports + (d.pendingPosts ?? 0),
-      appeals: d.openAppeals,
+      review: d ? d.openReports + (d.pendingPosts ?? 0) : 0,
+      appeals: d?.openAppeals ?? 0,
       held: db.heldItems.length,
       bans: db.banConfirmations.length,
-      csam: db.csamFlags.length,
+      csam,
       deadLinks: db.deadLinks.length,
-      ruleHidden: d.reviewsChecking,
+      ruleHidden: d?.reviewsChecking ?? 0,
       watch: await api.get<WatchEntry[]>("/admin/watch-list").then((w) => w.length, () => 0),
     };
   },
@@ -435,7 +462,7 @@ export const moderationService = {
     if (queue === "review" && (action === "approve_post" || action === "decline_post")) {
       // Any kind of post (offer, event, auction, opportunity). The API writes the audit row and tells the owner.
       const text = [reason, note].filter(Boolean).join(": ").slice(0, 500);
-      if (action === "approve_post") await api.post(`/listings/${itemId}/approve`, { note: text });
+      if (action === "approve_post") await api.post(`/listings/${itemId}/approve`, { reason: text });
       else await api.post(`/listings/${itemId}/decline`, { reason: text });
       return;
     }

@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { BusinessMemberRole } from "@prisma/client";
 import { IsEmail, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, Min, MaxLength, MinLength, Matches } from "class-validator";
+import { ReasonRequiredDto } from "../../common/dto/reason.dto";
 
 export class ChangePlanDto {
   @IsIn(["FREE", "PAID"])
@@ -16,6 +17,15 @@ export class DeleteBusinessDto {
 
 export class ReasonDto {
   @ApiProperty({ minLength: 3, maxLength: 500 })
+  @IsString()
+  @MinLength(3)
+  @MaxLength(500)
+  reason!: string;
+}
+
+/** Approve and restore need a reason like every other admin action (AP 4.4). */
+export class ApproveDto {
+  @ApiProperty({ minLength: 3, maxLength: 500, description: "Why the admin approves or restores. Stored in the audit row." })
   @IsString()
   @MinLength(3)
   @MaxLength(500)
@@ -48,7 +58,7 @@ export class UpdateMemberDto {
   role!: BusinessMemberRole;
 }
 
-export class CreateCategoryDto {
+export class CreateCategoryDto extends ReasonRequiredDto {
   @ApiProperty({ maxLength: 80 })
   @IsString()
   @MinLength(2)
@@ -67,7 +77,7 @@ export class CreateCategoryDto {
   sortOrder?: number;
 }
 
-export class UpdateCategoryDto {
+export class UpdateCategoryDto extends ReasonRequiredDto {
   @ApiPropertyOptional({ maxLength: 80 })
   @IsOptional()
   @IsString()

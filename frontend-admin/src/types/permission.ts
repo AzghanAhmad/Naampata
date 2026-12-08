@@ -37,6 +37,10 @@ export const BACKEND_PERMISSION_KEYS = [
   "roles.read",
   "roles.manage",
   "permissions.manage",
+  "affiliate.read",
+  "affiliate.manage",
+  "affiliate.payout",
+  "csam.review",
 ] as const;
 
 export type BackendPermissionKey = (typeof BACKEND_PERMISSION_KEYS)[number];

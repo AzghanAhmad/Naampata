@@ -8,7 +8,8 @@ import { ContactButtons } from "@/components/business/contact-buttons";
 import { ListingCard } from "@/components/business/listing-card";
 import { reachBadge, servesWords } from "@/components/business/location-line";
 import { MapEmbed } from "@/components/maps/map-embed";
-import { formatCompact } from "@/lib/format";
+import { countLabel } from "@/lib/format";
+import { areaCityLine, isHomeBasedListing } from "@/lib/home-based";
 import { ListingActions } from "./listing-actions";
 import { ReviewsSection } from "./reviews-section";
 import { AboutSection, DetailsCard, FaqSection, HoursCard, ItemsSection, NoGuaranteeLine, PhotosSection } from "./listing-sections";
@@ -19,8 +20,9 @@ import type { ItemBase } from "@/types/item";
 import type { ListingSummary, PublicListing } from "@/types/listing";
 
 /** BL 4.4.6 / 4.4.8: street only where public; otherwise "Area, City", or the city alone. */
-function addressLine(l: PublicListing) {
+export function addressLine(l: PublicListing) {
   const a = l.address;
+  if (isHomeBasedListing(l.operatingModes)) return [areaCityLine(a), a.countryName].filter(Boolean).join(", ");
   return [a.street, a.area, a.cityName, a.countryName].filter(Boolean).join(", ");
 }
 
@@ -52,8 +54,8 @@ function JsonLd({ listing }: { listing: PublicListing }) {
     image: listing.coverUrl ?? listing.logoUrl,
     telephone: listing.contact.primaryPhone?.e164,
     // Street only when it is public; a home address is never published (BL 4.4.7).
-    address: { "@type": "PostalAddress", addressLocality: listing.address.cityName, addressCountry: listing.address.countryCode, streetAddress: listing.address.street },
-    geo: listing.address.pin && listing.operatingModes.includes("PHYSICAL") ? { "@type": "GeoCoordinates", latitude: listing.address.pin.lat, longitude: listing.address.pin.lng } : undefined,
+    address: { "@type": "PostalAddress", addressLocality: listing.address.cityName, addressCountry: listing.address.countryCode, ...(isHomeBasedListing(listing.operatingModes) ? {} : { streetAddress: listing.address.street }) },
+    geo: listing.address.pin && listing.operatingModes.includes("PHYSICAL") && !isHomeBasedListing(listing.operatingModes) ? { "@type": "GeoCoordinates", latitude: listing.address.pin.lat, longitude: listing.address.pin.lng } : undefined,
     openingHoursSpecification: hours?.length ? hours : undefined,
     aggregateRating: listing.rating.count > 0 ? { "@type": "AggregateRating", ratingValue: listing.rating.average, reviewCount: listing.rating.count } : undefined,
   };
@@ -64,7 +66,7 @@ function JsonLd({ listing }: { listing: PublicListing }) {
 export function ListingPage({ listing, items, related }: { listing: PublicListing; items: ItemBase[]; related: ListingSummary[] }) {
   const country = listing.address.countryCode.toLowerCase();
   const city = listing.address.cityName.toLowerCase().replace(/\s+/g, "-");
-  const homeBased = listing.operatingModes.includes("HOME_BASED") && !listing.operatingModes.includes("PHYSICAL");
+  const homeBased = isHomeBasedListing(listing.operatingModes);
   const showMap = Boolean(listing.address.pin) && !listing.operatingModes.every((m) => m === "ONLINE");
   const counts = listing.counts;
 
@@ -105,10 +107,10 @@ export function ListingPage({ listing, items, related }: { listing: PublicListin
               <p className="mt-1 text-caption">{truthLine(listing)}</p>
               {/* BL 12.3 / 4A.3.11: contacts, saves, shares and followers are public; views are not. */}
               <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-caption">
-                <li className="inline-flex items-center gap-1"><PhoneCall className="h-3.5 w-3.5" aria-hidden />{formatCompact(counts.contacts)} contacts</li>
-                <li className="inline-flex items-center gap-1"><Bookmark className="h-3.5 w-3.5" aria-hidden />{formatCompact(counts.saves)} saves</li>
-                <li className="inline-flex items-center gap-1"><Share2 className="h-3.5 w-3.5" aria-hidden />{formatCompact(counts.shares)} shares</li>
-                <li className="inline-flex items-center gap-1"><Users className="h-3.5 w-3.5" aria-hidden />{formatCompact(counts.followers)} followers</li>
+                <li className="inline-flex items-center gap-1"><PhoneCall className="h-3.5 w-3.5" aria-hidden />{countLabel(counts.contacts, "contact")}</li>
+                <li className="inline-flex items-center gap-1"><Bookmark className="h-3.5 w-3.5" aria-hidden />{countLabel(counts.saves, "save")}</li>
+                <li className="inline-flex items-center gap-1"><Share2 className="h-3.5 w-3.5" aria-hidden />{countLabel(counts.shares, "share")}</li>
+                <li className="inline-flex items-center gap-1"><Users className="h-3.5 w-3.5" aria-hidden />{countLabel(counts.followers, "follower")}</li>
               </ul>
               <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                 <ContactButtons contact={listing.contact} size="md" />
@@ -135,11 +137,11 @@ export function ListingPage({ listing, items, related }: { listing: PublicListin
               <h2 id="location-title" className="text-card-title">Location</h2>
               {showMap ? (
                 // BL 4.5.10: a home-based listing shows only an approximate area, never the pin or a street.
-                <MapEmbed address={addressLine(listing)} plusCode={homeBased ? undefined : listing.address.plusCode} point={listing.address.pin} approximate={homeBased} />
+                <MapEmbed address={addressLine(listing)} plusCode={homeBased ? undefined : listing.address.plusCode} point={homeBased ? undefined : listing.address.pin} approximate={homeBased} />
               ) : (
                 <p className="rounded-2xl border border-line bg-surface p-4 text-sm">{listing.deliveryLabel === "Online" ? "Online business" : addressLine(listing)}</p>
               )}
-              {listing.address.landmark && listing.address.street && <p className="text-caption" dir="auto">{listing.address.landmark}</p>}
+              {!homeBased && listing.address.landmark && listing.address.street && <p className="text-caption" dir="auto">{listing.address.landmark}</p>}
             </section>
           </aside>
         </div>

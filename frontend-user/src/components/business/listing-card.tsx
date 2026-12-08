@@ -40,14 +40,14 @@ export function ListingCard({ listing }: { listing: ListingSummary }) {
         )}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3 text-caption">
-            <span className="inline-flex items-center gap-1" title="Contacts"><PhoneCall className="h-3.5 w-3.5" aria-hidden />{formatCompact(listing.counts.contacts)}<span className="sr-only"> contacts</span></span>
-            <span className="inline-flex items-center gap-1" title="Saves"><Bookmark className="h-3.5 w-3.5" aria-hidden />{formatCompact(listing.counts.saves)}<span className="sr-only"> saves</span></span>
-            <span className="inline-flex items-center gap-1" title="Shares"><Share2 className="h-3.5 w-3.5" aria-hidden />{formatCompact(listing.counts.shares)}<span className="sr-only"> shares</span></span>
+            <span className="inline-flex items-center gap-1" title="Contacts"><PhoneCall className="h-3.5 w-3.5" aria-hidden />{formatCompact(listing.counts.contacts)}<span className="sr-only"> {listing.counts.contacts === 1 ? "contact" : "contacts"}</span></span>
+            <span className="inline-flex items-center gap-1" title="Saves"><Bookmark className="h-3.5 w-3.5" aria-hidden />{formatCompact(listing.counts.saves)}<span className="sr-only"> {listing.counts.saves === 1 ? "save" : "saves"}</span></span>
+            <span className="inline-flex items-center gap-1" title="Shares"><Share2 className="h-3.5 w-3.5" aria-hidden />{formatCompact(listing.counts.shares)}<span className="sr-only"> {listing.counts.shares === 1 ? "share" : "shares"}</span></span>
             {listing.fastResponse && (
               <Badge tone="success"><Zap className="h-3 w-3" aria-hidden />Fast response</Badge>
             )}
           </div>
-          <ContactButtons contact={listing.contact} className="relative z-10" />
+          <ContactButtons contact={listing.contact} labels={false} className="relative z-10" />
         </div>
       </div>
     </article>

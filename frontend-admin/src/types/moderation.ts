@@ -99,13 +99,16 @@ export interface PostMeta {
   businessName: string;
   ownerName: string;
   status: string;
+  /** Set when an automatic check held the post (shown as "Held by automatic check"). Empty: it waits for approval. */
+  heldReason?: string | null;
 }
 
 export interface ReviewQueueItem {
   id: string;
   feature: Feature;
   title: string;
-  threshold: Threshold;
+  /** The threshold the item's open reports reached (A or B); null when below A. */
+  threshold: Threshold | null;
   countryCode: string;
   city: string;
   accountId: string;
@@ -117,6 +120,12 @@ export interface ReviewQueueItem {
   enteredAt: string;
   visibility: ContentVisibility;
   paidDaysPausedSince?: string;
+  /** Reporter trust score (API cards). */
+  reporterTrust?: number | null;
+  /** Open reports on the item (API cards). */
+  openReports?: number;
+  /** True when the API worked out the owner account facts (age, trust, violations) for this card. */
+  hasAccountFacts?: boolean;
   /** Present when a report came from a photo; shown first on the card. */
   reportedPhoto?: { alt: string; tone: string };
   fields: LabeledValue[];

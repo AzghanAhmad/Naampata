@@ -22,6 +22,15 @@ export interface SearchQuery {
   radiusKm: number;
   priceRange?: string[];
   openNow?: boolean;
+  /** "Online now" quick chip (S 4.5.2): open right now by the listing's own hours and time zone. */
+  onlineNow?: boolean;
+  /** Free text matched inside the business's area (only meaningful with one city). */
+  area?: string;
+  /** Profile filters (S 4.5.3). Amenities must all match; work modes and audiences match any; experience is a minimum in years. */
+  amenities?: string[];
+  workModes?: string[];
+  sellsTo?: string[];
+  experience?: number;
   /** When false only the Nearby group is returned. */
   includeOtherCities: boolean;
   sort: SearchSort;
@@ -51,6 +60,8 @@ export interface SearchResultItem {
   responseMinutes?: number | null;
   /** Card badge only (BL 9.26.6): median inside 60 minutes. */
   fastResponse?: boolean;
+  /** What the public page exposes (S 4.4.3). A number hidden after reports is already left out. */
+  contact?: { phone: string | null; whatsapp: string | null; email: string | null };
   /** Only the Nearby group carries a distance (S 3.2.3). */
   distanceKm: number | null;
   /** `null` when the viewer gave no place, so there is nothing to group by. */
@@ -59,15 +70,34 @@ export interface SearchResultItem {
   externalUrl?: string;
 }
 
+/** Counts per filter value for the current query and filters; a value with 0 is not selectable (S 4.5.8). */
+export interface SearchFacets {
+  priceRange: Record<string, number>;
+  amenities: Record<string, number>;
+  workModes: Record<string, number>;
+  sellsTo: Record<string, number>;
+  experience: { "5": number; "10": number };
+  openNow: number;
+}
+
 export interface SearchResultPage {
   items: SearchResultItem[];
   total: number;
   page: number;
   limit: number;
+  facets?: SearchFacets;
+  /** Best correction from the dictionary of category, business and product names (S 4.3.9). */
+  didYouMean?: string;
+  /** True when the results shown are for the corrected text because the typed text found nothing. */
+  corrected?: boolean;
 }
 
 export interface SearchSuggestion {
-  type: "business" | "category";
+  type: "didYouMean" | "business" | "category" | "product" | "popular";
+  /** Shown text; a category carries its full path, for example "Food & Dining › Bakeries". */
   text: string;
+  /** The word to search for when the row is chosen (a category's own name, not its path). */
+  query?: string;
+  categoryId?: string;
   slug?: string;
 }

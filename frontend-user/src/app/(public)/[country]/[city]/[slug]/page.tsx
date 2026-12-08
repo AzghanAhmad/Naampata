@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { listingService, listingPath } from "@/services/listing.service";
 import { ListingNotAvailable, ListingPage } from "@/features/listing/listing-page";
+import { withShareMeta } from "@/lib/seo";
 import { BrowsePage } from "@/features/listing/browse-page";
 
 type Params = { country: string; city: string; slug: string };
@@ -23,35 +24,35 @@ const resolve = cache(async ({ country, city, slug }: Params) => {
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const p = await params;
   const r = await resolve(p);
-  if (!r) return { title: "Not found", robots: { index: false } };
+  if (!r) return { title: "Page not found", robots: { index: false } };
   if (r.kind === "browse") {
-    return {
+    return withShareMeta({
       title: `${r.category.name} in ${r.cityName}`,
+      description: r.results.length ? `Find ${r.category.name.toLowerCase()} in ${r.cityName} on NAAMPATA.` : `No ${r.category.name} in ${r.cityName} here yet. Browse nearby cities and other categories on NAAMPATA.`,
       alternates: { canonical: `/${p.country}/${p.city}/${p.slug}` },
       robots: { index: r.results.length > 0, follow: true },
-    };
+    }, { path: `/${p.country}/${p.city}/${p.slug}` });
   }
   const l = r.listing;
   // BL 3.16.4: only Live listings are indexed; every other state is noindex and "not available".
-  if (l.state !== "LIVE") return { title: "Not available", robots: { index: false, follow: false } };
+  if (l.state !== "LIVE") return { title: "Listing not available", robots: { index: false, follow: false } };
   // BL 3.16.3: title and description from name, category and city — never blank, never identical.
   const where = `${l.primaryCategory.id.endsWith("-other") && l.otherBusinessType ? l.otherBusinessType : l.primaryCategory.name} in ${l.address.cityName}`;
   const description = `${l.name}: ${where}.${l.tagline ? ` ${l.tagline}` : ""}`.slice(0, 160);
-  return {
+  return withShareMeta({
     title: `${l.name} — ${where}`,
     description,
     // BL 3.16.7: one canonical address, the permanent path (BL 3.15.3).
     alternates: { canonical: listingPath(l) },
     robots: { index: true, follow: true },
-    openGraph: { title: l.name, description, url: listingPath(l), images: l.coverUrl ? [{ url: l.coverUrl }] : l.logoUrl ? [{ url: l.logoUrl }] : [] },
-  };
+  }, { path: listingPath(l), image: l.coverUrl ?? l.logoUrl });
 }
 
 export default async function CountryCitySlugPage({ params }: { params: Promise<Params> }) {
   const p = await params;
   const r = await resolve(p);
   if (!r) notFound();
-  if (r.kind === "browse") return <BrowsePage category={r.category} cityName={r.cityName} results={r.results} />;
+  if (r.kind === "browse") return <BrowsePage category={r.category} cityName={r.cityName} results={r.results} citySlug={p.city} countrySlug={p.country} nearbyCities={r.nearbyCities} otherCategories={r.otherCategories} />;
   // TODO(spec): BL 3.16.5 — a DELETED listing must answer HTTP 410 Gone; App Router pages cannot set that status (needs middleware).
   if (r.listing.state !== "LIVE") return <ListingNotAvailable />;
   const [items, related] = await Promise.all([listingService.getLiveItems(r.listing.id), listingService.getRelated(r.listing)]);

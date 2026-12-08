@@ -16,6 +16,7 @@ import { SearchService } from "./search.service";
 import { SearchQueryDto } from "./dto/search-query.dto";
 import { SearchQuery, SearchSort } from "./search.types";
 import { isOpenNow } from "./open-now";
+import { bestCorrection, correctTokens, levenshtein } from "./fuzzy";
 import { boundingBox, haversineKm } from "./geo";
 
 const base: SearchQuery = { radiusKm: 25, includeOtherCities: true, sort: SearchSort.RELEVANCE, page: 1, limit: 20 };
@@ -81,7 +82,7 @@ describe("DatabaseSearchProvider", () => {
     const where = prisma.business.findMany.mock.calls[0][0].where;
     expect(where.status).toBe("LIVE");
     expect(where.categoryId).toEqual({ in: ["cat", "child"] });
-    expect(where.priceRange).toEqual({ in: ["$$"] });
+    expect(where.priceRange).toBeUndefined(); // price is filtered in memory so its facet counts can see every range
     expect(where.location).toEqual({ countryCode: "PK" });
     expect(where.AND).toHaveLength(2);
   });
@@ -95,6 +96,7 @@ describe("DatabaseSearchProvider", () => {
     expect(clause.OR.some((c) => c.description)).toBe(true);
     expect(clause.OR.some((c) => c.listings?.some?.status === "LIVE")).toBe(true);
     expect(clause.OR).toContainEqual({ id: { in: ["p1"] } });
+    prisma.business.findMany.mockResolvedValue([biz("hit")]);
     await provider.search({ ...base, text: "Bak shop" });
     expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
     expect(prisma.business.findMany.mock.calls[0][0].where.AND).toHaveLength(2);
@@ -253,5 +255,110 @@ describe("OpenSearch provider", () => {
   it("answers 502 when no URL is configured", async () => {
     const p = new OpenSearchSearchProvider({ get: () => ({ opensearchUrl: "" }) } as unknown as ConfigService<never, true>);
     await expect(p.search(base)).rejects.toBeInstanceOf(BadGatewayException);
+  });
+});
+
+describe("typo tolerance", () => {
+  const words = new Set(["plumbers", "bakeries", "bakery", "dentists", "food", "dining"]);
+  it("measures edits and picks the closest dictionary word", () => {
+    expect(levenshtein("plumbr", "plumber")).toBe(1);
+    expect(bestCorrection("plumbr", words)).toBe("plumbers");
+    expect(bestCorrection("bakry", words)).toBe("bakery");
+    expect(bestCorrection("xyz", words)).toBeNull();
+    expect(correctTokens(["plumbr"], words)).toEqual(["plumbers"]);
+    expect(correctTokens(["plumb"], words)).toBeNull(); // already a prefix of a real word
+  });
+});
+
+describe("DatabaseSearchProvider extras", () => {
+  let prisma: Record<string, any>;
+  let provider: DatabaseSearchProvider;
+  const categories = { descendantIds: jest.fn() };
+  const year = new Date().getFullYear();
+  const withProfile = (id: string, extras: Record<string, unknown>, over: Record<string, any> = {}) => biz(id, { serviceArea: { kind: "CITY", extras }, ...over });
+
+  beforeEach(async () => {
+    prisma = {
+      $queryRaw: jest.fn().mockResolvedValue([]),
+      business: { findMany: jest.fn().mockResolvedValue([]) },
+      businessCategory: { findMany: jest.fn().mockResolvedValue([{ id: "c1", name: "Food & Dining", parentId: null }, { id: "c2", name: "Plumbers", parentId: null }, { id: "c3", name: "Bakeries", parentId: "c1" }]) },
+      phoneNumberHide: { findMany: jest.fn().mockResolvedValue([]) },
+      searchEvent: { groupBy: jest.fn().mockResolvedValue([{ query: "plumber near me" }]) },
+    };
+    const mod = await Test.createTestingModule({ providers: [DatabaseSearchProvider, { provide: PrismaService, useValue: prisma }, { provide: CategoriesService, useValue: categories }] }).compile();
+    provider = mod.get(DatabaseSearchProvider);
+  });
+
+  it("finds plumbers for the typo plumbr and offers it as Did you mean", async () => {
+    prisma.business.findMany.mockImplementation(async (args: any) => {
+      if (args.where?.AND?.length) {
+        const first = JSON.stringify(args.where.AND[0]);
+        return first.includes("plumbers") ? [biz("p1", { name: "Pipe Pros", category: { id: "c2", name: "Plumbers" } })] : [];
+      }
+      return [{ name: "Pipe Pros", products: [] }];
+    });
+    const page = await provider.search({ ...base, text: "plumbr" });
+    expect(page.didYouMean).toBe("plumbers");
+    expect(page.corrected).toBe(true);
+    expect(page.items.map((i) => i.id)).toEqual(["p1"]);
+  });
+
+  it("suggests in order: did you mean, businesses, categories with full path, products, popular", async () => {
+    prisma.business.findMany.mockResolvedValue([{ name: "Plumb Perfect", slug: "plumb-perfect-ab12" }]);
+    prisma.$queryRaw.mockResolvedValue([{ name: "plumbing tools" }]);
+    const out = await provider.suggest("plumbr");
+    expect(out.map((s) => s.type)).toEqual(["didYouMean", "business", "product", "popular"]);
+    expect(out[0].text).toBe("plumbers");
+    const bakes = await provider.suggest("bak");
+    expect(bakes.find((s) => s.type === "category")?.text).toBe("Food & Dining › Bakeries");
+    const types = bakes.map((s) => s.type);
+    expect(types.indexOf("business")).toBeLessThan(types.indexOf("category"));
+    expect(types.indexOf("category")).toBeLessThan(types.indexOf("product"));
+    expect(types.indexOf("product")).toBeLessThan(types.indexOf("popular"));
+  });
+
+  it("filters by amenities (all), how they work and who they sell to (any), and experience", async () => {
+    prisma.business.findMany.mockResolvedValue([
+      withProfile("a", { amenities: ["Parking", "Wi-Fi"], workModes: ["Retailer"], sellsTo: ["Businesses"] }, { yearEstablished: year - 12 }),
+      withProfile("b", { amenities: ["Parking"], workModes: ["Wholesaler"], sellsTo: ["Government"] }, { yearEstablished: year - 6 }),
+      withProfile("c", {}, { yearEstablished: null }),
+    ]);
+    const ids = async (over: Partial<SearchQuery>) => (await provider.search({ ...base, ...over })).items.map((i) => i.id).sort();
+    expect(await ids({ amenities: ["Parking", "Wi-Fi"] })).toEqual(["a"]);
+    expect(await ids({ workModes: ["Retailer", "Wholesaler"] })).toEqual(["a", "b"]);
+    expect(await ids({ sellsTo: ["Government"] })).toEqual(["b"]);
+    expect(await ids({ experience: 5 })).toEqual(["a", "b"]);
+    expect(await ids({ experience: 10 })).toEqual(["a"]);
+    expect(prisma.business.findMany.mock.calls.length).toBeGreaterThan(0);
+  });
+
+  it("returns facet counts with zero for values that would give no results", async () => {
+    prisma.business.findMany.mockResolvedValue([
+      withProfile("a", { amenities: ["Parking"] }, { priceRange: "BUDGET", yearEstablished: year - 12 }),
+      withProfile("b", { amenities: ["Wi-Fi"] }, { priceRange: "BUDGET", yearEstablished: year - 2 }),
+    ]);
+    const page = await provider.search({ ...base, amenities: ["Parking"] });
+    expect(page.facets?.priceRange).toEqual({ BUDGET: 1 });
+    expect(page.facets?.priceRange["PREMIUM"]).toBeUndefined();
+    expect(page.facets?.amenities["Wi-Fi"]).toBe(0); // Parking and Wi-Fi together: nobody
+    expect(page.facets?.experience).toEqual({ "5": 1, "10": 1 });
+    const none = await provider.search({ ...base, experience: 10 });
+    expect(none.facets?.experience["10"]).toBe(1);
+  });
+
+  it("supports Online now by opening hours and the area filter", async () => {
+    const all = [0, 1, 2, 3, 4, 5, 6].map((d) => ({ dayOfWeek: d, open24h: true, closed: false, opensAt: null, closesAt: null, timeZone: null }));
+    prisma.business.findMany.mockResolvedValue([biz("on", { hours: all }), biz("unknown")]);
+    const page = await provider.search({ ...base, onlineNow: true, area: "Gulberg" });
+    expect(page.items.map((i) => i.id)).toEqual(["on"]);
+    expect(prisma.business.findMany.mock.calls[0][0].where.location.area).toEqual({ contains: "Gulberg", mode: "insensitive" });
+    expect(page.facets?.openNow).toBe(1);
+  });
+
+  it("carries the public contact values and drops a number hidden after reports", async () => {
+    prisma.business.findMany.mockResolvedValue([biz("x", { contactPhone: "+923001234567", whatsapp: "+923007654321", contactEmail: "hi@x.pk" })]);
+    prisma.phoneNumberHide.findMany.mockResolvedValue([{ businessId: "x", number: "+923007654321" }]);
+    const page = await provider.search(base);
+    expect(page.items[0].contact).toEqual({ phone: "+923001234567", whatsapp: null, email: "hi@x.pk" });
   });
 });

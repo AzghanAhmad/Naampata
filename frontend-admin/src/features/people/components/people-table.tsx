@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { MoreHorizontal } from "lucide-react";
-import { Button, ConfirmDialog, DataTable, Dropdown, Modal, type Column, type DropdownItem } from "@/components/ui";
+import { DataTable, Dropdown, type Column, type DropdownItem } from "@/components/ui";
+import { ReasonDialog } from "@/components/admin/reason-dialog";
+import { ADMIN_PEOPLE_REASONS, joinReason } from "@/constants/reasons";
 import { StateBadge } from "@/components/admin/state-badge";
 import { formatDateTime } from "@/lib/format";
 import { useSessionStore } from "@/stores/session.store";
@@ -76,11 +78,12 @@ export function PeopleTable({ people, roles, loading, error, onRetry }: { people
         }}
       />
       {pending && (
-        <ConfirmDialog
+        <ReasonDialog
           open
           onClose={() => setPending(null)}
-          onConfirm={() => act.mutate({ id: pending.person.id, action: pending.action })}
-          loading={act.isPending}
+          reasons={ADMIN_PEOPLE_REASONS[pending.action === "reinvite" ? "reinvite" : pending.action]}
+          onConfirm={(v) => act.mutate({ id: pending.person.id, action: pending.action, reason: joinReason(v.reason, v.note) })}
+          pending={act.isPending}
           tone={ACTION_COPY[pending.action].danger ? "danger" : "default"}
           title={`${ACTION_COPY[pending.action].title}: ${pending.person.name}?`}
           description={ACTION_COPY[pending.action].body}
@@ -88,22 +91,21 @@ export function PeopleTable({ people, roles, loading, error, onRetry }: { people
         />
       )}
       {rolesFor && (
-        <Modal
+        <ReasonDialog
           open
           onClose={() => setRolesFor(null)}
           title={`Change roles: ${rolesFor.name}`}
           description="All of their sessions end at once (AP 8.2)."
-          size="lg"
-          footer={
-            <>
-              <Button variant="outline" onClick={() => setRolesFor(null)}>Cancel</Button>
-              <Button variant="navy" loading={change.isPending} disabled={roleIds.length === 0} onClick={() => change.mutate({ id: rolesFor.id, roleIds })}>Save roles</Button>
-            </>
-          }
+          reasons={ADMIN_PEOPLE_REASONS.change_roles}
+          confirmLabel="Save roles"
+          tone="danger"
+          pending={change.isPending}
+          confirmDisabled={roleIds.length === 0}
+          onConfirm={(v) => change.mutate({ id: rolesFor.id, roleIds, reason: joinReason(v.reason, v.note) })}
         >
           <RolePicker roles={roles} value={roleIds} onChange={setRoleIds} idPrefix="change" />
           {roleIds.length === 0 && <p className="mt-2 text-xs font-medium text-danger">Choose at least one role.</p>}
-        </Modal>
+        </ReasonDialog>
       )}
     </>
   );

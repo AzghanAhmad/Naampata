@@ -2,12 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { Crosshair, SlidersHorizontal, X } from "lucide-react";
-import { Button, Checkbox, Drawer, EmptyState, ErrorState, Field, Input, LoadMore, Radio, Select, Skeleton } from "@/components/ui";
+import { SlidersHorizontal, X } from "lucide-react";
+import { Button, Checkbox, Drawer, ErrorState, Field, Input, LoadMore, Radio, Select, Skeleton } from "@/components/ui";
 import { resultCount } from "@/lib/format";
 import { itemService } from "@/services/item.service";
-import { ITEM_LABELS, ITEM_SORTS, ITEM_SORT_LABEL, OPPORTUNITY_TYPES, type ItemBrowseParams, type ItemSort, type LatLng, type ReachFilter, type SharedItemKind, type WhenFilter } from "@/types/item";
-import { PlacePicker } from "./auctions-browse";
+import { ITEM_LABELS, ITEM_SORTS, ITEM_SORT_LABEL, OPPORTUNITY_TYPES, type ItemBrowseParams, type ItemSort, type ReachFilter, type SharedItemKind, type WhenFilter } from "@/types/item";
+import { PlaceBanner, PlaceChip, PlaceEmptyState, useEffectivePlace, usePlaceOrigin } from "@/components/search/place-context";
 import { ItemCard } from "./item-card";
 import { boType } from "./lib/opportunity-fields";
 import { browserZone } from "./lib/time";
@@ -29,22 +29,22 @@ const toggle = <T,>(list: T[] | undefined, v: T) => (list?.includes(v) ? list.fi
 /**
  * OF 9 / EV 9 / BO 9 browse screen for one feature: its own tab (Rule 5.1.1), Live items with paid days and no
  * hiding flag only. Each feature gets its own filters, chips and sorts; rating is a sort, never a filter (S 4.5.5).
- * TODO(spec): the specs define no URL for these tabs; the routes that render this are not built.
+ * The place is THE place the visitor chose in the header (R 4.11.1, 4.11.2); there are no country or city boxes here.
  */
 export function ItemsBrowse({ kind, hrefBase }: { kind: SharedItemKind; hrefBase?: string }) {
   const plural = ITEM_LABELS[kind].segment; // "offers" | "events" | "opportunities"
   const cfg = ITEM_SORTS[kind];
   const [q, setQ] = useState("");
-  const [placeId, setPlaceId] = useState<string>();
-  const [gps, setGps] = useState<LatLng>();
-  const [gpsMsg, setGpsMsg] = useState<string>();
+  const { place, filter: placeFilter } = useEffectivePlace();
+  const origin = usePlaceOrigin(place); // R 4.11.3: the chosen city's centre is the origin for Nearest
   const [sort, setSort] = useState<ItemSort>();
   const [filters, setFilters] = useState<Filters>({ reach: "ALL" });
   const [panel, setPanel] = useState(false);
   const zone = useMemo(() => browserZone(), []);
   // Rule 5.8 / 5.8.1: each feature's own default; Relevance takes over while text is typed.
-  const effectiveSort: ItemSort = sort ?? (q.trim() ? "RELEVANCE" : cfg.default);
-  const params: ItemBrowseParams = { ...filters, q: q.trim() || undefined, placeId, gps, sort: effectiveSort, viewerZone: zone };
+  const defaultSort: ItemSort = cfg.default === "NEAREST" && !origin ? "NEWEST" : cfg.default;
+  const effectiveSort: ItemSort = sort ?? (q.trim() ? "RELEVANCE" : defaultSort);
+  const params: ItemBrowseParams = { ...filters, q: q.trim() || undefined, ...placeFilter, origin, sort: effectiveSort, viewerZone: zone };
 
   const query = useInfiniteQuery({
     queryKey: ["items", kind, "browse", params],
@@ -79,30 +79,18 @@ export function ItemsBrowse({ kind, hrefBase }: { kind: SharedItemKind; hrefBase
     ...(filters.businessCategory ? [{ label: filters.businessCategory, clear: () => set({ businessCategory: undefined }) }] : []),
   ];
 
-  function locate() {
-    if (!("geolocation" in navigator)) return setGpsMsg("Your browser can't share its location.");
-    navigator.geolocation.getCurrentPosition((p) => { setGps({ lat: p.coords.latitude, lng: p.coords.longitude }); setGpsMsg(undefined); }, () => setGpsMsg("Location permission was refused. Choose a place instead."));
-  }
-
-  const radiusApplies = !!first?.hasAnchor;
+  const radiusApplies = !!origin;
   const quick = (label: string, on: boolean | undefined, flip: () => void) => (
     <Button key={label} size="sm" variant={on ? "navy" : "outline"} aria-pressed={!!on} onClick={flip}>{label}</Button>
   );
   return (
     <div className="space-y-4">
-      {/* Rule 4.11.9: persistent while a place is chosen. */}
-      {first?.viewingPlace && (
-        <div className="flex items-center justify-between gap-2 rounded-xl bg-navy-50 px-4 py-2 text-sm text-navy-900">
-          <span>Viewing {first.viewingPlace}</span>
-          <Button variant="ghost" size="sm" onClick={() => setPlaceId(undefined)}>Back to my area</Button>
-        </div>
-      )}
-      <div className="grid gap-2 lg:grid-cols-[1fr_1fr_auto]">
+      {/* Rule 4.11.9: persistent while a place is chosen by hand. */}
+      <PlaceBanner />
+      <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
         <Input aria-label="What are you looking for?" placeholder={SEARCH_HINT[kind]} value={q} onChange={(e) => setQ(e.target.value)} />
-        <PlacePicker value={placeId} onChange={setPlaceId} />
-        <Button variant="outline" onClick={locate}><Crosshair className="h-4 w-4" />Use my location</Button>
+        <PlaceChip className="sm:max-w-64" />
       </div>
-      {gpsMsg && <p className="text-caption">{gpsMsg}</p>}
 
       {/* BO 9.3 / Rule 5.7.1: All plus the six types as quick chips, single choice. */}
       {kind === "OPPORTUNITY" && (
@@ -133,12 +121,12 @@ export function ItemsBrowse({ kind, hrefBase }: { kind: SharedItemKind; hrefBase
           <label htmlFor="it-sort" className="text-meta">Sort</label>
           <Select id="it-sort" value={effectiveSort} onChange={(e) => setSort(e.target.value as ItemSort)}>
             {[...(q.trim() ? (["RELEVANCE"] as ItemSort[]) : []), ...cfg.options].map((s) => (
-              <option key={s} value={s} disabled={s === "NEAREST" && !first?.hasAnchor}>{ITEM_SORT_LABEL[s]}</option>
+              <option key={s} value={s} disabled={s === "NEAREST" && !origin}>{ITEM_SORT_LABEL[s]}</option>
             ))}
           </Select>
         </div>
       </div>
-      {!first?.hasAnchor && first && <p className="text-caption">Choose a place to sort by distance.</p>}
+      {!origin && first && <p className="text-caption">Choose a city to sort by distance.</p>}
 
       {chips.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
@@ -157,7 +145,7 @@ export function ItemsBrowse({ kind, hrefBase }: { kind: SharedItemKind; hrefBase
       ) : query.isError ? (
         <ErrorState onRetry={() => query.refetch()} />
       ) : cards.length === 0 ? (
-        <EmptyState title={`No live ${plural} ${first?.viewingPlace ? `in ${first.viewingPlace} ` : ""}yet`} description="Try a wider place or fewer filters." action={placeId ? <Button variant="outline" onClick={() => setPlaceId(undefined)}>Back to my area</Button> : undefined} />
+        <PlaceEmptyState filtersActive={chips.length > 0} onClearFilters={() => setFilters({ reach: "ALL", oppType: filters.oppType })} />
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -229,7 +217,7 @@ export function ItemsBrowse({ kind, hrefBase }: { kind: SharedItemKind; hrefBase
               <p className="text-caption">In person and online items show under both.</p>
             </fieldset>
           )}
-          <Field label="Distance" htmlFor="it-radius" hint={radiusApplies ? undefined : "Choose a city or use your location to filter by distance."}>
+          <Field label="Distance" htmlFor="it-radius" hint={radiusApplies ? undefined : "Choose a city to filter by distance."}>
             <Select id="it-radius" disabled={!radiusApplies} value={filters.radiusKm ?? ""} onChange={(e) => set({ radiusKm: e.target.value ? Number(e.target.value) : undefined })}>
               <option value="">Any distance</option>
               {RADII.map((r) => <option key={r} value={r}>Within {r} km</option>)}

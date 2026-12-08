@@ -12,6 +12,7 @@ async function setup() {
   const prisma: any = {
     report: { findFirst: jest.fn().mockResolvedValue(null), findUnique: jest.fn(), create: jest.fn(), updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
     reportAction: { create: jest.fn() },
+    violation: { create: jest.fn() },
     review: { findUnique: jest.fn(), update: jest.fn(), aggregate: jest.fn().mockResolvedValue({ _avg: { rating: 5 }, _count: { _all: 1 } }) },
     business: { update: jest.fn() },
   };
@@ -51,6 +52,8 @@ describe("ReportsService", () => {
     expect(prisma.review.update).toHaveBeenCalledWith({ where: { id: "t1" }, data: { status: "REMOVED", removedReason: "Spam" } });
     expect(prisma.report.updateMany.mock.calls[0][0].data).toMatchObject({ status: "RESOLVED", decidedById: "a1" });
     expect(prisma.reportAction.create).toHaveBeenCalled();
+    // A removal is one step on the owner's ladder (Account Detail).
+    expect(prisma.violation.create).toHaveBeenCalledWith({ data: expect.objectContaining({ userId: "author", reportId: "r1", reason: "Spam" }) });
     expect(audit.recordInTx).toHaveBeenCalledWith(prisma, expect.objectContaining({ action: "REPORT_REMOVE", resourceId: "r1" }));
     expect(notifications.notify).toHaveBeenCalledWith("author", expect.objectContaining({ category: "REPORTS" }));
     expect(res).toMatchObject({ reportStatus: "RESOLVED", targetStatus: "REMOVED" });

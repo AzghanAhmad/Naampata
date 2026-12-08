@@ -1,3 +1,5 @@
+import { parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js";
+
 /** Calling codes, E.164 helpers and a generic (length-based) validator. Numbers are stored as +<code><digits>. */
 export interface Country { iso: string; name: string; dial: string }
 
@@ -44,3 +46,27 @@ export function toE164(iso: string, national: string): string {
 
 /** Generic E.164 check: + then 7-15 digits in total, first digit not 0. */
 export const isE164 = (v: string) => /^\+[1-9]\d{6,14}$/.test(v);
+
+/**
+ * BL 4.7.1 display: the one way a number is shown to people. NANP (+1) reads "+1 512-555-0101";
+ * every other country uses the international format ("+92 42 35550103"). The stored E.164 and the tel: link never change.
+ * A value that is not stored with a "+" is read with `defaultIso` (the listing's country); anything unreadable is returned as is.
+ */
+export function formatPhoneDisplay(value: string | null | undefined, defaultIso?: string): string {
+  const raw = (value ?? "").trim();
+  if (!raw) return "";
+  try {
+    const p = parsePhoneNumberFromString(raw, raw.startsWith("+") ? undefined : (defaultIso?.toUpperCase() as CountryCode | undefined));
+    if (!p || !p.isPossible()) return raw;
+    if (p.countryCallingCode === "1" && p.nationalNumber.length === 10) { const n = p.nationalNumber; return `+1 ${n.slice(0, 3)}-${n.slice(3, 6)}-${n.slice(6)}`; }
+    return p.formatInternational();
+  } catch {
+    return raw;
+  }
+}
+
+/** Normalised E.164 for storing; undefined when the text is not a possible number in that region. */
+export function normalizeE164(value: string, defaultIso?: string): string | undefined {
+  const p = parsePhoneNumberFromString(value.trim(), value.trim().startsWith("+") ? undefined : (defaultIso?.toUpperCase() as CountryCode | undefined));
+  return p?.isPossible() ? p.number : undefined;
+}

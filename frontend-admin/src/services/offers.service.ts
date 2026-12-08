@@ -20,6 +20,7 @@ interface AdminOfferApi {
   daysBought: number;
   daysUsed: number;
   removedReason: string | null;
+  heldReason?: string | null;
   media: { url: string }[];
   business: { id: string; name: string };
 }
@@ -47,6 +48,7 @@ const toRow = (o: AdminOfferApi): OfferRow => ({
   daysBought: o.daysBought,
   daysUsed: o.daysUsed,
   reason: o.removedReason ?? undefined,
+  heldReason: o.heldReason ?? undefined,
 });
 
 const joinNote = (reason: string, note?: string) => [reason, note?.trim()].filter(Boolean).join(": ").slice(0, 500);
@@ -77,8 +79,8 @@ export const offersService = {
     }
     const id = input.offerId;
     switch (input.kind) {
-      case "approve": await api.post(`/listings/${id}/approve`, { note: joinNote(input.reason, input.note) }); break;
-      case "restore": await api.post(`/listings/${id}/restore`, { note: joinNote(input.reason, input.note) }); break;
+      case "approve": await api.post(`/listings/${id}/approve`, { reason: joinNote(input.reason, input.note) }); break;
+      case "restore": await api.post(`/listings/${id}/restore`, { reason: joinNote(input.reason, input.note) }); break;
       case "decline": await api.post(`/listings/${id}/decline`, { reason: joinNote(input.reason, input.note) }); break;
       case "suspend": await api.post(`/listings/${id}/remove`, { reason: joinNote(input.reason, input.note) }); break;
     }

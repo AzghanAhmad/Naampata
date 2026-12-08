@@ -8,7 +8,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { Badge, Button, Card, CardBody, ConfirmDialog, EmptyState, ErrorState, Field, Input, LoadMore, Modal, Notice, Skeleton, toast, type BadgeTone } from "@/components/ui";
 import { affiliateService } from "@/services/affiliate.service";
 import { errorMessage } from "@/lib/api-client";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatPhone } from "@/lib/format";
 import { AF, AF_MESSAGES, PRICE_TIER_LABEL, type AffiliateSettings } from "@/constants/affiliate";
 import { bankSchema, formatCnic, type BankForm } from "./validation";
 import type { AffiliateProfile, Payout, Referral, ReferralState } from "@/types/affiliate";
@@ -176,7 +176,7 @@ export function DetailsCard({ p, s, canEdit }: { p: AffiliateProfile; s: Affilia
         <h2 className="text-section-title">My details</h2>
         {/* AF 4.3 shows these in full to their owner. */}
         <dl className="grid gap-3 text-sm sm:grid-cols-2">
-          <div><dt className="text-caption">WhatsApp number</dt><dd>{p.phone}</dd></div>
+          <div><dt className="text-caption">WhatsApp number</dt><dd>{formatPhone(p.phone)}</dd></div>
           <div><dt className="text-caption">CNIC</dt><dd>{formatCnic(p.cnic)}</dd></div>
           <div><dt className="text-caption">IBAN</dt><dd className="break-all">{p.iban}</dd></div>
           <div><dt className="text-caption">Account holder</dt><dd>{p.accountHolder}</dd></div>

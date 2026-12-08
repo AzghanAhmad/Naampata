@@ -3,7 +3,8 @@ import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagg
 import { Audience, ClientInfo, ClientInfoValue, CurrentUser, OptionalAuth, Permissions, Public } from "../common/decorators";
 import { PERMISSIONS } from "../common/constants/permissions";
 import type { Principal } from "../common/interfaces/principal";
-import { ReasonDto, OptionalNoteDto } from "../businesses/dto/misc.dto";
+import { ReasonDto, ApproveDto } from "../businesses/dto/misc.dto";
+import { OpenLogService } from "../audit/open-log.service";
 import { ListingsService } from "./listings.service";
 import { CreateListingDto, UpdateListingDto } from "./dto/listing-fields.dto";
 import { ListingQueryDto, MyListingsQueryDto } from "./dto/listing-query.dto";
@@ -12,7 +13,10 @@ import { ListingQueryDto, MyListingsQueryDto } from "./dto/listing-query.dto";
 @ApiBearerAuth()
 @Controller("listings")
 export class ListingsController {
-  constructor(private readonly listings: ListingsService) {}
+  constructor(
+    private readonly listings: ListingsService,
+    private readonly opens: OpenLogService,
+  ) {}
 
   @Post()
   @Audience("USER")
@@ -43,8 +47,13 @@ export class ListingsController {
   @ApiOperation({ summary: "One listing: public when live, full for the business team and admins" })
   @ApiResponse({ status: 200, description: "Listing" })
   @ApiResponse({ status: 404, description: "Not found or not public" })
-  findOne(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() user?: Principal) {
-    return this.listings.findOne(id, user);
+  async findOne(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() user?: Principal, @ClientInfo() client?: ClientInfoValue) {
+    const listing = await this.listings.findOne(id, user);
+    // An admin opening an item (offer, event, auction, opportunity) is investigation access: ITEM_OPENED, repeats within 60 s collapse.
+    if (user?.type === "ADMIN" && user.permissions.includes(PERMISSIONS.LISTING_READ)) {
+      await this.opens.logOpen(user, "ITEM_OPENED", "Item", id, client, { metadata: { kind: (listing as { kind?: string }).kind } });
+    }
+    return listing;
   }
 
   @Patch(":id")
@@ -95,10 +104,10 @@ export class ListingsController {
   @HttpCode(200)
   @Audience("ADMIN")
   @Permissions(PERMISSIONS.LISTING_MODERATE)
-  @ApiOperation({ summary: "Admin: approve a pending listing (it becomes LIVE; public once it has paid days)" })
+  @ApiOperation({ summary: "Admin: approve a pending listing (reason required; it becomes LIVE; public once it has paid days)" })
   @ApiResponse({ status: 200, description: "Listing LIVE" })
-  adminApprove(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() admin: Principal, @Body() dto: OptionalNoteDto, @ClientInfo() c: ClientInfoValue) {
-    return this.listings.adminApprove(id, admin, dto.note, c.ipAddress, c.userAgent);
+  adminApprove(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() admin: Principal, @Body() dto: ApproveDto, @ClientInfo() c: ClientInfoValue) {
+    return this.listings.adminApprove(id, admin, dto.reason, c.ipAddress, c.userAgent);
   }
 
   @Post(":id/decline")
@@ -115,9 +124,9 @@ export class ListingsController {
   @HttpCode(200)
   @Audience("ADMIN")
   @Permissions(PERMISSIONS.LISTING_MODERATE)
-  @ApiOperation({ summary: "Admin: restore a removed listing" })
+  @ApiOperation({ summary: "Admin: restore a removed listing (reason required)" })
   @ApiResponse({ status: 200, description: "Listing restored" })
-  adminRestore(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() admin: Principal, @Body() dto: OptionalNoteDto, @ClientInfo() c: ClientInfoValue) {
-    return this.listings.adminRestore(id, admin, dto.note, c.ipAddress, c.userAgent);
+  adminRestore(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() admin: Principal, @Body() dto: ApproveDto, @ClientInfo() c: ClientInfoValue) {
+    return this.listings.adminRestore(id, admin, dto.reason, c.ipAddress, c.userAgent);
   }
 }

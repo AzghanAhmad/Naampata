@@ -97,8 +97,8 @@ export const marketingService = {
     return getCampaign(id);
   },
 
-  async setPaused(paused: boolean): Promise<MarketingStatus> {
-    await api.post(paused ? "/marketing/pause" : "/marketing/restart");
+  async setPaused(paused: boolean, reason: string): Promise<MarketingStatus> {
+    await api.post(paused ? "/marketing/pause" : "/marketing/restart", { reason });
     return this.status();
   },
 };

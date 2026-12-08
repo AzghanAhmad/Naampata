@@ -46,3 +46,7 @@ export function useListingAction(onDone?: () => void) {
     onError: (e) => toast.error("Action not applied", errorMessage(e)),
   });
 }
+
+/** The category tree for the "Correct category" dialog. */
+export const useCategoryTree = (enabled = true) =>
+  useQuery({ queryKey: ["categories", "tree"], queryFn: () => listingsService.categories(), enabled, staleTime: 5 * 60_000, refetchInterval: false });

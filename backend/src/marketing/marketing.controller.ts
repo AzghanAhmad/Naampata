@@ -4,6 +4,7 @@ import { Throttle } from "@nestjs/throttler";
 import { Audience, ClientInfo, ClientInfoValue, CurrentUser, Permissions, Public } from "../common/decorators";
 import { PERMISSIONS } from "../common/constants/permissions";
 import type { Principal } from "../common/interfaces/principal";
+import { ReasonRequiredDto } from "../common/dto/reason.dto";
 import { CampaignReportQueryDto, CreateCampaignDto, SendCampaignDto, UnsubscribeDto, UpdateCampaignDto } from "./dto/marketing.dto";
 import { MarketingService } from "./marketing.service";
 
@@ -68,15 +69,15 @@ export class MarketingController {
   @Post("pause")
   @ApiOperation({ summary: "Emergency switch: pause all marketing email" })
   @ApiResponse({ status: 201, description: "Paused." })
-  pause(@CurrentUser() admin: Principal, @ClientInfo() client: ClientInfoValue) {
-    return this.marketing.pause(admin, client);
+  pause(@CurrentUser() admin: Principal, @Body() dto: ReasonRequiredDto, @ClientInfo() client: ClientInfoValue) {
+    return this.marketing.pause(admin, dto.reason, client);
   }
 
   @Post("restart")
   @ApiOperation({ summary: "Restart marketing email after a pause" })
   @ApiResponse({ status: 201, description: "Restarted." })
-  restart(@CurrentUser() admin: Principal, @ClientInfo() client: ClientInfoValue) {
-    return this.marketing.restart(admin, client);
+  restart(@CurrentUser() admin: Principal, @Body() dto: ReasonRequiredDto, @ClientInfo() client: ClientInfoValue) {
+    return this.marketing.restart(admin, dto.reason, client);
   }
 
   @Get("report")

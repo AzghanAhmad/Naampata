@@ -11,8 +11,12 @@ interface AuditDto {
   actorId: string | null;
   actorType: "USER" | "ADMIN" | "SYSTEM";
   roleUsed: string | null;
+  /** The admin name, resolved by the API. */
+  actorName?: string | null;
   action: string;
   resourceType: string;
+  /** Offer, Event, Auction, Opportunity, Business listing... resolved by the API; older rows stored an item as "Listing". */
+  resourceLabel?: string;
   resourceId: string | null;
   oldValue: unknown;
   newValue: unknown;
@@ -41,8 +45,29 @@ async function adminNames(): Promise<Map<string, string>> {
   return byId;
 }
 
+/** Readable names for the actions an admin looks for; anything else becomes words ("USER_SUSPENDED" -> "User suspended"). */
+export const ACTION_LABELS: Record<string, string> = {
+  ACCOUNT_OPENED: "Account opened (investigation access)",
+  LISTING_OPENED: "Business listing opened (investigation access)",
+  ITEM_OPENED: "Item opened (investigation access)",
+  CHAT_OPENED: "Chat opened (investigation access)",
+  ACCOUNT_NOTE_ADDED: "Admin note added",
+  LISTING_APPROVED: "Item approved",
+  LISTING_DECLINED: "Item declined",
+  LISTING_REMOVED: "Item removed",
+  LISTING_RESTORED: "Item restored",
+  BUSINESS_PLAN_RESET: "Plan reset to Free (maintenance)",
+};
+
+export function actionLabel(action: string): string {
+  if (ACTION_LABELS[action]) return ACTION_LABELS[action];
+  const t = action.toLowerCase().replace(/_/g, " ");
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
 function actorLabel(r: AuditDto, byId: Map<string, string>): string {
   if (r.actorType === "SYSTEM" || !r.actorId) return "System";
+  if (r.actorName) return r.actorName;
   const known = r.actorType === "ADMIN" ? byId.get(r.actorId) : undefined;
   return known ?? `${r.actorType === "ADMIN" ? "Admin" : "User"} ${r.actorId.slice(0, 8)}`;
 }
@@ -60,7 +85,8 @@ function toRow(r: AuditDto, byId: Map<string, string>): AuditRow {
     adminName: actorLabel(r, byId),
     roleUsed: r.roleUsed ? roleDisplayName(r.roleUsed) : "—",
     action: r.action,
-    target: r.resourceId ? `${r.resourceType} ${r.resourceId}` : r.resourceType,
+    actionLabel: actionLabel(r.action),
+    target: r.resourceId ? `${r.resourceLabel ?? r.resourceType} ${r.resourceId}` : (r.resourceLabel ?? r.resourceType),
     oldValue: show(r.oldValue),
     newValue: show(r.newValue),
     reason: r.reason ?? undefined,

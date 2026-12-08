@@ -49,6 +49,13 @@ export class UsersService {
       },
     });
     if (!user) throw new NotFoundException("Account not found.");
+    // AL 4.5: when the country may be changed again (24 hours after the last change).
+    let lastCountryChange: { createdAt: Date } | null = null;
+    try {
+      lastCountryChange = await this.prisma.auditLog.findFirst({ where: { action: "ACCOUNT_COUNTRY_CHANGED", resourceType: "User", resourceId: userId, createdAt: { gte: new Date(Date.now() - COUNTRY_WINDOW_MS) } }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
+    } catch {
+      /* the cooldown note is optional; the API still enforces the limit */
+    }
     return {
       id: user.id,
       email: user.email,
@@ -57,6 +64,7 @@ export class UsersService {
       lastName: user.lastName,
       displayName: user.displayName,
       countryCode: user.countryCode,
+      countryChangeAvailableAt: lastCountryChange ? new Date(lastCountryChange.createdAt.getTime() + COUNTRY_WINDOW_MS) : null,
       phone: user.phone,
       status: user.status,
       marketingOptIn: user.marketingOptIn,
@@ -87,8 +95,10 @@ export class UsersService {
     }
     const countryChanged = dto.countryCode !== undefined && dto.countryCode !== current.countryCode;
     if (countryChanged) {
+      const known = await this.prisma.country.findUnique({ where: { code: dto.countryCode! }, select: { code: true } });
+      if (!known) throw new BadRequestException("Choose a country from the list.");
       const recent = await this.prisma.auditLog.count({ where: { action: "ACCOUNT_COUNTRY_CHANGED", resourceType: "User", resourceId: principal.id, createdAt: { gte: new Date(now - COUNTRY_WINDOW_MS) } } });
-      if (recent > 0) throw tooMany("Your country can be changed once every 24 hours.", "COUNTRY_CHANGE_LIMIT");
+      if (recent > 0) throw tooMany("You can change your country once every 24 hours.", "COUNTRY_CHANGE_LIMIT");
     }
     const phoneChanged = dto.phone !== undefined && dto.phone !== current.phone;
 

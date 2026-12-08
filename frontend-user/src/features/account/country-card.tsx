@@ -45,6 +45,7 @@ export function CountryCard({ user }: { user: User }) {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <Field label="Country" htmlFor="ct-country" className="flex-1" hint="You can change this once every 24 hours.">
             <Select id="ct-country" value={value} disabled={!!lockedUntil} onChange={(e) => setValue(e.target.value)}>
+              {!user.countryCode && <option value="">Choose your country</option>}
               {countries.data?.map((c) => (
                 <option key={c.code} value={c.code}>
                   {c.name}
@@ -52,7 +53,7 @@ export function CountryCard({ user }: { user: User }) {
               ))}
             </Select>
           </Field>
-          <Button disabled={value === user.countryCode || !!lockedUntil} onClick={() => setConfirming(true)}>
+          <Button disabled={!value || value === user.countryCode || !!lockedUntil} onClick={() => setConfirming(true)}>
             Change
           </Button>
         </div>

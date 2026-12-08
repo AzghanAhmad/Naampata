@@ -31,7 +31,7 @@ export type BusinessStatus = "DRAFT" | "PENDING" | "LIVE" | "DEACTIVATED" | "SUS
 export type ListingKind = "OFFER" | "EVENT" | "AUCTION" | "OPPORTUNITY";
 export type ListingStatus = "DRAFT" | "PENDING" | "SCHEDULED" | "LIVE" | "CANCELLED" | "ENDED" | "ARCHIVED" | "REMOVED" | "DELETED";
 export type ReviewStatus = "CHECKING" | "PUBLISHED" | "REMOVED" | "DELETED";
-export type ReportTargetType = "BUSINESS" | "LISTING" | "REVIEW" | "USER";
+export type ReportTargetType = "BUSINESS" | "LISTING" | "REVIEW" | "USER" | "REQUEST" | "CHAT";
 export type ReportStatus = "OPEN" | "UNDER_REVIEW" | "RESOLVED" | "DISMISSED" | "ESCALATED";
 export type AppealStatus = "SUBMITTED" | "UNDER_REVIEW" | "UPHELD" | "OVERTURNED";
 export type ReportReason = "FAKE_OR_MISLEADING" | "SPAM" | "SCAM" | "INAPPROPRIATE" | "COPYRIGHT" | "BANNED_OR_REGULATED" | "DEAD_OR_UNSAFE_LINK" | "OTHER";
@@ -79,6 +79,8 @@ export const rawReviewId = (id: string) => id.slice(REVIEW_ITEM_PREFIX.length);
 export function featureOfTarget(type: ReportTargetType, kind?: ListingKind): Feature {
   if (type === "BUSINESS") return "listing";
   if (type === "REVIEW") return "review";
+  if (type === "REQUEST") return "request";
+  if (type === "CHAT") return "chat";
   if (type === "LISTING") return KIND_TO_TYPE[kind ?? "OFFER"];
   return "listing";
 }
@@ -88,6 +90,8 @@ export function targetHref(type: ReportTargetType, id: string): string {
   if (type === "BUSINESS") return `/listings/${id}`;
   if (type === "LISTING") return `/items/${id}`;
   if (type === "REVIEW") return `/items/${reviewItemId(id)}`;
+  // A request or a chat has no page of its own in the panel: the card holds everything.
+  if (type === "REQUEST" || type === "CHAT") return "/queues/review";
   return `/accounts/${id}`;
 }
 
@@ -136,4 +140,55 @@ export interface BackendUserRef {
   id: string;
   displayName: string;
   email?: string;
+}
+
+/* ------------------------------------------------------------------------------------------------
+ * History rows: the action in words, with the old and new value (AP 4.7, BL 11.2)
+ * ---------------------------------------------------------------------------------------------- */
+
+/** "LIVE" -> "Live", "FREE" -> "Free"; other text is shown as stored. */
+function plainValue(v: unknown): string {
+  if (typeof v === "string" && /^[A-Z][A-Z0-9_]+$/.test(v)) return humanizeKey(v);
+  return show(v);
+}
+
+const KEY_LABEL: Record<string, string> = { plan: "Plan", status: "Status", category: "Category", lat: "Latitude", lng: "Longitude", daysBought: "Paid days" };
+const HIDDEN_KEYS = new Set(["categoryId"]);
+
+/** "Plan: Free → Paid" lines from an audit row's old and new values. Keys that did not change are left out. */
+export function describeChange(oldValue: unknown, newValue: unknown): string {
+  const o = oldValue && typeof oldValue === "object" && !Array.isArray(oldValue) ? (oldValue as Record<string, unknown>) : {};
+  const n = newValue && typeof newValue === "object" && !Array.isArray(newValue) ? (newValue as Record<string, unknown>) : {};
+  const keys = [...new Set([...Object.keys(o), ...Object.keys(n)])].filter((k) => !HIDDEN_KEYS.has(k));
+  const lines: string[] = [];
+  if ("lat" in n && "lng" in n) {
+    const pin = (v: Record<string, unknown>) => (typeof v.lat === "number" && typeof v.lng === "number" ? `${v.lat.toFixed(5)}, ${v.lng.toFixed(5)}` : "not set");
+    return `Pin: ${pin(o)} → ${pin(n)}`;
+  }
+  for (const k of keys) {
+    if (JSON.stringify(o[k]) === JSON.stringify(n[k])) continue;
+    if (!(k in o) && !(k in n)) continue;
+    lines.push(`${KEY_LABEL[k] ?? humanizeKey(k)}: ${plainValue(o[k])} → ${plainValue(n[k])}`);
+  }
+  return lines.join("; ");
+}
+
+export interface BackendHistoryRow {
+  id: string;
+  action: string;
+  createdAt: string;
+  actorName: string;
+  oldValue: unknown;
+  newValue: unknown;
+  reason: string | null;
+  note: string | null;
+}
+
+const actionWords = (action: string) => {
+  const w = action.toLowerCase().replace(/_/g, " ");
+  return w.charAt(0).toUpperCase() + w.slice(1);
+};
+
+export function historyText(r: Pick<BackendHistoryRow, "action" | "oldValue" | "newValue" | "reason" | "note">): string {
+  return [actionWords(r.action), describeChange(r.oldValue, r.newValue), r.reason, r.note].filter(Boolean).join(" · ");
 }

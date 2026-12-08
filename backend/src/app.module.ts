@@ -23,6 +23,8 @@ import { SearchModule } from "./search/search.module";
 import { ReviewsModule } from "./reviews/reviews.module";
 import { ReportsModule } from "./reports/reports.module";
 import { AppealsModule } from "./appeals/appeals.module";
+import { CsamModule } from "./csam/csam.module";
+import { AffiliatesModule } from "./affiliates/affiliates.module";
 import { AdminModule } from "./admin/admin.module";
 import { RolesModule } from "./roles/roles.module";
 import { PermissionsModule } from "./permissions/permissions.module";
@@ -37,6 +39,7 @@ import { SystemModule } from "./system/system.module";
 import { RequestsModule } from "./requests/requests.module";
 import { EngagementModule } from "./engagement/engagement.module";
 import { ChatsModule } from "./chats/chats.module";
+import { StorePricesModule } from "./store-prices/store-prices.module";
 
 @Module({
   imports: [
@@ -89,6 +92,9 @@ import { ChatsModule } from "./chats/chats.module";
     RequestsModule,
     EngagementModule,
     ChatsModule,
+    StorePricesModule,
+    CsamModule,
+    AffiliatesModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

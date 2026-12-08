@@ -3,7 +3,7 @@ import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiResponse, ApiTags } from
 import { Audience, ClientInfo, ClientInfoValue, CurrentUser, Permissions } from "../common/decorators";
 import { PERMISSIONS } from "../common/constants/permissions";
 import type { Principal } from "../common/interfaces/principal";
-import { CreateRoleDto, SetRolePermissionsDto, UpdateRoleDto } from "./dto/role.dto";
+import { CreateRoleDto, RetireRoleDto, SetRolePermissionsDto, UpdateRoleDto } from "./dto/role.dto";
 import { RolesService } from "./roles.service";
 
 @ApiTags("Roles")
@@ -47,8 +47,8 @@ export class RolesController {
   @ApiResponse({ status: 200, description: "Role retired" })
   @ApiResponse({ status: 403, description: "Built-in roles cannot be deleted" })
   @ApiResponse({ status: 409, description: "Still held by admins; the holders are listed" })
-  remove(@CurrentUser() me: Principal, @Param("id", ParseUUIDPipe) id: string, @ClientInfo() client: ClientInfoValue) {
-    return this.roles.remove(me, id, client);
+  remove(@CurrentUser() me: Principal, @Param("id", ParseUUIDPipe) id: string, @Body() dto: RetireRoleDto, @ClientInfo() client: ClientInfoValue) {
+    return this.roles.remove(me, id, dto.reason, client);
   }
 
   @Get(":id/permissions")
@@ -65,6 +65,6 @@ export class RolesController {
   @ApiResponse({ status: 200, description: "Permissions replaced" })
   @ApiResponse({ status: 403, description: "Built-in roles cannot be edited" })
   setPermissions(@CurrentUser() me: Principal, @Param("id", ParseUUIDPipe) id: string, @Body() dto: SetRolePermissionsDto, @ClientInfo() client: ClientInfoValue) {
-    return this.roles.setPermissions(me, id, dto.permissions, client);
+    return this.roles.setPermissions(me, id, dto.permissions, dto.reason, client);
   }
 }

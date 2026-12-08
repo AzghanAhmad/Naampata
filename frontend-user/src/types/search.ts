@@ -10,6 +10,9 @@ export interface SearchPlace {
   placeId?: string;
   placeName?: string;
   placeKind?: "CITY" | "REGION";
+  /** For a city: the region it sits in, so "City, Region" can be shown and "Widen to <region>" needs no extra call. */
+  regionId?: string;
+  regionName?: string;
   /** True when the place comes from the device location, not a hand pick (S 3.2.8). Never persisted. */
   viaGps?: boolean;
 }
@@ -24,6 +27,18 @@ export interface SearchFilters {
   priceRange?: PriceRange[];
   amenities?: string[];
   experience?: 5 | 10;
+  workModes?: string[];
+  sellsTo?: string[];
+}
+
+/** Result counts per filter value for the current search; a missing or 0 value cannot give results (S 4.5.8). */
+export interface SearchFacets {
+  priceRange: Record<string, number>;
+  amenities: Record<string, number>;
+  workModes: Record<string, number>;
+  sellsTo: Record<string, number>;
+  experience: { "5": number; "10": number };
+  openNow: number;
 }
 
 export interface SearchQuery {
@@ -38,6 +53,7 @@ export interface SearchResultPage extends CursorPage<ListingSummary> {
   /** "Nearby" and "Also available" groups; a heading shows only when its group has results. */
   groups: { nearby: string[]; alsoAvailable: string[] };
   didYouMean?: string;
+  facets?: SearchFacets;
 }
 
 export type SuggestionKind = "DID_YOU_MEAN" | "BUSINESS" | "CATEGORY" | "PRODUCT" | "POPULAR" | "SEARCH";

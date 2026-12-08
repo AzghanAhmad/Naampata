@@ -9,6 +9,8 @@ import { errorMessage } from "@/lib/api-client";
 import { formatDate, formatDateTime, formatNumber } from "@/lib/format";
 import type { AccountDetail } from "@/types/account";
 import { useAccountActivity } from "../hooks/use-accounts";
+import { formatPhoneDisplay } from "@/lib/phone";
+import { ExtrasCards } from "./account-extras";
 
 function Sessions({ accountId }: { accountId: string }) {
   const activity = useAccountActivity(accountId);
@@ -46,7 +48,7 @@ export function AccountOverview({ account }: { account: AccountDetail }) {
               { label: "Display name", value: account.displayName },
               { label: "Full name", value: [account.firstName, account.lastName].filter(Boolean).join(" ") || "—" },
               { label: "Account ID", value: <span className="font-mono">{account.id}</span> },
-              { label: "Phone", value: account.phone ?? "—" },
+              { label: "Phone", value: account.phone ? formatPhoneDisplay(account.phone) : "—" },
               { label: "Email", value: `${account.email} (${account.emailVerified ? "verified" : "unverified"})` },
               { label: "Country", value: account.countryCode ? (COUNTRY_NAME[account.countryCode] ?? account.countryCode) : "—" },
               { label: "Joined", value: formatDate(account.createdAt) },
@@ -93,6 +95,8 @@ export function AccountOverview({ account }: { account: AccountDetail }) {
           />
         </CardBody>
       </Card>
+
+      {account.extras && <ExtrasCards account={account} extras={account.extras} />}
 
       <Card>
         <CardHeader title="Sign-in and marketing" description="Read-only." />

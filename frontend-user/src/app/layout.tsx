@@ -4,16 +4,19 @@ import "./globals.css";
 import { Providers } from "./providers";
 import { CookieConsent } from "@/components/layout/cookie-consent";
 import { SiteStatusBanner } from "@/components/layout/site-status-banner";
-import { env } from "@/config/env";
+import { SITE_URL, absoluteUrl } from "@/constants/site-url";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
+const DESCRIPTION = "Find trusted local businesses, contact them directly, read reviews and post what you need.";
+
 export const metadata: Metadata = {
-  metadataBase: new URL(env.siteUrl),
-  title: { default: "NAAMPATA — Find local businesses near you", template: "%s · NAAMPATA" },
-  description: "Find trusted local businesses, contact them directly, read reviews and post what you need.",
-  openGraph: { siteName: "NAAMPATA", type: "website", locale: "en" },
-  twitter: { card: "summary_large_image" },
+  metadataBase: new URL(SITE_URL),
+  title: { default: "NAAMPATA - Find local businesses near you", template: "%s | NAAMPATA" },
+  description: DESCRIPTION,
+  // The share image comes from app/opengraph-image.tsx and app/twitter-image.tsx, so every page carries it.
+  openGraph: { siteName: "NAAMPATA", type: "website", locale: "en", title: "NAAMPATA - Find local businesses near you", description: DESCRIPTION, images: [{ url: absoluteUrl("/opengraph-image") }] },
+  twitter: { card: "summary_large_image", title: "NAAMPATA - Find local businesses near you", description: DESCRIPTION, images: [absoluteUrl("/opengraph-image")] },
 };
 
 export const viewport: Viewport = { themeColor: "#0b1f3a" };

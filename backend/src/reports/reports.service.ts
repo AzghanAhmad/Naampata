@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional } from "@nestjs/common";
-import { Prisma, ReportStatus } from "@prisma/client";
+import { Prisma, ReportReason, ReportStatus } from "@prisma/client";
 import { AuditService } from "../audit/audit.service";
 import { ClientInfoValue } from "../common/decorators";
 import type { Principal } from "../common/interfaces/principal";
@@ -8,6 +8,8 @@ import { NotificationsService } from "../notifications/notifications.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { CreateReportDto, ListReportsQueryDto, ReportActionDto, UpdateReportDto } from "./dto/reports.dto";
 import { ACTION_TO_PRISMA, REASONS_BY_ACTION } from "./report-reasons";
+import { CsamService } from "../csam/csam.service";
+import { ReportContextService } from "./report-context.service";
 import { CatalogDocsService } from "../catalog/catalog-docs.service";
 import { isRemoved, loadTarget, removeTarget, requireTarget, restoreTarget, TargetInfo } from "./report-targets";
 import { assertReportTransition, OPEN_REPORT_STATUSES } from "./report-transitions";
@@ -24,6 +26,8 @@ export class ReportsService {
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
     @Optional() private readonly catalog?: CatalogDocsService,
+    @Optional() private readonly csam?: CsamService,
+    @Optional() private readonly context?: ReportContextService,
   ) {}
 
   /** Anyone may report; a signed-in user may have only one open report per target. */
@@ -41,17 +45,23 @@ export class ReportsService {
       data: { reporterId, targetType: dto.targetType, targetId: dto.targetId, reason: dto.reason, note: dto.note?.trim() || null, weight: reporterWeight(reporter) },
       select: { id: true, status: true, createdAt: true },
     });
+    // A child-safety report also opens a case in the CSAM queue (AP 4.16).
+    if (dto.reason === ReportReason.CHILD_SAFETY) await this.csam?.createFromReport({ id: report.id, targetType: dto.targetType, targetId: dto.targetId });
     return report;
   }
 
   async list(query: ListReportsQueryDto) {
+    const extra = this.context ? await this.context.filterWhere({ threshold: query.threshold, country: query.country }) : undefined;
+    const empty = extra === null;
     const where: Prisma.ReportWhereInput = {
       status: query.status,
       targetType: query.targetType,
       targetId: query.targetId,
       reason: query.reason,
       createdAt: query.from || query.to ? { gte: query.from, lte: query.to } : undefined,
+      ...(extra ? { AND: [extra] } : {}),
     };
+    if (empty) return paginated([], 0, query);
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.report.findMany({
         where,
@@ -61,7 +71,9 @@ export class ReportsService {
       }),
       this.prisma.report.count({ where }),
     ]);
-    return paginated(rows, total, query);
+    // Review Queue card extras: account age, trust score, prior violations, reporter trust, threshold, paid days paused since (AP 4.2).
+    const ctx = this.context ? await this.context.forRows(rows.map((r) => ({ id: r.id, reporterId: r.reporterId, targetType: r.targetType, targetId: r.targetId }))) : new Map();
+    return paginated(rows.map((r) => ({ ...r, context: ctx.get(r.id) ?? null })), total, query);
   }
 
   async get(id: string) {
@@ -157,6 +169,10 @@ export class ReportsService {
         if (res.count !== 1) throw new ConflictException("Someone else changed this report. Reload it.");
       }
       await tx.reportAction.create({ data: { reportId: id, adminId: admin.id, action: ACTION_TO_PRISMA[dto.action], reason: dto.reason, note: dto.note?.trim() || null } });
+      // A recorded violation or a removal puts one step on the owner's ladder (shown on Account Detail, AP 4.6).
+      if (target.ownerId && (dto.action === "RECORD_VIOLATION" || dto.action === "REMOVE")) {
+        await tx.violation.create({ data: { userId: target.ownerId, kind: "WARNING", reason: dto.reason, reportId: id, targetType: target.type, targetId: target.id, recordedById: admin.id } });
+      }
       await this.audit.recordInTx(tx, {
         actorId: admin.id,
         actorType: "ADMIN",
@@ -175,6 +191,8 @@ export class ReportsService {
       return { status: next ?? report.status, targetStatus };
     });
 
+    // "Escalate to CSAM" opens a case in the CSAM queue (AP 4.4); the same hook the child-safety report reason uses.
+    if (dto.action === "ESCALATE") await this.csam?.createFromReport({ id: report.id, targetType: target.type, targetId: target.id });
     this.notifyOwner(target, dto);
     return { id, action: dto.action, reportStatus: outcome.status, targetStatus: outcome.targetStatus };
   }

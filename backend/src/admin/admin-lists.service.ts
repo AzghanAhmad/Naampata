@@ -1,6 +1,10 @@
 import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
+import { PERMISSIONS } from "../common/constants/permissions";
+import type { Principal } from "../common/interfaces/principal";
+import { SETTING_REGISTRY } from "../settings/settings.registry";
 import { orderByOf, pageArgs, paginated } from "../common/utils/pagination";
+import { withEffectiveStatus } from "../listings/listing-lifecycle.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ListAppealsQueryDto, ListBusinessesQueryDto, ListListingsQueryDto, ListReportsQueryDto, ListReviewsQueryDto } from "./dto/admin-lists.dto";
 
@@ -13,7 +17,7 @@ export class AdminListsService {
   constructor(private readonly prisma: PrismaService) {}
 
   /** Counters only; no chart data on Home (AP 4.1). */
-  async dashboard() {
+  async dashboard(caller?: Pick<Principal, "roles" | "permissions">) {
     const [openReports, openAppeals, openSupportTickets, businessesPendingApproval, users, businesses, listings, reviewsChecking, openAlerts, pendingPosts] = await Promise.all([
       this.prisma.report.count({ where: { status: { in: ["OPEN", "UNDER_REVIEW", "ESCALATED"] } } }),
       this.prisma.appeal.count({ where: { status: { in: ["SUBMITTED", "UNDER_REVIEW"] } } }),
@@ -27,7 +31,18 @@ export class AdminListsService {
       // Posts of every kind (offer, event, auction, opportunity) waiting for an admin decision: they join the Review Queue.
       this.prisma.listing.count({ where: { status: "PENDING" } }),
     ]);
-    return { openReports, openAppeals, openSupportTickets, businessesPendingApproval, users, businesses, listings, reviewsChecking, openAlerts, pendingPosts, generatedAt: new Date() };
+    // AP 4.1 tiles. CSAM flags are for Super Admin and CSAM Reviewer only: everyone else gets null, never a number.
+    const mayCsam = !!caller && (caller.roles.includes("SUPER_ADMIN") || caller.permissions.includes(PERMISSIONS.CSAM_REVIEW));
+    const [pendingBanConfirmations, csamFlags, valveRow] = await Promise.all([
+      this.prisma.violation.count({ where: { kind: "BAN", confirmedAt: null } }),
+      mayCsam ? this.prisma.csamCase.count({ where: { status: "OPEN" } }) : Promise.resolve(null),
+      this.prisma.platformSetting.findUnique({ where: { key: "QUEUE_VALVE_ITEMS" } }),
+    ]);
+    // The valve is automatic (Rulebook 7.8): when the open queue reaches QUEUE_VALVE_ITEMS, Threshold A rises. THROTTLED shows that it has.
+    const limit = typeof valveRow?.value === "number" ? valveRow.value : (SETTING_REGISTRY.get("QUEUE_VALVE_ITEMS")?.default as number);
+    const queueSize = openReports + reviewsChecking + pendingPosts + businessesPendingApproval;
+    const queueValve = { state: queueSize >= limit ? ("THROTTLED" as const) : ("OPEN" as const), openItems: queueSize, limit };
+    return { openReports, openAppeals, openSupportTickets, businessesPendingApproval, users, businesses, listings, reviewsChecking, openAlerts, pendingPosts, pendingBanConfirmations, csamFlags, queueValve, generatedAt: new Date() };
   }
 
   async businesses(q: ListBusinessesQueryDto) {
@@ -70,14 +85,14 @@ export class AdminListsService {
         ...pageArgs(q),
         select: {
           id: true, title: true, slug: true, kind: true, status: true, visibleFrom: true, visibleUntil: true, startsAt: true, endsAt: true, createdAt: true, updatedAt: true,
-          reachLevel: true, reachPlace: true, reachCountries: true, reachCityOther: true, daysBought: true, daysUsed: true, removedReason: true,
+          reachLevel: true, reachPlace: true, reachCountries: true, reachCityOther: true, daysBought: true, daysUsed: true, removedReason: true, heldReason: true,
           media: { select: { url: true }, orderBy: { sortOrder: "asc" }, take: 1 },
           business: { select: { id: true, name: true, ownerId: true, owner: { select: { id: true, displayName: true } }, location: { select: { countryCode: true, cityName: true } } } },
         },
       }),
       this.prisma.listing.count({ where }),
     ]);
-    return paginated(rows, total, q);
+    return paginated(rows.map((r) => withEffectiveStatus(r)), total, q);
   }
 
   async reviews(q: ListReviewsQueryDto) {

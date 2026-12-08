@@ -41,6 +41,11 @@ enum RoleScope {
   ADMIN
 }
 
+enum EmailCodePurpose {
+  JOIN
+  RESET_PASSWORD
+}
+
 enum TokenPurpose {
   EMAIL_VERIFICATION
   PASSWORD_RESET
@@ -56,6 +61,12 @@ enum BusinessStatus {
   DORMANT
   REJECTED
   DELETED
+}
+
+enum PlanSource {
+  STORE
+  TEST_SWITCH
+  SEED
 }
 
 enum PlanTier {
@@ -106,6 +117,8 @@ enum ReportTargetType {
   LISTING
   REVIEW
   USER
+  REQUEST
+  CHAT
 }
 
 enum ReportReason {
@@ -116,6 +129,7 @@ enum ReportReason {
   COPYRIGHT
   BANNED_OR_REGULATED
   DEAD_OR_UNSAFE_LINK
+  CHILD_SAFETY
   OTHER
 }
 
@@ -238,14 +252,24 @@ model User {
   deletedAt            DateTime?
   /// Set while an admin has restricted this account from posting Requests (AL 6.4).
   requestsRestrictedAt DateTime?
+  /// First time the account signed in with Google / Apple (set by the sign-in flow; null = not linked).
+  googleLinkedAt       DateTime?
+  appleLinkedAt        DateTime?
+  /// Affiliate code the person came in with at sign-up, if any.
+  referredByCode       String?
   createdAt            DateTime   @default(now())
   updatedAt            DateTime   @updatedAt
 
   profile           UserProfile?
+  violations        Violation[]
+  adminNotes        AdminNote[]
+  storePurchases    StorePurchase[]
   roles             UserRole[]
   sessions          Session[]
+  affiliate         Affiliate?
   pinMapLoads       PinMapLoad[]
   verifications     VerificationToken[]
+  emailCodes        EmailCode[]
   business          Business?                @relation("BusinessOwner")
   memberships       BusinessMember[]
   reviews           Review[]
@@ -353,6 +377,23 @@ model VerificationToken {
   @@index([expiresAt])
 }
 
+/// One-time 6-digit codes sent by email (AL 6.1). Only a hash is stored; the id is the "challenge" the screen holds.
+model EmailCode {
+  id        String           @id @default(uuid()) @db.Uuid
+  purpose   EmailCodePurpose
+  userId    String           @db.Uuid
+  codeHash  String
+  attempts  Int              @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose, createdAt])
+  @@index([expiresAt])
+}
+
 model LoginAttempt {
   id          String    @id @default(uuid()) @db.Uuid
   email       String
@@ -436,10 +477,13 @@ model UserRole {
 // ───────────────────────────── places ─────────────────────────────
 
 model Country {
-  code      String   @id @db.VarChar(2)
-  name      String
-  slug      String   @unique
-  createdAt DateTime @default(now())
+  code       String   @id @db.VarChar(2)
+  name       String
+  slug       String   @unique
+  createdAt  DateTime @default(now())
+  /// GeoNames id (countryInfo.txt); set by the GeoNames importer.
+  geonameId  Int?     @unique
+  population BigInt?
 
   regions Region[]
   cities  City[]
@@ -450,6 +494,10 @@ model Region {
   countryCode String   @db.VarChar(2)
   name        String
   createdAt   DateTime @default(now())
+  /// GeoNames id and admin1 code (admin1CodesASCII.txt); set by the GeoNames importer.
+  geonameId   Int?     @unique
+  admin1Code  String?  @db.VarChar(20)
+  asciiName   String?
 
   country Country @relation(fields: [countryCode], references: [code], onDelete: Restrict)
   cities  City[]
@@ -471,6 +519,13 @@ model City {
   hidden         Boolean  @default(false)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+  /// GeoNames import (cities1000.txt): id, ordering population, ascii and alternate names for search, district (admin2) name.
+  geonameId      Int?     @unique
+  population     Int?
+  asciiName      String?
+  alternateNames String?
+  admin2Code     String?  @db.VarChar(80)
+  districtName   String?
 
   country   Country            @relation(fields: [countryCode], references: [code], onDelete: Restrict)
   region    Region?            @relation(fields: [regionId], references: [id], onDelete: SetNull)
@@ -480,6 +535,7 @@ model City {
   @@unique([countryCode, slug])
   @@index([name])
   @@index([regionId])
+  @@index([countryCode, population])
 }
 
 model Area {
@@ -521,6 +577,9 @@ model Business {
   description     String?
   status          BusinessStatus @default(DRAFT)
   plan            PlanTier       @default(FREE)
+  /// How the plan became what it is: STORE (verified purchase, planSourceRef = StorePurchase id), TEST_SWITCH (free switch for testing) or SEED. Read-only for admins.
+  planSource      PlanSource?
+  planSourceRef   String?
   categoryId      String?        @db.Uuid
   contactEmail    String?
   contactPhone    String?
@@ -725,14 +784,18 @@ model Listing {
   searchTerms    String[]      @default([])
   details        Json          @default("{}")
   removedReason  String?
+  /// Set when an automatic check (content filter, banned words, link rules) holds the post for an admin. Null when the post simply waits for approval.
+  heldReason     String?
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
-  business Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  category ListingCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  media    ListingMedia[]
-  reviews  Review[]
-  views    ListingView[]
+  business   Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  category   ListingCategory?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  media      ListingMedia[]
+  reviews    Review[]
+  views      ListingView[]
+  versions   ListingVersion[]
+  daysLedger ListingDaysEntry[]
 
   @@index([businessId])
   @@index([kind, status])
@@ -1369,4 +1432,208 @@ model RateLimitOverride {
 
   @@index([userId, endedAt])
   @@index([endedAt, createdAt])
+}
+
+// ───────────────────────────── CSAM queue and affiliates ─────────────────────────────
+
+enum CsamSource {
+  SCAN
+  REPORT
+}
+
+enum CsamStatus {
+  OPEN
+  CONFIRMED
+  CLEARED
+}
+
+/// A flagged-image case. Cases come from a scanner (none exists yet) or from a user report with reason CHILD_SAFETY.
+/// The image is never copied here: only its address, shown blurred to the CSAM Reviewer, every open audited.
+model CsamCase {
+  id             String     @id @default(uuid()) @db.Uuid
+  source         CsamSource
+  status         CsamStatus @default(OPEN)
+  listingId      String?    @db.Uuid
+  businessId     String?    @db.Uuid
+  imageUrl       String?
+  reportId       String?    @unique @db.Uuid
+  detectedAt     DateTime   @default(now())
+  decidedById    String?    @db.Uuid
+  decidedAt      DateTime?
+  note           String?
+  escalationNote String?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  @@index([status, detectedAt])
+}
+
+enum AffiliateStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+}
+
+enum AffiliatePayoutStatus {
+  PENDING
+  HELD
+  PAID
+}
+
+model Affiliate {
+  id                 String          @id @default(uuid()) @db.Uuid
+  userId             String          @unique @db.Uuid
+  code               String          @unique
+  status             AffiliateStatus @default(PENDING)
+  signups            Int             @default(0)
+  referredBusinesses Int             @default(0)
+  /// Commission earned so far, in whole units of the payout currency.
+  earned             Int             @default(0)
+  statusNote         String?
+  decidedById        String?         @db.Uuid
+  decidedAt          DateTime?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  user    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payouts AffiliatePayout[]
+
+  @@index([status])
+}
+
+model AffiliatePayout {
+  id            String                @id @default(uuid()) @db.Uuid
+  affiliateId   String                @db.Uuid
+  /// YYYY-MM
+  month         String
+  gross         Int
+  status        AffiliatePayoutStatus @default(PENDING)
+  holdReason    String?
+  bankReference String?
+  paidAt        DateTime?
+  paidById      String?               @db.Uuid
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+
+  affiliate Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+
+  @@unique([affiliateId, month])
+  @@index([status, month])
+}
+
+// ───────────────────────────── store prices ─────────────────────────────
+
+/// Saved copy of the app-store price for one country, entered by an admin exactly as shown in the store (SP 4.2.3). Never invented or seeded.
+model StorePrice {
+  id           String   @id @default(uuid()) @db.Uuid
+  countryCode  String   @unique @db.VarChar(2)
+  currency     String   @db.VarChar(3)
+  /// Minor units (cents), for example 499 for 4.99.
+  monthlyMinor Int
+  yearlyMinor  Int
+  source       String   @default("STORE")
+  savedAt      DateTime @default(now())
+  updatedBy    String?  @db.Uuid
+}
+
+enum ListingDaysType {
+  BOUGHT
+  USED
+  PAUSED
+  ADDED_BACK
+  ADMIN_ADDED
+  ADMIN_REMOVED
+}
+
+/// One saved state of an item: written on create, on every update and when it is sent for approval (AP 4.8).
+model ListingVersion {
+  id        String   @id @default(uuid()) @db.Uuid
+  listingId String   @db.Uuid
+  version   Int
+  snapshot  Json
+  /// The user or admin who made the change (null for the backfilled first version).
+  changedBy String?  @db.Uuid
+  changedAt DateTime @default(now())
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([listingId, version])
+  @@index([listingId, changedAt])
+}
+
+/// Paid-days ledger of an item. Existing days become one opening BOUGHT/USED entry (note "Opening balance").
+model ListingDaysEntry {
+  id        String          @id @default(uuid()) @db.Uuid
+  listingId String          @db.Uuid
+  type      ListingDaysType
+  days      Int
+  note      String?
+  actorId   String?         @db.Uuid
+  createdAt DateTime        @default(now())
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId, createdAt])
+}
+
+// ───────────────────────────── account detail (AP 4.6) ─────────────────────────────
+
+enum ViolationKind {
+  WARNING
+  STRIKE
+  BAN
+}
+
+/// A recorded rule violation against an account. Feeds the ladder and the trust score (see src/admin/trust-score.ts).
+/// A BAN stays "pending" (confirmedAt null) until a second admin confirms it.
+model Violation {
+  id            String            @id @default(uuid()) @db.Uuid
+  userId        String            @db.Uuid
+  kind          ViolationKind     @default(WARNING)
+  reason        String
+  reportId      String?           @db.Uuid
+  targetType    ReportTargetType?
+  targetId      String?           @db.Uuid
+  recordedById  String?           @db.Uuid
+  confirmedAt   DateTime?
+  confirmedById String?           @db.Uuid
+  createdAt     DateTime          @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([kind, confirmedAt])
+}
+
+/// Internal note an admin wrote about an account. Never shown to the person.
+model AdminNote {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @db.Uuid
+  authorId   String   @db.Uuid
+  authorName String
+  body       String
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+/// A verified app-store purchase (Apple / Google). Written only by the store hook, read-only in the admin panel. A plan becomes PAID only from one of these.
+model StorePurchase {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @db.Uuid
+  businessId  String?  @db.Uuid
+  store       String
+  productId   String
+  amountMinor Int
+  currency    String   @db.VarChar(3)
+  status      String   @default("VERIFIED")
+  purchasedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purchasedAt])
+  @@index([businessId])
 }

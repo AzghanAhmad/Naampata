@@ -85,7 +85,7 @@ export class CatalogDocsService {
     if (clean.length === 0) throw new BadRequestException("Every action needs at least one reason.");
     if (clean.some((r) => r.length > 120)) throw new BadRequestException("A reason is 120 characters at most.");
     const key = DOC.reasons(id);
-    const row = await this.write(principal, key, { reasons: clean }, "REASON_LIST_CHANGED", id, client);
+    const row = await this.write(principal, key, { reasons: clean }, "REASON_LIST_CHANGED", id, undefined, client);
     return { id, reasons: clean, updatedAt: row.updatedAt.toISOString() };
   }
 
@@ -101,7 +101,7 @@ export class CatalogDocsService {
     const s = subject.trim();
     const b = body.trim();
     if (!s || !b) throw new BadRequestException("A template needs a subject and a text.");
-    const row = await this.write(principal, DOC.template(id), { subject: s, body: b }, "TEMPLATE_EDITED", id, client);
+    const row = await this.write(principal, DOC.template(id), { subject: s, body: b }, "TEMPLATE_EDITED", id, undefined, client);
     return this.template(row, await this.adminNames([principal.id]));
   }
 
@@ -113,7 +113,7 @@ export class CatalogDocsService {
   }
 
   /** One action publishes the next version and marks it material or small. */
-  async publishLegal(principal: Principal, id: string, change: "material" | "small", body: string, client?: ClientInfoValue): Promise<LegalView> {
+  async publishLegal(principal: Principal, id: string, change: "material" | "small", body: string, reason: string, client?: ClientInfoValue): Promise<LegalView> {
     if (id === "lg-affiliate-policy") throw new BadRequestException("This page stays reserved and unpublished.");
     const text = body.trim();
     if (!text) throw new BadRequestException("The page text cannot be empty.");
@@ -130,7 +130,7 @@ export class CatalogDocsService {
         create: { key, value: next as unknown as Prisma.InputJsonValue, version, updatedById: principal.id },
         update: { value: next as unknown as Prisma.InputJsonValue, version, updatedById: principal.id },
       });
-      await this.audit.recordInTx(tx, { ...adminActor(principal, client), action: "LEGAL_PAGE_PUBLISHED", resourceType: "LegalPage", resourceId: id, oldValue: old ? { version: old.version } : undefined, newValue: { version, change } });
+      await this.audit.recordInTx(tx, { ...adminActor(principal, client), action: "LEGAL_PAGE_PUBLISHED", resourceType: "LegalPage", resourceId: id, oldValue: old ? { version: old.version } : undefined, newValue: { version, change }, reason });
       return this.legal(id, next);
     });
     return view;
@@ -163,7 +163,7 @@ export class CatalogDocsService {
     }
   }
 
-  async setEmergency(principal: Principal, which: string, on: boolean, client?: ClientInfoValue): Promise<EmergencyView> {
+  async setEmergency(principal: Principal, which: string, on: boolean, reason: string, client?: ClientInfoValue): Promise<EmergencyView> {
     if (!(EMERGENCY_SWITCHES as readonly string[]).includes(which)) throw new BadRequestException("Unknown switch.");
     const sw = which as EmergencySwitch;
     if (sw === "marketing") throw new BadRequestException("Marketing email is paused and restarted from the Marketing page (POST /marketing/pause).");
@@ -183,6 +183,7 @@ export class CatalogDocsService {
         oldValue: { paused: current[SWITCH_FIELD[sw]] },
         newValue: { paused: on },
         note: SWITCH_LABEL[sw],
+        reason,
       });
     });
     this.emergencyCache = null;
@@ -191,7 +192,7 @@ export class CatalogDocsService {
 
   /* ---- helpers ---- */
 
-  private async write(principal: Principal, key: string, value: Record<string, unknown>, action: string, resourceId: string, client?: ClientInfoValue) {
+  private async write(principal: Principal, key: string, value: Record<string, unknown>, action: string, resourceId: string, reason: string | undefined, client?: ClientInfoValue) {
     return this.prisma.$transaction(async (tx) => {
       const old = await tx.adminDocument.findUnique({ where: { key } });
       const row = await tx.adminDocument.upsert({
@@ -199,7 +200,7 @@ export class CatalogDocsService {
         create: { key, value: value as Prisma.InputJsonValue, updatedById: principal.id },
         update: { value: value as Prisma.InputJsonValue, version: { increment: 1 }, updatedById: principal.id },
       });
-      await this.audit.recordInTx(tx, { ...adminActor(principal, client), action, resourceType: key.split(":")[0], resourceId, oldValue: old?.value, newValue: value });
+      await this.audit.recordInTx(tx, { ...adminActor(principal, client), action, resourceType: key.split(":")[0], resourceId, oldValue: old?.value, newValue: value, reason });
       return row;
     });
   }

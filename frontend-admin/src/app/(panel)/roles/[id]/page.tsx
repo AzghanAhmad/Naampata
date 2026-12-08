@@ -44,7 +44,7 @@ export default function RoleDetailPage() {
                 role={r}
                 takenNames={(roles.data ?? []).filter((x) => x.id !== r.id).map((x) => x.name)}
                 pending={update.isPending}
-                onSubmit={(v) => update.mutate({ id: r.id, input: v, current: r })}
+                onSubmit={(v, reason) => update.mutate({ id: r.id, input: v, current: r, reason })}
               />
             </>
           )

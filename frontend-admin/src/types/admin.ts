@@ -38,6 +38,8 @@ export interface AddAdminInput {
   name: string;
   email: string;
   roleIds: string[];
+  /** Stored in the audit row (client point 29). */
+  reason: string;
 }
 
 /** AP 12.4: per admin, per week. Admins are staff, not users, so names are shown. */

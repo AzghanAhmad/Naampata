@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
-import { IsBoolean, IsEmail, IsNotEmpty, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
+import { IsBoolean, IsEmail, IsNotEmpty, IsOptional, IsString, Matches, MaxLength, MinLength } from "class-validator";
 import { PASSWORD_MAX, PASSWORD_MIN } from "../auth.constants";
 
 const lower = ({ value }: { value: unknown }) => (typeof value === "string" ? value.trim().toLowerCase() : value);
@@ -36,6 +36,18 @@ export class RegisterDto {
   @ApiProperty({ description: "Marketing email consent, recorded separately from the terms (AL 3.1)." })
   @IsBoolean()
   marketingOptIn: boolean;
+
+  @ApiPropertyOptional({ example: "PK", description: "Region from the device or browser setting (AL 3.1 step 7); the visitor IP is the fallback." })
+  @IsOptional()
+  @IsString()
+  @MaxLength(8)
+  regionHint?: string;
+
+  @ApiPropertyOptional({ description: "Affiliate code from the referral link the visitor came in with. Ignored when it is not a real code." })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  referralCode?: string;
 }
 
 export class GoogleLoginDto {
@@ -44,6 +56,12 @@ export class GoogleLoginDto {
   @IsNotEmpty()
   @MaxLength(4000)
   credential: string;
+
+  @ApiPropertyOptional({ example: "PK", description: "Region from the device setting, used only when this creates an account." })
+  @IsOptional()
+  @IsString()
+  @MaxLength(8)
+  regionHint?: string;
 }
 
 export class AppleLoginDto {
@@ -64,6 +82,12 @@ export class AppleLoginDto {
   @IsString()
   @MaxLength(60)
   lastName?: string;
+
+  @ApiPropertyOptional({ example: "PK", description: "Region from the device setting, used only when this creates an account." })
+  @IsOptional()
+  @IsString()
+  @MaxLength(8)
+  regionHint?: string;
 }
 
 export class LoginDto {
@@ -105,7 +129,7 @@ export class ForgotPasswordDto {
 }
 
 export class ResetPasswordDto {
-  @ApiProperty({ description: "Token from the reset email link." })
+  @ApiProperty({ description: "Reset ticket returned by verify-reset-code." })
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
@@ -174,4 +198,36 @@ export class LoginResponseDto extends TokenPairDto {
 
 export class MessageDto {
   @ApiProperty() message: string;
+}
+
+export class VerifyCodeDto {
+  @ApiProperty({ description: "The challenge id from the screen that sent the code." })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(64)
+  challengeId: string;
+
+  @ApiProperty({ example: "123456" })
+  @Transform(trim)
+  @Matches(/^[0-9]{6}$/, { message: "code must be 6 digits" })
+  code: string;
+}
+
+export class ResendCodeDto {
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(64)
+  challengeId: string;
+}
+
+export class CodeChallengeDto {
+  @ApiProperty() challengeId: string;
+  @ApiProperty({ example: "a•••@gmail.com" }) maskedEmail: string;
+  @ApiProperty({ enum: ["SENT", "DELAYED"] }) delivery: "SENT" | "DELAYED";
+  @ApiProperty({ description: "Codes sent for this screen in the last hour." }) sends: number;
+}
+
+export class ResetTicketDto {
+  @ApiProperty() resetToken: string;
 }

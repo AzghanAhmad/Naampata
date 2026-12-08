@@ -8,12 +8,12 @@ import { ClipboardPlus, SlidersHorizontal, WifiOff, X } from "lucide-react";
 import { Button, ButtonLink, CardSkeleton, Drawer, EmptyState, ErrorState, LoadMore, Select } from "@/components/ui";
 import { ListingCard } from "@/components/business/listing-card";
 import { PlaceSelector } from "@/components/search/place-selector";
+import { PlaceBanner } from "@/components/search/place-context";
 import { FilterPanel } from "./filter-panel";
 import { useSearchResults } from "./use-search-results";
-import { SEARCH_EXTRA_FILTERS_AVAILABLE } from "@/constants/features";
 import { DEFAULT_RADIUS_KM, SORTS, activeFilterCount, parseSearchParams, toSearchParams, type BusinessSearchFilters, type SearchUrlState } from "./search-params";
 import { usePlaceStore } from "@/stores/place.store";
-import { requestLocation, useLocationStore } from "@/stores/location.store";
+import { browserLocationDenied, requestLocation, useLocationStore } from "@/stores/location.store";
 import { useCategories } from "@/hooks/use-categories";
 import { ApiError } from "@/lib/api-client";
 import { resultCount } from "@/lib/format";
@@ -67,6 +67,7 @@ export function SearchResultsView() {
   const also = hasPlace ? items.filter((i) => !nearbyIds.has(i.id)) : [];
   const total = pages[0]?.total;
   const didYouMean = pages[0]?.didYouMean;
+  const facets = pages[0]?.facets;
   const error = results.error instanceof ApiError ? results.error : null;
   const staleCursor = results.isFetchNextPageError && error?.code === "STALE_CURSOR";
   const rateLimited = error?.status === 429;
@@ -82,7 +83,12 @@ export function SearchResultsView() {
   useEffect(() => {
     if (asked.current || handPlace.placeId || permission !== "never") return;
     asked.current = true;
-    void requestLocation();
+    // A refusal that is already on record (browser setting) must stay quiet: the "Location is off" box shows only after
+    // the person taps Nearest or Use my location (S 3.5.5).
+    void browserLocationDenied().then((denied) => {
+      if (denied) useLocationStore.getState().set({ permission: "denied" });
+      else void requestLocation();
+    });
   }, [handPlace.placeId, permission]);
 
   // Results load on scroll as well as through the "Load more" button (Rulebook 12.2, web difference 5).
@@ -149,7 +155,8 @@ export function SearchResultsView() {
             {results.isLoading ? "Searching…" : total !== undefined ? `${resultCount(total)} ${total === 1 ? "business" : "businesses"}` : null}
             {place.placeName ? ` in ${place.placeName}` : ""}
           </p>
-          {/* TODO(spec): the viewing banner shown while a place is chosen (Rulebook 4.11.9) is not in this spec's text. */}
+          {/* Rulebook 4.11.9: "Viewing [place] · Back to my area" while the place is a hand pick. */}
+          <PlaceBanner className="mt-3" />
           {didYouMean && (
             <p className="mt-2 text-sm">
               Did you mean{" "}
@@ -175,8 +182,8 @@ export function SearchResultsView() {
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Filters">
-        <Chip active={!!f.openNow} onClick={() => setFilters({ ...f, openNow: !f.openNow || undefined })}>Open now</Chip>
-        {SEARCH_EXTRA_FILTERS_AVAILABLE && <Chip active={!!f.onlineNow} onClick={() => setFilters({ ...f, onlineNow: !f.onlineNow || undefined })}>Online now</Chip>}
+        <Chip active={!!f.openNow} disabled={!!facets && !f.openNow && facets.openNow === 0} onClick={() => setFilters({ ...f, openNow: !f.openNow || undefined })}>Open now</Chip>
+        <Chip active={!!f.onlineNow} disabled={!!facets && !f.onlineNow && facets.openNow === 0} onClick={() => setFilters({ ...f, onlineNow: !f.onlineNow || undefined })}>Online now</Chip>
         {chips.map((c) => (
           <button key={c.key} type="button" onClick={c.remove} aria-label={`Remove filter ${c.label}`} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-navy-900 bg-navy-900 px-3 text-sm font-medium text-white">
             {c.label}
@@ -204,7 +211,7 @@ export function SearchResultsView() {
         <aside className="hidden lg:block">
           <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto rounded-2xl border border-line bg-surface p-5 shadow-card">
             <h2 className="mb-4 text-card-title">Filters</h2>
-            <FilterPanel filters={f} radiusEnabled={radiusEnabled} hasCity={place.placeKind === "CITY"} onChange={setFilters} />
+            <FilterPanel filters={f} radiusEnabled={radiusEnabled} hasCity={place.placeKind === "CITY"} onChange={setFilters} facets={facets} />
           </div>
         </aside>
 
@@ -273,7 +280,7 @@ export function SearchResultsView() {
         title="Filters"
         footer={<Button className="w-full" onClick={() => setFiltersOpen(false)}>Show results</Button>}
       >
-        <FilterPanel filters={f} radiusEnabled={radiusEnabled} hasCity={place.placeKind === "CITY"} onChange={setFilters} />
+        <FilterPanel filters={f} radiusEnabled={radiusEnabled} hasCity={place.placeKind === "CITY"} onChange={setFilters} facets={facets} />
       </Drawer>
     </div>
   );
@@ -294,14 +301,15 @@ function ResultGroup({ title, items }: { title: string; items: ListingSummary[] 
   );
 }
 
-function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+function Chip({ active, onClick, children, disabled }: { active: boolean; onClick: () => void; children: React.ReactNode; disabled?: boolean }) {
   return (
     <button
       type="button"
       aria-pressed={active}
+      disabled={disabled}
       onClick={onClick}
       className={cn(
-        "h-8 rounded-full border px-3.5 text-sm font-medium transition-colors",
+        "h-8 rounded-full border px-3.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
         active ? "border-navy-900 bg-navy-900 text-white" : "border-line bg-surface text-ink hover:border-slate-300",
       )}
     >

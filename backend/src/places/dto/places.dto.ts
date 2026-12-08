@@ -14,6 +14,18 @@ export class PlacesQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsUUID()
   regionId?: string;
+
+  @ApiPropertyOptional({ maxLength: 80, description: "Only cities of this region: a region id or its name" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  region?: string;
+
+  @ApiPropertyOptional({ maxLength: 80, description: "Exact city slug" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  slug?: string;
 }
 
 export class CreateCountryDto {

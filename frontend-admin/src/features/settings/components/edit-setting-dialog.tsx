@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { AlertTriangle, ArrowRight } from "lucide-react";
-import { Button, Field, Input, Modal, Notice } from "@/components/ui";
+import { Button, Field, Input, Modal, Notice, Select } from "@/components/ui";
 import { errorMessage } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import { parseSettingValue } from "@/services/settings.service";
@@ -27,6 +27,8 @@ export function EditSettingDialog({ setting, onClose }: { setting: PlatformSetti
   const update = useUpdateSetting(onClose);
 
   const isList = Array.isArray(setting.raw);
+  const isSwitch = typeof setting.raw === "boolean" || /^(On|Off)$/.test(setting.value);
+  const isApprovalSwitch = setting.key === "REQUIRE_POST_APPROVAL";
   const parsed = parseSettingValue(setting.raw, value);
   const invalid = value.trim() === "" ? "Enter a value" : parsed === null ? (isList ? "Enter at least one value, separated by commas or “·”" : "Enter a whole number") : undefined;
   const unchanged = value.trim() === setting.value;
@@ -85,8 +87,20 @@ export function EditSettingDialog({ setting, onClose }: { setting: PlatformSetti
             hint={isList ? "Separate the values with commas or “·”." : undefined}
             required
           >
-            <Input id="setting-value" value={value} onChange={(e) => { setValue(e.target.value); previewMutation.reset(); }} inputMode={isList ? "text" : "numeric"} invalid={Boolean(invalid) || previewMutation.isError} />
+            {isSwitch ? (
+              <Select id="setting-value" value={value} onChange={(e) => { setValue(e.target.value); previewMutation.reset(); }}>
+                <option value="On">On</option>
+                <option value="Off">Off</option>
+              </Select>
+            ) : (
+              <Input id="setting-value" value={value} onChange={(e) => { setValue(e.target.value); previewMutation.reset(); }} inputMode={isList ? "text" : "numeric"} invalid={Boolean(invalid) || previewMutation.isError} />
+            )}
           </Field>
+          {isApprovalSwitch && (
+            <Notice tone="info">
+              Off (default): there is no approval queue. The automatic checks (content filter, banned words, link rules, plan limits) decide, and a post goes live at once unless a check flags it; a flagged post waits in the Review Queue as “Held by automatic check”. On: every new offer, event, auction and opportunity, and every material edit, waits for an admin to approve it. A post is still only public while it has paid days.
+            </Notice>
+          )}
           <p className="text-caption">Applies to new evaluations only (Rulebook 1.4.4). Every save creates a new numbered version.</p>
         </div>
       )}

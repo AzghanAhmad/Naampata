@@ -23,6 +23,7 @@ type Dialog =
   | { kind: "stop" }
   | { kind: "close" }
   | { kind: "restart" }
+  | { kind: "approve" }
   | { kind: "reveal" }
   | { kind: "fake" | "clear"; referral: Referral }
   | { kind: "hold"; payout: Payout };
@@ -64,21 +65,23 @@ function StopDialog({ a, onClose }: { a: Affiliate; onClose: () => void }) {
   );
 }
 
-function StateDialog({ a, kind, onClose }: { a: Affiliate; kind: "close" | "restart"; onClose: () => void }) {
-  const m = useAffiliateAction((v: { reason: string; note: string }) => affiliatesService.changeState(a.id, { kind }, v.reason, v.note), kind === "close" ? "Affiliate closed" : "Affiliate restarted", onClose);
+function StateDialog({ a, kind, onClose }: { a: Affiliate; kind: "close" | "restart" | "approve"; onClose: () => void }) {
+  const m = useAffiliateAction((v: { reason: string; note: string }) => affiliatesService.changeState(a.id, { kind }, v.reason, v.note), kind === "close" ? "Affiliate closed" : kind === "approve" ? "Affiliate approved" : "Affiliate restarted", onClose);
   return (
     <AffiliateActionDialog
-      title={`${kind === "close" ? "Close" : "Restart"} ${a.code}`}
+      title={`${kind === "close" ? "Close" : kind === "approve" ? "Approve" : "Restart"} ${a.code}`}
       effect={
-        kind === "close"
-          ? "Treated exactly as Leave: ready money goes out in the next payout whatever the amount, waiting money becomes Not paid (Left the programme), the link is dead and there is no appeal. The person may join again."
+        kind === "approve"
+          ? "The affiliate becomes Active and their link starts to count."
+          : kind === "close"
+            ? "Treated exactly as Leave: ready money goes out in the next payout whatever the amount, waiting money becomes Not paid (Left the programme), the link is dead and there is no appeal. The person may join again."
           : a.state === "Removed"
             ? "Back to Active with a new link and zero strikes. Money that was cancelled stays cancelled; nobody can create a commission by hand."
             : "Back to Active on the same link with zero strikes. Waiting money is paid again from the next payout and a payout row held for the Stop goes back to Listed."
       }
       notice={kind === "close" ? AFFILIATE_NOTICES.close : AFFILIATE_NOTICES.restart}
-      reasons={AFFILIATE_REASONS[kind]}
-      confirmLabel={kind === "close" ? "Close record" : "Restart affiliate"}
+      reasons={AFFILIATE_REASONS[kind === "approve" ? "restart" : kind]}
+      confirmLabel={kind === "close" ? "Close record" : kind === "approve" ? "Approve affiliate" : "Restart affiliate"}
       tone={kind === "close" ? "danger" : "default"}
       pending={m.isPending}
       onClose={onClose}
@@ -175,6 +178,7 @@ export default function AffiliateDetailPage() {
               description={<>{a.accountName} · joined {formatDate(a.joinedAt)}</>}
               actions={
                 <Can permission="MANAGE_AFFILIATE_STATE">
+                  {a.state === "Pending" && <Button variant="navy" onClick={() => setDialog({ kind: "approve" })}>Approve</Button>}
                   {a.state === "Active" && (<><Button variant="danger" onClick={() => setDialog({ kind: "stop" })}>Stop</Button><Button variant="outline" onClick={() => setDialog({ kind: "close" })}>Close</Button></>)}
                   {(a.state === "Stopped" || a.state === "Removed") && <Button variant="navy" onClick={() => setDialog({ kind: "restart" })}>Restart</Button>}
                 </Can>
@@ -265,7 +269,7 @@ export default function AffiliateDetailPage() {
             </div>
 
             {dialog?.kind === "stop" && <StopDialog a={a} onClose={close} />}
-            {(dialog?.kind === "close" || dialog?.kind === "restart") && <StateDialog a={a} kind={dialog.kind} onClose={close} />}
+            {(dialog?.kind === "close" || dialog?.kind === "restart" || dialog?.kind === "approve") && <StateDialog a={a} kind={dialog.kind} onClose={close} />}
             {dialog?.kind === "reveal" && <RevealDialog a={a} onClose={close} onShown={setBank} />}
             {(dialog?.kind === "fake" || dialog?.kind === "clear") && <ReferralDialog a={a} referral={dialog.referral} kind={dialog.kind} onClose={close} />}
             {dialog?.kind === "hold" && <HoldDialog payout={dialog.payout} onClose={close} />}

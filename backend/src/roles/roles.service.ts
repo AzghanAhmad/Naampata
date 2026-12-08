@@ -78,6 +78,7 @@ export class RolesService {
         resourceType: "Role",
         resourceId: role.id,
         newValue: { name, key, permissions: dto.permissions },
+        reason: dto.reason,
       });
       return { id: role.id, key: role.key, name: role.name, description: role.description, isSystem: false, permissions: [...dto.permissions].sort() };
     });
@@ -101,13 +102,14 @@ export class RolesService {
         resourceId: id,
         oldValue: { name: role.name, description: role.description },
         newValue: { name: updated.name, description: updated.description },
+        reason: dto.reason,
       });
       return { id: updated.id, key: updated.key, name: updated.name, description: updated.description, isSystem: updated.isSystem };
     });
   }
 
   /** Retires a custom role. Refused while any admin still holds it. */
-  async remove(principal: Principal, id: string, client?: ClientInfoValue) {
+  async remove(principal: Principal, id: string, reason: string, client?: ClientInfoValue) {
     const role = await this.mustFind(id);
     if (role.isSystem) throw new ForbiddenException(SYSTEM_ROLE_MESSAGE);
     if (role.retiredAt) throw new BadRequestException("This role is already retired.");
@@ -127,6 +129,7 @@ export class RolesService {
         resourceType: "Role",
         resourceId: id,
         oldValue: { name: role.name },
+        reason,
       });
       return { id, retired: true };
     });
@@ -140,7 +143,7 @@ export class RolesService {
   }
 
   /** Replaces a role's whole permission set. Every holder's sessions end so the change applies at once (AP 4.12). */
-  async setPermissions(principal: Principal, id: string, keys: string[], client?: ClientInfoValue) {
+  async setPermissions(principal: Principal, id: string, keys: string[], reason: string, client?: ClientInfoValue) {
     const role = await this.mustFind(id);
     if (role.isSystem) throw new ForbiddenException(SYSTEM_ROLE_MESSAGE);
     if (role.retiredAt) throw new BadRequestException("This role has been retired.");
@@ -162,6 +165,7 @@ export class RolesService {
         resourceId: id,
         oldValue: { permissions: oldKeys },
         newValue: { permissions: newKeys },
+        reason,
         metadata: { holders: adminIds.length, sessionsEnded },
       });
       return { roleId: id, permissions: newKeys, holdersAffected: adminIds.length, sessionsEnded };

@@ -1,12 +1,12 @@
 import { PHONE_REPORT_DEFAULTS, PHONE_REPORT_THRESHOLD_KEY, PHONE_REPORT_WINDOW_DAYS_KEY } from "../businesses/phone-reports";
 /** Named settings from Rulebook 7.8 and the admin panel spec (AP 6.3, AP 4.9). A value that is not named here does not exist (Rulebook 1.4.7). */
-export type SettingType = "int" | "stringList";
+export type SettingType = "int" | "stringList" | "bool";
 
 export interface SettingDef {
   key: string;
   group: string;
   type: SettingType;
-  default: number | string[];
+  default: number | string[] | boolean;
   unit?: string;
   description: string;
   min?: number;
@@ -15,7 +15,10 @@ export interface SettingDef {
 
 const int = (key: string, group: string, def: number, unit: string | undefined, description: string, min = 1, max = 1_000_000): SettingDef => ({ key, group, type: "int", default: def, unit, description, min, max });
 
+const bool = (key: string, group: string, def: boolean, description: string): SettingDef => ({ key, group, type: "bool", default: def, description });
+
 export const SETTING_DEFINITIONS: SettingDef[] = [
+  bool("REQUIRE_POST_APPROVAL", "listings", false, "Hold every new offer, event, auction and opportunity for an admin to approve. Off (the Rulebook default): automatic checks decide, and only a flagged post waits in the Review Queue."),
   int("ADMIN_LOCK_ATTEMPTS", "admin", 5, "attempts", "Wrong sign-in tries that lock an admin account", 1, 50),
   int("ADMIN_LOCK_WINDOW_MIN", "admin", 15, "minutes", "Window in which wrong tries are counted", 1, 1440),
   int("ADMIN_LOCK_MINUTES", "admin", 30, "minutes", "How long a locked admin account stays locked", 1, 10080),
@@ -25,6 +28,8 @@ export const SETTING_DEFINITIONS: SettingDef[] = [
   int("ADMIN_ROLES_MAX", "admin", 20, "roles", "Most custom roles", 1, 200),
   int("ADMIN_PASSWORD_MIN", "admin", 12, "characters", "Shortest admin password", 8, 128),
   int("ALERT_ADMIN_REMOVALS", "alerts", 20, "removals in 24 hours", "Removals by one admin in 24 hours that raise an alert", 1, 1000),
+  int("REPORT_THRESHOLD_A", "queues", 3, "reports", "Open reports on one item that reach Threshold A (the item is flagged in the Review Queue)", 1, 1000),
+  int("REPORT_THRESHOLD_B", "queues", 6, "reports", "Open reports on one item that reach Threshold B (the higher tier in the Review Queue)", 1, 1000),
   int("QUEUE_ALERT_ITEMS", "queues", 30, "items", "Open queue size that alerts the operator"),
   int("QUEUE_VALVE_ITEMS", "queues", 50, "items", "Open queue size at which Threshold A rises automatically"),
   int("BULK_CHANGE_CONFIRM_ITEMS", "queues", 100, "items", "Live items affected before a settings change needs a second confirmation"),
@@ -56,7 +61,11 @@ export const SETTING_DEFINITIONS: SettingDef[] = [
 export const SETTING_REGISTRY: ReadonlyMap<string, SettingDef> = new Map(SETTING_DEFINITIONS.map((d) => [d.key, d]));
 
 /** Returns the cleaned value, or an error message when it does not fit the setting's type and range. */
-export function validateSettingValue(def: SettingDef, value: unknown): { ok: true; value: number | string[] } | { ok: false; message: string } {
+export function validateSettingValue(def: SettingDef, value: unknown): { ok: true; value: number | string[] | boolean } | { ok: false; message: string } {
+  if (def.type === "bool") {
+    if (typeof value !== "boolean") return { ok: false, message: `${def.key} must be true or false.` };
+    return { ok: true, value };
+  }
   if (def.type === "int") {
     if (typeof value !== "number" || !Number.isInteger(value)) return { ok: false, message: `${def.key} must be a whole number.` };
     if (def.min !== undefined && value < def.min) return { ok: false, message: `${def.key} must be at least ${def.min}.` };

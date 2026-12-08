@@ -106,6 +106,12 @@ export interface HomeSummary {
   reviewsChecking: number;
   /** Posts (any kind) waiting for admin approval; they sit in the Review Queue. */
   pendingPosts?: number;
+  /** Bans waiting for a second admin to confirm. */
+  pendingBanConfirmations?: number;
+  /** Open CSAM cases. null unless the caller is Super Admin or a CSAM Reviewer. */
+  csamFlags?: number | null;
+  /** Review queue valve: THROTTLED once the open queue reaches the limit (Threshold A rises automatically). */
+  queueValve?: { state: "OPEN" | "THROTTLED"; openItems: number; limit: number };
   openAlerts: number;
   users: number;
   businesses: number;

@@ -41,8 +41,8 @@ const target = (over: object = {}) => ({ id: "t1", email: "t@x.test", name: "T",
 describe("AdminPeopleService", () => {
   it("refuses to suspend or remove yourself", async () => {
     const { svc } = await make();
-    await expect(svc.suspend(me, "me", undefined)).rejects.toThrow(SELF_MESSAGE);
-    await expect(svc.remove(me, "me", undefined)).rejects.toThrow(ForbiddenException);
+    await expect(svc.suspend(me, "me", "Test reason")).rejects.toThrow(SELF_MESSAGE);
+    await expect(svc.remove(me, "me", "Test reason")).rejects.toThrow(ForbiddenException);
   });
 
   it("refuses to remove the last active Super Admin", async () => {
@@ -50,7 +50,7 @@ describe("AdminPeopleService", () => {
     prisma.adminUser.findUnique.mockResolvedValue(target());
     prisma.adminUserRole.count.mockResolvedValue(1); // target is a super admin
     prisma.adminUser.count.mockResolvedValue(0); // nobody else
-    await expect(svc.remove(me, "t1", undefined)).rejects.toThrow(LAST_SUPER_MESSAGE);
+    await expect(svc.remove(me, "t1", "Test reason")).rejects.toThrow(LAST_SUPER_MESSAGE);
     expect(prisma.adminUser.update).not.toHaveBeenCalled();
   });
 
@@ -70,7 +70,7 @@ describe("AdminPeopleService", () => {
     prisma.role.findMany.mockResolvedValue([{ id: "r-super", key: "SUPER_ADMIN", name: "Super Admin", scope: "ADMIN", retiredAt: null }]);
     prisma.adminUser.findUnique.mockResolvedValue(null);
     prisma.adminUser.count.mockResolvedValue(3);
-    await expect(svc.create(me, { name: "New", email: "n@x.test", roleIds: ["r-super"] })).rejects.toThrow(BadRequestException);
+    await expect(svc.create(me, { name: "New", email: "n@x.test", roleIds: ["r-super"], reason: "Test reason" })).rejects.toThrow(BadRequestException);
     expect(email.send).not.toHaveBeenCalled();
   });
 
@@ -79,19 +79,19 @@ describe("AdminPeopleService", () => {
     prisma.role.findMany.mockResolvedValue([{ id: "r1", key: "SUPPORT_AGENT", name: "Support Agent", scope: "ADMIN", retiredAt: null }]);
     prisma.adminUser.findUnique.mockResolvedValue(null);
     prisma.adminUser.create.mockResolvedValue({ id: "n1", name: "New", email: "n@x.test", status: "INVITED", twoFactorEnabled: false, mustResetPassword: false, lastLoginAt: null, createdAt: new Date(), roles: [] });
-    await svc.create(me, { name: "New", email: "N@X.test", roleIds: ["r1"] });
+    await svc.create(me, { name: "New", email: "N@X.test", roleIds: ["r1"], reason: "Test reason" });
     expect(prisma.adminUser.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ email: "n@x.test", status: "INVITED" }) }));
     const tok = prisma.verificationToken.create.mock.calls[0][0].data;
     expect(tok.purpose).toBe("ADMIN_INVITE");
     expect(tok.expiresAt.getTime() - Date.now()).toBeGreaterThan(23.9 * 3_600_000);
     expect(email.send.mock.calls[0][0].text).toContain("http://admin.test/invite/");
-    expect(audit.recordInTx).toHaveBeenCalledWith(prisma, expect.objectContaining({ action: "ADMIN_INVITED" }));
+    expect(audit.recordInTx).toHaveBeenCalledWith(prisma, expect.objectContaining({ action: "ADMIN_INVITED", reason: "Test reason" }));
   });
 
   it("resets 2FA, clearing the secret and ending sessions", async () => {
     const { svc, prisma, audit } = await make();
     prisma.adminUser.findUnique.mockResolvedValue(target());
-    await svc.reset2fa(me, "t1");
+    await svc.reset2fa(me, "t1", "Lost phone");
     expect(prisma.adminUser.update).toHaveBeenCalledWith({ where: { id: "t1" }, data: { twoFactorSecret: null, twoFactorEnabled: false, recoveryCodeHash: null } });
     expect(prisma.session.updateMany).toHaveBeenCalled();
     expect(audit.recordInTx).toHaveBeenCalledWith(prisma, expect.objectContaining({ action: "ADMIN_2FA_RESET" }));

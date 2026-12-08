@@ -29,6 +29,7 @@ const columns: Column<OfferRow>[] = [
         <div className="min-w-0">
           <p className="font-medium">{o.title}</p>
           {o.reason && <p className="text-caption">{o.reason}</p>}
+          {o.heldReason && <p className="text-caption">Held by automatic check: {o.heldReason}</p>}
         </div>
       </div>
     ),

@@ -32,11 +32,11 @@ function useAdminMutation<V>(fn: (v: V) => Promise<unknown>, success: string, on
 export const useAddAdmin = (onDone?: () => void) =>
   useAdminMutation((v: AddAdminInput) => adminService.add(v), "Invitation sent. The link is valid for 24 hours.", onDone);
 export const useChangeRoles = (onDone?: () => void) =>
-  useAdminMutation((v: { id: string; roleIds: string[] }) => adminService.changeRoles(v.id, v.roleIds), "Roles changed. Their sessions have ended.", onDone);
+  useAdminMutation((v: { id: string; roleIds: string[]; reason: string }) => adminService.changeRoles(v.id, v.roleIds, v.reason), "Roles changed. Their sessions have ended.", onDone);
 export const useAdminAction = (onDone?: () => void) =>
-  useAdminMutation((v: { id: string; action: AdminPersonAction }) => adminService.act(v.id, v.action), "Done and logged.", onDone);
+  useAdminMutation((v: { id: string; action: AdminPersonAction; reason: string }) => adminService.act(v.id, v.action, v.reason), "Done and logged.", onDone);
 
-export const useCreateRole = (onDone?: () => void) => useAdminMutation((v: RoleInput) => rolesService.create(v), "Role created.", onDone);
+export const useCreateRole = (onDone?: () => void) => useAdminMutation((v: RoleInput & { reason: string }) => rolesService.create(v, v.reason), "Role created.", onDone);
 export const useUpdateRole = (onDone?: () => void) =>
-  useAdminMutation((v: { id: string; input: RoleInput; current: Role }) => rolesService.update(v.id, v.input, v.current), "Role saved. Holders' sessions have ended.", onDone);
-export const useRetireRole = (onDone?: () => void) => useAdminMutation((id: string) => rolesService.retire(id), "Role retired.", onDone);
+  useAdminMutation((v: { id: string; input: RoleInput; current: Role; reason: string }) => rolesService.update(v.id, v.input, v.current, v.reason), "Role saved. Holders' sessions have ended.", onDone);
+export const useRetireRole = (onDone?: () => void) => useAdminMutation((v: { id: string; reason: string }) => rolesService.retire(v.id, v.reason), "Role retired.", onDone);

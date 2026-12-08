@@ -52,7 +52,7 @@ export const ACTION_LABELS: Record<ModerationAction, string> = {
   restore: "Restore",
   record_violation: "Record violation",
   remove_reply: "Remove reply",
-  escalate_csam: "Escalate",
+  escalate_csam: "Escalate to CSAM",
   uphold: "Uphold",
   overturn: "Overturn",
   confirm_ban: "Confirm ban",
@@ -74,7 +74,7 @@ export const ACTION_EFFECTS: Record<ModerationAction, string> = {
   restore: "Emergency-hidden item returns; paid days resume.",
   record_violation: "Records that a violation happened without removing content. The system applies the rung.",
   remove_reply: "Removes the reply only; the review stays. The system applies the rung to the listing (RV 11.2).",
-  escalate_csam: "Marks the report Escalated for a senior decision. The item itself is not changed.",
+  escalate_csam: "Marks the report Escalated and opens a case in the CSAM queue. The item itself is not changed.",
   uphold: "The original decision stands. This second decision is final.",
   overturn: "Restores content if still in life and clears the block from the record. Days consumed while hidden are added back.",
   confirm_ban: "Makes the permanent ban final.",
@@ -140,6 +140,51 @@ export const DAYS_REASONS = ["Correcting an error", "Store purchase not applied"
 
 // CH 11.4: exactly three reasons, picked before the chat opens.
 export const CHAT_OPEN_REASONS = ["A report on that chat", "A legal request", "A safety check on a named account or listing"] as const;
+
+/** The text the API stores (3 to 500 characters): the chosen reason, then the optional note. */
+export const joinReason = (reason: string, note?: string): string => [reason, note?.trim()].filter(Boolean).join(": ").slice(0, 500);
+
+// Client point 29: every admin change below carries a reason that the API stores in the audit row.
+// TODO(spec): no list is given in AP 4.4 for these; placeholders that a Super Admin can edit later.
+export const ADMIN_PEOPLE_REASONS = {
+  add: ["New team member", "Replacing a leaver", "Extra cover needed"],
+  reinvite: ["Invite expired", "Email not received", "Sent to a new address"],
+  change_roles: ["Job change", "Access no longer needed", "Extra access needed", "Role set up wrongly"],
+  suspend: ["Security concern", "On leave", "Under review", "Left the team"],
+  unsuspend: ["Back from leave", "Review finished", "Suspended by mistake"],
+  remove: ["Left the team", "Access no longer needed", "Created by mistake"],
+  force_password_reset: ["Password may be exposed", "Routine security check", "Device lost or stolen"],
+  reset_2fa: ["Lost phone, identity checked by voice", "New phone, identity checked by voice"],
+} as const;
+
+export const ROLE_REASONS = {
+  create: ["New duty to cover", "Split from a wider role"],
+  update: ["Renamed for clarity", "Description corrected"],
+  permissions: ["New duty", "Duty ended", "Too much access", "Too little access"],
+  retire: ["No longer needed", "Replaced by another role", "Created by mistake"],
+} as const;
+
+/** One stable list for saving an existing role (the dialog resets when the array identity changes). */
+export const ROLE_EDIT_REASONS = [...ROLE_REASONS.update, ...ROLE_REASONS.permissions] as const;
+
+export const CATALOGUE_REASONS = {
+  add: ["New entry needed", "Requested by support", "Gap found in the list"],
+  rename: ["Spelling corrected", "Clearer name", "Requested by support"],
+  remove: ["No longer valid", "Added by mistake", "Replaced by another entry"],
+} as const;
+
+export const STORE_PRICE_REASONS = {
+  save: ["Copied from the store", "Store price changed", "New country launched"],
+  remove: ["Country no longer sold", "Entered by mistake"],
+} as const;
+
+export const LEGAL_PUBLISH_REASONS = ["Material change to the terms", "Wording corrected", "Required by law", "Regular review"] as const;
+export const EMERGENCY_REASONS = {
+  pause: ["Abuse in progress", "Provider outage", "Legal request", "Investigating an incident"],
+  restart: ["Issue resolved", "Paused by mistake", "Provider back up"],
+} as const;
+export const RATE_OVERRIDE_REASONS = { end: ["Override no longer needed", "Set by mistake", "Issue resolved"] } as const;
+export const MAP_KEY_REASONS = ["Restriction set in the provider console", "Restriction tightened", "Key rotated"] as const;
 
 export const NOTE_MAX = 500;
 export const APPEAL_TEXT_MAX = 1000;

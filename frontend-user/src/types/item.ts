@@ -227,6 +227,10 @@ export interface AuctionBrowseParams {
   q?: string;
   /** Viewer's chosen place (Rule 4.11.2): a city ID, region ID, country code, or "WORLDWIDE". */
   placeId?: string;
+  /** What `placeId` is when it is an id: a city or a region (a 2-letter country code needs no kind). */
+  placeKind?: "CITY" | "REGION";
+  /** Centre of the chosen city: the origin for "Nearest" and the distance filter (R 4.11.3). */
+  origin?: LatLng;
   /** Viewer's GPS point when allowed (Rule 4.11.1). */
   gps?: LatLng;
   radiusKm?: number;
@@ -302,6 +306,8 @@ export const ITEM_SORT_LABEL: Record<ItemSort, string> = {
 export interface ItemBrowseParams {
   q?: string;
   placeId?: string;
+  placeKind?: "CITY" | "REGION";
+  origin?: LatLng;
   gps?: LatLng;
   radiusKm?: number;
   /** Offer or event categories; for opportunities, use `oppType`. */

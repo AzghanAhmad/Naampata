@@ -11,6 +11,7 @@ import { Badge, Button, Card, toast } from "@/components/ui";
 import { errorMessage } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
 import { phoneReportsService, type NumberStatus, type ReportedNumber } from "@/services/phone-reports.service";
+import { formatPhoneDisplay } from "@/lib/phone";
 
 const STATUS: Record<NumberStatus, { label: string; tone: "success" | "danger" | "navy" | "neutral" }> = {
   VISIBLE: { label: "Visible", tone: "neutral" },
@@ -46,7 +47,7 @@ export default function ReportedNumbersPage() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="mb-1.5 flex gap-1.5"><Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge></div>
-                    <h2 className="text-card-title">{r.number}</h2>
+                    <h2 className="text-card-title">{formatPhoneDisplay(r.number)}</h2>
                     <p className="mt-1 text-caption">{r.reports} reporter{r.reports === 1 ? "" : "s"} ({r.recentReports} in the window). Last report {formatDate(r.lastReportAt)}.</p>
                     <p className="mt-1 text-caption">{Object.entries(r.reasons).map(([k, n]) => `${REASON_LABEL[k] ?? k}: ${n}`).join(" · ")}</p>
                     {r.reason && <p className="mt-1 text-caption">Admin reason: {r.reason}</p>}
@@ -69,7 +70,7 @@ export default function ReportedNumbersPage() {
           open
           onClose={() => setTarget(null)}
           title={target.decision === "RESTORE" ? "Restore this number" : "Keep this number hidden"}
-          description={`${target.row.number}. The decision is logged and the owner is told.`}
+          description={`${formatPhoneDisplay(target.row.number)}. The decision is logged and the owner is told.`}
           reasons={DECISION_REASONS}
           confirmLabel={target.decision === "RESTORE" ? "Restore" : "Keep hidden"}
           tone={target.decision === "RESTORE" ? "default" : "danger"}

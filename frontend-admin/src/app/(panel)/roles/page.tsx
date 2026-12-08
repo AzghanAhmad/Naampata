@@ -8,7 +8,9 @@ import { PageHeader } from "@/components/layout/page-header";
 import { RequirePermission } from "@/components/auth/require-permission";
 import { Can } from "@/components/auth/can";
 import { QueryBoundary } from "@/components/admin/query-boundary";
-import { Badge, Button, ButtonLink, Card, ConfirmDialog } from "@/components/ui";
+import { Badge, Button, ButtonLink, Card } from "@/components/ui";
+import { ReasonDialog } from "@/components/admin/reason-dialog";
+import { joinReason, ROLE_REASONS } from "@/constants/reasons";
 import { useRetireRole, useRoles } from "@/features/people/hooks/use-people";
 import { ADMIN_ROLES_MAX } from "@/constants/roles";
 import type { Role } from "@/types/role";
@@ -70,11 +72,12 @@ export default function RolesPage() {
           </div>
         )}
       </QueryBoundary>
-      <ConfirmDialog
+      <ReasonDialog
         open={Boolean(retiring)}
         onClose={() => setRetiring(null)}
-        onConfirm={() => retiring && retire.mutate(retiring.id)}
-        loading={retire.isPending}
+        onConfirm={(v) => retiring && retire.mutate({ id: retiring.id, reason: joinReason(v.reason, v.note) })}
+        pending={retire.isPending}
+        reasons={ROLE_REASONS.retire}
         tone="danger"
         title={`Retire ${retiring?.name ?? ""}?`}
         description="Retiring is refused while any admin holds this role; you will see who holds it. A retired role cannot be brought back."

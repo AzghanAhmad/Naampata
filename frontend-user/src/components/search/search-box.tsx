@@ -29,7 +29,7 @@ const GROUP_LABEL: Partial<Record<Suggestion["kind"], string>> = {
   POPULAR: "Popular searches",
 };
 
-export function SearchBox({ initial = "", size = "md", className, autoFocus }: { initial?: string; size?: "md" | "lg"; className?: string; autoFocus?: boolean }) {
+export function SearchBox({ initial = "", size = "md", className, autoFocus }: { initial?: string; size?: "md" | "lg" | "xl"; className?: string; autoFocus?: boolean }) {
   const router = useRouter();
   const countryCode = usePlaceStore((s) => s.place.countryCode);
   // Guests have no recent-search history; it lives on the account (S 2.1, S 4.3.7).
@@ -64,7 +64,10 @@ export function SearchBox({ initial = "", size = "md", className, autoFocus }: {
   const recentRows: Suggestion[] = signedIn && emptyBox ? recent.map((r) => ({ kind: "SEARCH" as const, label: r })) : [];
   const showRecent = recentRows.length > 0;
   // Empty box: recent searches first, then popular searches, never a blank panel (S 4.3.6).
-  const rows: Suggestion[] = emptyBox ? [...recentRows, ...(popular.data ?? [])] : open && text.trim().length >= 2 ? (suggestions.data ?? []) : [];
+  // Typed text: Did you mean, Businesses, Categories, Products, Popular searches, then Search "text" as the last row, always,
+  // even for a misspelled word or while the list is still loading or has failed (S 4.3.3, S 4.3.5).
+  const searchRow: Suggestion = { kind: "SEARCH", label: `Search “${text.trim()}”` };
+  const rows: Suggestion[] = emptyBox ? [...recentRows, ...(popular.data ?? [])] : open && text.trim().length >= 2 ? [...(suggestions.data ?? []), searchRow] : [];
 
   function go(q: string) {
     const query = q.trim();
@@ -101,12 +104,13 @@ export function SearchBox({ initial = "", size = "md", className, autoFocus }: {
     }
   }
 
-  const lg = size === "lg";
+  const xl = size === "xl";
+  const lg = size === "lg" || xl;
 
   return (
     <div ref={wrapRef} className={cn("relative w-full", className)}>
       <form role="search" onSubmit={(e) => { e.preventDefault(); go(text); }} className="relative">
-        <Search className={cn("pointer-events-none absolute top-1/2 -translate-y-1/2 text-muted", lg ? "left-5 h-5 w-5" : "left-3.5 h-4 w-4")} aria-hidden />
+        <Search className={cn("pointer-events-none absolute top-1/2 -translate-y-1/2 text-muted", xl ? "left-5 h-6 w-6 sm:left-6 sm:h-7 sm:w-7" : lg ? "left-5 h-5 w-5" : "left-3.5 h-4 w-4")} aria-hidden />
         <input
           type="search"
           role="combobox"
@@ -124,21 +128,21 @@ export function SearchBox({ initial = "", size = "md", className, autoFocus }: {
           onKeyDown={onKeyDown}
           className={cn(
             "w-full rounded-xl border border-line bg-surface text-ink placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 focus:outline-none [&::-webkit-search-cancel-button]:hidden",
-            lg ? "h-14 rounded-2xl pr-32 pl-13 text-base shadow-raised" : "h-10 pr-10 pl-10 text-sm",
+            xl ? "h-16 rounded-2xl pr-36 pl-14 text-lg shadow-raised sm:h-20 sm:pr-44 sm:pl-16 sm:text-2xl" : lg ? "h-14 rounded-2xl pr-32 pl-13 text-base shadow-raised" : "h-10 pr-10 pl-10 text-sm",
           )}
         />
         {text && (
           <button
             type="button"
             onClick={() => { setText(""); setOpen(true); }}
-            className={cn("absolute top-1/2 -translate-y-1/2 rounded-lg p-1 text-muted hover:bg-navy-50 hover:text-ink", lg ? "right-28" : "right-2.5")}
+            className={cn("absolute top-1/2 -translate-y-1/2 rounded-lg p-1 text-muted hover:bg-navy-50 hover:text-ink", xl ? "right-32 sm:right-40" : lg ? "right-28" : "right-2.5")}
             aria-label="Clear search"
           >
             <X className="h-4 w-4" />
           </button>
         )}
         {lg && (
-          <button type="submit" className="absolute top-2 right-2 bottom-2 rounded-xl bg-brand-500 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-600">
+          <button type="submit" className={cn("absolute top-2 right-2 bottom-2 rounded-xl bg-brand-500 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-600", xl && "px-6 text-base sm:px-9 sm:text-xl")}>
             Search
           </button>
         )}

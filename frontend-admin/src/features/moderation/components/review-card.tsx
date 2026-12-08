@@ -87,8 +87,8 @@ export function ReviewCard({ item }: { item: ReviewQueueItem }) {
               </Badge>
             )}
             <Badge tone="navy">{FEATURE_LABELS[item.feature]}</Badge>
-            {item.post && <Badge tone="info" dot>{item.post.kindLabel} · pending approval</Badge>}
-            {!item.report && !item.post && <Badge tone={item.threshold === "A" ? "warning" : "neutral"}>Threshold {item.threshold}</Badge>}
+            {item.post && <Badge tone="info" dot>{item.post.kindLabel} · {item.post.heldReason ? "held by automatic check" : "pending approval"}</Badge>}
+            {!item.post && item.threshold && <Badge tone={item.threshold === "B" ? "danger" : "warning"}>Threshold {item.threshold}{item.openReports ? ` · ${item.openReports} open reports` : ""}</Badge>}
             {item.visibility === "emergency_hidden" && <Badge tone="danger" dot>Emergency-hidden</Badge>}
             {(item.visibility === "emergency_hidden" || item.visibility === "rule_hidden") && <DecisionSource automatic />}
             {item.visibility === "removed" && <Badge tone="neutral" dot>Item removed</Badge>}
@@ -149,7 +149,7 @@ export function ReviewCard({ item }: { item: ReviewQueueItem }) {
                 rows={[
                   { label: "Business", value: item.post.businessName },
                   { label: "Owner", value: item.post.ownerName },
-                  { label: "Status", value: "Pending approval" },
+                  { label: "Status", value: item.post.heldReason ? `Held by automatic check: ${item.post.heldReason}` : "Pending approval" },
                 ]}
               />
               {item.accountId && (
@@ -167,6 +167,11 @@ export function ReviewCard({ item }: { item: ReviewQueueItem }) {
                   { label: "Status", value: item.report.status.replace("_", " ").toLowerCase() },
                   { label: "Reported by", value: item.report.reporter ?? "—" },
                   { label: "Assigned to", value: item.report.assignedTo ?? "Unassigned" },
+                  { label: "Account age", value: item.hasAccountFacts ? `${formatNumber(item.accountAgeDays)} days` : "—" },
+                  { label: "Trust score", value: item.hasAccountFacts ? String(item.trustScore) : "—" },
+                  { label: "Prior violations", value: item.hasAccountFacts ? String(item.priorViolations) : "—" },
+                  { label: "Reporter trust", value: item.reporterTrust === null || item.reporterTrust === undefined ? "— (guest)" : String(item.reporterTrust) },
+                  { label: "Paid days paused since", value: item.paidDaysPausedSince ? formatDateTime(item.paidDaysPausedSince) : "—" },
                 ]}
               />
               {item.accountId && (

@@ -12,6 +12,7 @@ import { useSessionStore } from "@/stores/session.store";
 import type { AppealItem } from "@/types/moderation";
 import { ClaimButton } from "./claim-button";
 import { DecisionActions, type ActionSpec } from "./decision-actions";
+import { formatPhoneDisplay } from "@/lib/phone";
 
 const COOLING_HOURS = 24;
 
@@ -106,7 +107,7 @@ export function AppealCard({ appeal, detailed = false, onDecided }: { appeal: Ap
             <KeyValues
               rows={[
                 { label: "Postal address", value: cr.postalAddress },
-                { label: "Phone", value: cr.phone },
+                { label: "Phone", value: formatPhoneDisplay(cr.phone) },
                 { label: "Good-faith tick-box", value: cr.tickBoxAccepted ? "Ticked: good faith, a court may decide a dispute, will accept court papers, under penalty of perjury" : "Not ticked" },
                 { label: "Emailed to the complainant (automatic)", value: `${formatDateTime(cr.emailedToComplainantAt)} · ${cr.complainantEmail}` },
                 {

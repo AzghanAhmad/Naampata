@@ -18,14 +18,15 @@ export const mapProvider = {
     const point = isValidPoint(rawPoint) ? rawPoint : undefined;
     const key = encodeURIComponent(env.googleMapsEmbedKey);
     if (approximate && point) return `https://www.google.com/maps/embed/v1/view?key=${key}&center=${point.lat},${point.lng}&zoom=14`;
-    if (point) return `https://www.google.com/maps/embed/v1/place?key=${key}&q=${point.lat},${point.lng}`;
+    // The plus code is the query when there is one (ML 3.1.3); coordinates only when it is missing.
     if (plusCode) return `https://www.google.com/maps/embed/v1/place?key=${key}&q=${encodeURIComponent(plusCode)}`;
+    if (point) return `https://www.google.com/maps/embed/v1/place?key=${key}&q=${point.lat},${point.lng}`;
     if (address) return `https://www.google.com/maps/embed/v1/place?key=${key}&q=${encodeURIComponent(address)}`;
     return null;
   },
   openExternalUrl({ plusCode, point: rawPoint, address }: { plusCode?: string; point?: { lat: number; lng: number }; address?: string }) {
     const point = isValidPoint(rawPoint) ? rawPoint : undefined;
-    const q = point ? `${point.lat},${point.lng}` : plusCode ?? address ?? "";
+    const q = plusCode ?? (point ? `${point.lat},${point.lng}` : address ?? "");
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
   },
   javascriptApiUrl() {

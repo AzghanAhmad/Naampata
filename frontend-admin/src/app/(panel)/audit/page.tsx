@@ -17,12 +17,27 @@ import type { AuditFilters, AuditRow } from "@/types/audit";
 const columns: Column<AuditRow>[] = [
   { key: "at", header: "Time", cell: (r) => <span className="whitespace-nowrap">{formatDateTime(r.at)}</span> },
   { key: "admin", header: "Actor", primary: true, cell: (r) => (<div><p className="font-medium">{r.adminName}</p><p className="text-caption">{r.roleUsed}</p></div>) },
-  { key: "action", header: "Action", primary: true, cell: (r) => <span className="font-medium">{r.action}</span> },
+  { key: "action", header: "Action", primary: true, cell: (r) => (<div><p className="font-medium">{r.actionLabel ?? r.action}</p><p className="text-caption font-mono">{r.action}</p></div>) },
   { key: "target", header: "Target", cell: (r) => <span className="break-all">{r.target}</span> },
   { key: "old", header: "Old value", cell: (r) => <span className="line-clamp-2 max-w-48 text-xs break-all">{r.oldValue ?? "—"}</span>, hideable: true },
   { key: "new", header: "New value", cell: (r) => <span className="line-clamp-2 max-w-48 text-xs break-all">{r.newValue ?? "—"}</span>, hideable: true },
   { key: "reason", header: "Reason", cell: (r) => r.reason ?? "—", hideable: true },
   { key: "note", header: "Note", cell: (r) => <span className="line-clamp-2 max-w-56 text-xs">{r.note ?? "—"}</span>, hideable: true },
+];
+
+/** Quick filters. The API matches part of the action name, so "OPENED" finds every investigation open. */
+const ACTION_FILTERS = [
+  { value: "", label: "Any action" },
+  { value: "OPENED", label: "All opens (investigation access)" },
+  { value: "ACCOUNT_OPENED", label: "Account opened" },
+  { value: "LISTING_OPENED", label: "Business listing opened" },
+  { value: "ITEM_OPENED", label: "Item opened" },
+  { value: "CHAT_OPENED", label: "Chat opened" },
+  { value: "APPROVED", label: "Approved" },
+  { value: "REMOVED", label: "Removed" },
+  { value: "SUSPENDED", label: "Suspended" },
+  { value: "ADMIN_LOGIN", label: "Admin sign-in" },
+  { value: "custom", label: "Other (clear filter)" },
 ];
 
 const CSV_COLUMNS = ["Time", "Actor", "Role used", "Action", "Target", "Old value", "New value", "Reason", "Note"];
@@ -36,7 +51,7 @@ export default function AuditLogPage() {
   const exportCsv = useMutation({
     mutationFn: () => auditService.exportRows(debounced),
     onSuccess: ({ rows, truncated }) => {
-      downloadCsv(`naampata-audit-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(CSV_COLUMNS, rows.map((r) => [r.at, r.adminName, r.roleUsed, r.action, r.target, r.oldValue ?? "", r.newValue ?? "", r.reason ?? "", r.note ?? ""])));
+      downloadCsv(`naampata-audit-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(CSV_COLUMNS, rows.map((r) => [r.at, r.adminName, r.roleUsed, r.actionLabel ?? r.action, r.target, r.oldValue ?? "", r.newValue ?? "", r.reason ?? "", r.note ?? ""])));
       toast.success("Audit log exported", truncated ? `The newest ${rows.length} matching rows were exported. Narrow the filters for the rest.` : `${rows.length} rows exported.`);
     },
     onError: (e) => toast.error("Export failed", errorMessage(e)),
@@ -75,8 +90,17 @@ export default function AuditLogPage() {
               <option value="SYSTEM">System</option>
             </Select>
             <Input aria-label="Filter by actor ID" placeholder="Actor ID (exact)" value={filters.actorId ?? ""} onChange={(e) => set("actorId", e.target.value)} />
-            <Input aria-label="Filter by action" placeholder="Action, e.g. ADMIN_LOGIN" value={filters.action ?? ""} onChange={(e) => set("action", e.target.value)} />
-            <Input aria-label="Filter by target type" placeholder="Target type, e.g. User" value={filters.resourceType ?? ""} onChange={(e) => set("resourceType", e.target.value)} />
+            <Select aria-label="Filter by action" value={ACTION_FILTERS.some((a) => a.value === (filters.action ?? "")) ? (filters.action ?? "") : "custom"} onChange={(e) => set("action", e.target.value === "custom" ? "" : e.target.value)}>
+              {ACTION_FILTERS.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
+            </Select>
+            <Select aria-label="Filter by target type" value={filters.resourceType ?? ""} onChange={(e) => set("resourceType", e.target.value)}>
+              <option value="">Any target</option>
+              <option value="User">Account</option>
+              <option value="Business">Business listing</option>
+              <option value="Item">Item (offer, event, auction, opportunity)</option>
+              <option value="Review">Review</option>
+              <option value="ChatThread">Chat</option>
+            </Select>
             <Input aria-label="From date" type="date" value={filters.from ?? ""} onChange={(e) => set("from", e.target.value)} />
             <Input aria-label="To date" type="date" value={filters.to ?? ""} onChange={(e) => set("to", e.target.value)} />
           </div>

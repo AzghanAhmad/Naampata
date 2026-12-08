@@ -38,21 +38,16 @@ export class ActivateUserDto {
   reason?: string;
 }
 
-export class UpdateUserDto {
-  @ApiPropertyOptional({ maxLength: 60 })
-  @IsOptional()
+export class AddNoteDto {
+  @ApiProperty({ minLength: 2, maxLength: 2000, description: "Internal note about the account. The person never sees it." })
   @IsString()
   @MinLength(2)
-  @MaxLength(60)
-  displayName?: string;
+  @MaxLength(2000)
+  body: string;
+}
 
-  @ApiPropertyOptional({ description: "Two-letter country code" })
-  @IsOptional()
-  @IsString()
-  @Length(2, 2)
-  countryCode?: string;
-
-  @ApiProperty({ minLength: 3, maxLength: 500, description: "Why the correction is needed (audited)" })
+export class OpenChatDto {
+  @ApiProperty({ minLength: 3, maxLength: 500, description: "Why the admin opens this conversation. Stored in the audit row." })
   @IsString()
   @MinLength(3)
   @MaxLength(500)

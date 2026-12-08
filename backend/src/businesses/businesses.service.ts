@@ -1,5 +1,6 @@
-import { BadRequestException, ConflictException, Injectable, InternalServerErrorException, NotFoundException, Optional } from "@nestjs/common";
-import { ActorType, AnalyticsEventType, BusinessMemberRole, BusinessStatus, MediaKind, Prisma, PlanTier } from "@prisma/client";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, InternalServerErrorException, NotFoundException, Optional } from "@nestjs/common";
+import { ActorType, AnalyticsEventType, BusinessMemberRole, BusinessStatus, MediaKind, Prisma, PlanSource, PlanTier } from "@prisma/client";
+import { freePlanSwitchAllowed } from "./plan-switch";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
 import { AnalyticsService } from "../analytics/analytics.service";
@@ -9,6 +10,7 @@ import { BusinessAccessService } from "./business-access.service";
 import { ShownPointService } from "../common/geo/shown-point.service";
 import { ResponseMetricsService, publicResponse } from "../chats/response-metrics.service";
 import { PhoneReportsService } from "./phone-reports.service";
+import { toE164 } from "../common/utils/phone";
 import { BusinessFull, businessInclude, toOwnerView, toPublicView } from "./business-views";
 import { assertWithinPlan, galleryLimitOf, photoLimitMessage } from "./plan-limits";
 import { CreateBusinessDto, BusinessFieldsDto } from "./dto/create-business.dto";
@@ -22,11 +24,16 @@ const EDITABLE: BusinessStatus[] = [BusinessStatus.DRAFT, BusinessStatus.PENDING
 export { galleryLimitOf };
 
 /** Copies only the whitelisted profile fields so clients can never write status, plan, ratings or slug. */
-export function profileData(dto: BusinessFieldsDto): Prisma.BusinessUncheckedUpdateInput {
+export function profileData(dto: BusinessFieldsDto, region?: string | null): Prisma.BusinessUncheckedUpdateInput {
   const data: Prisma.BusinessUncheckedUpdateInput = {};
   const keys = ["tagline", "description", "categoryId", "contactEmail", "contactPhone", "whatsapp", "website", "languages", "products", "priceRange", "yearEstablished", "operatingModes"] as const;
-  for (const k of keys) if (dto[k] !== undefined) (data as Record<string, unknown>)[k] = dto[k];
-  if (dto.serviceArea !== undefined) data.serviceArea = dto.serviceArea as Prisma.InputJsonValue;
+  for (const k of keys) if (dto[k] !== undefined) (data as Record<string, unknown>)[k] = k === "contactPhone" || k === "whatsapp" ? toE164(dto[k], region) : dto[k];
+  if (dto.serviceArea !== undefined) {
+    // Extra named numbers are stored as E.164 too (BL 4.7.1).
+    const sa = dto.serviceArea as Record<string, any>;
+    const extras = sa?.extras?.extraPhones;
+    data.serviceArea = (Array.isArray(extras) ? { ...sa, extras: { ...sa.extras, extraPhones: extras.map((p: any) => (p && typeof p.e164 === "string" ? { ...p, e164: toE164(p.e164, region) } : p)) } } : dto.serviceArea) as Prisma.InputJsonValue;
+  }
   return data;
 }
 
@@ -111,7 +118,7 @@ export class BusinessesService {
 
         const business = await tx.business.create({
           data: {
-            ...(profileData(dto) as Prisma.BusinessUncheckedCreateInput),
+            ...(profileData(dto, dto.location?.countryCode) as Prisma.BusinessUncheckedCreateInput),
             ownerId: user.id,
             name: dto.name.trim(),
             code,
@@ -201,7 +208,7 @@ export class BusinessesService {
     if (dto.location) await this.assertCity(dto.location);
 
     assertWithinPlan(current.plan, dto, current);
-    const data = profileData(dto);
+    const data = profileData(dto, dto.location?.countryCode);
     if (dto.name !== undefined) data.name = dto.name.trim(); // the slug and code never change (BL 3.15)
     // Editing keeps a LIVE business LIVE (BL); only a draft or a rejected one goes (back) to review, on request.
     if (dto.submit && (current.status === BusinessStatus.DRAFT || current.status === BusinessStatus.REJECTED)) {
@@ -240,17 +247,38 @@ export class BusinessesService {
     return { id, status: BusinessStatus.DELETED };
   }
 
-  /** Plan switch without payment (payments are not built yet): the owner moves the business between Free and Paid. */
+  /**
+   * Plan switch without payment, for testing only. Going to Free is always allowed. Going to Paid needs ALLOW_FREE_PLAN_SWITCH
+   * (default on outside production, off in production): a Paid plan otherwise comes only from a verified store purchase
+   * (applyVerifiedPurchase). The way the plan was set is stored in planSource and shown read-only in the admin panel.
+   */
   async changePlan(id: string, user: Principal, plan: PlanTier, ip?: string) {
     const business = await this.access.requireOwner(id, user.id);
     if (business.status === BusinessStatus.DELETED) throw new ConflictException("This business was deleted.");
     if (business.plan === plan) return { id, plan, changed: false };
+    if (plan === PlanTier.PAID && !freePlanSwitchAllowed()) {
+      throw new ForbiddenException({ code: "PLAN_REQUIRES_PURCHASE", message: "The Paid plan starts with a purchase in the app store. It cannot be switched on here." });
+    }
     // Going back to Free keeps everything stored; the public page shows only what Free allows (capForPlan).
     await this.prisma.$transaction(async (tx) => {
-      await tx.business.update({ where: { id }, data: { plan } });
-      await this.audit.recordInTx(tx, { actorId: user.id, actorType: ActorType.USER, action: "BUSINESS_PLAN_CHANGED", resourceType: "Business", resourceId: id, oldValue: { plan: business.plan }, newValue: { plan }, ipAddress: ip });
+      await tx.business.update({ where: { id }, data: { plan, planSource: plan === PlanTier.PAID ? PlanSource.TEST_SWITCH : null, planSourceRef: null } });
+      await this.audit.recordInTx(tx, { actorId: user.id, actorType: ActorType.USER, action: "BUSINESS_PLAN_CHANGED", resourceType: "Business", resourceId: id, oldValue: { plan: business.plan }, newValue: { plan, planSource: plan === PlanTier.PAID ? "TEST_SWITCH" : null }, ipAddress: ip });
     });
     return { id, plan, changed: true };
+  }
+
+  /**
+   * The store hook: the only way a plan becomes Paid in production. Called with a purchase the store check has already
+   * verified (status VERIFIED). It is not an HTTP endpoint and no admin screen can call it.
+   */
+  async applyVerifiedPurchase(purchaseId: string) {
+    const purchase = await this.prisma.storePurchase.findUnique({ where: { id: purchaseId } });
+    if (!purchase || purchase.status !== "VERIFIED" || !purchase.businessId) throw new ConflictException("Only a verified purchase for a business can start the Paid plan.");
+    await this.prisma.$transaction(async (tx) => {
+      await tx.business.update({ where: { id: purchase.businessId as string }, data: { plan: PlanTier.PAID, planSource: PlanSource.STORE, planSourceRef: purchase.id } });
+      await this.audit.recordInTx(tx, { actorType: ActorType.SYSTEM, action: "BUSINESS_PLAN_CHANGED", resourceType: "Business", resourceId: purchase.businessId, newValue: { plan: "PAID", planSource: "STORE" }, metadata: { storePurchaseId: purchase.id, store: purchase.store } });
+    });
+    return { id: purchase.businessId, plan: PlanTier.PAID };
   }
 
   async deactivate(id: string, user: Principal) {

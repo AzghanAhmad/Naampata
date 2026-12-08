@@ -16,6 +16,7 @@ import { AccountStateBanner } from "@/components/account/account-state-banner";
 const NAV = [
   { href: "/offers", label: "Offers" },
   { href: "/events", label: "Events" },
+  { href: "/auctions", label: "Auctions" },
   { href: "/opportunities", label: "Opportunities" },
   { href: "/business", label: "For businesses" },
 ];

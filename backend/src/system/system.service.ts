@@ -83,12 +83,12 @@ export class SystemService {
     return { id: row.id, accountId: row.userId, limit: row.limitKey, value: row.value, reason: row.reason, at: row.createdAt.toISOString(), by: principal.email };
   }
 
-  async endOverride(principal: Principal, id: string, client?: ClientInfoValue) {
+  async endOverride(principal: Principal, id: string, reason: string, client?: ClientInfoValue) {
     const row = await this.prisma.rateLimitOverride.findFirst({ where: { id, endedAt: null } });
     if (!row) throw new NotFoundException("Override not found.");
     await this.prisma.$transaction(async (tx) => {
       await tx.rateLimitOverride.update({ where: { id }, data: { endedAt: new Date(), endedById: principal.id } });
-      await this.audit.recordInTx(tx, { ...adminActor(principal, client), action: "RATE_LIMIT_OVERRIDE_ENDED", resourceType: "User", resourceId: row.userId, oldValue: { limit: row.limitKey, value: row.value } });
+      await this.audit.recordInTx(tx, { ...adminActor(principal, client), action: "RATE_LIMIT_OVERRIDE_ENDED", resourceType: "User", resourceId: row.userId, oldValue: { limit: row.limitKey, value: row.value }, reason });
     });
     return { ended: true };
   }
@@ -113,7 +113,7 @@ export class SystemService {
   }
 
   /** The restriction text is a record of what is set in the provider console; the key value itself stays in the server environment. */
-  async setMapKeyRestrictions(principal: Principal, id: string, restrictions: string, client?: ClientInfoValue) {
+  async setMapKeyRestrictions(principal: Principal, id: string, restrictions: string, reason: string, client?: ClientInfoValue) {
     const def = MAP_KEYS.find((k) => k.id === id);
     if (!def) throw new NotFoundException("Key not found.");
     const key = `mapkey:${id}`;
@@ -121,7 +121,7 @@ export class SystemService {
       const old = await tx.adminDocument.findUnique({ where: { key } });
       const value = { restrictions: restrictions.trim() } as Prisma.InputJsonValue;
       await tx.adminDocument.upsert({ where: { key }, create: { key, value, updatedById: principal.id }, update: { value, version: { increment: 1 }, updatedById: principal.id } });
-      await this.audit.recordInTx(tx, { ...adminActor(principal, client), action: "MAP_KEY_RESTRICTIONS_CHANGED", resourceType: "MapKey", resourceId: id, oldValue: old?.value, newValue: { restrictions: restrictions.trim() } });
+      await this.audit.recordInTx(tx, { ...adminActor(principal, client), action: "MAP_KEY_RESTRICTIONS_CHANGED", resourceType: "MapKey", resourceId: id, oldValue: old?.value, newValue: { restrictions: restrictions.trim() }, reason });
     });
     return (await this.mapKeys()).find((k) => k.id === id);
   }

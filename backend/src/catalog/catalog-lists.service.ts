@@ -52,7 +52,7 @@ export class CatalogListsService {
     return rows.map((r) => r.value);
   }
 
-  async add(principal: Principal, id: string, rawValue: string, client?: ClientInfoValue): Promise<ListView> {
+  async add(principal: Principal, id: string, rawValue: string, reason: string, client?: ClientInfoValue): Promise<ListView> {
     const def = this.def(id);
     if (!def.canAdd) throw new BadRequestException(`${def.name} does not allow adding entries.`);
     const value = this.clean(def, rawValue);
@@ -62,7 +62,7 @@ export class CatalogListsService {
       try {
         await this.prisma.$transaction(async (tx) => {
           await tx.listEntry.create({ data: { listId: def.id, value, valueKey: value.toLowerCase(), addedById: principal.id } });
-          await this.log(tx, principal, client, "LIST_ENTRY_ADDED", def, { newValue: value });
+          await this.log(tx, principal, client, reason, "LIST_ENTRY_ADDED", def, { newValue: value });
         });
       } catch (e) {
         if (isUniqueError(e)) throw new ConflictException("This entry is already on the list.");
@@ -76,7 +76,7 @@ export class CatalogListsService {
       const last = await this.prisma.businessCategory.aggregate({ where: { parentId: null }, _max: { sortOrder: true } });
       await this.prisma.$transaction(async (tx) => {
         await tx.businessCategory.create({ data: { name: value, slug, sortOrder: (last._max.sortOrder ?? 0) + 1 } });
-        await this.log(tx, principal, client, "LIST_ENTRY_ADDED", def, { newValue: value });
+        await this.log(tx, principal, client, reason, "LIST_ENTRY_ADDED", def, { newValue: value });
       });
     } else {
       const slug = slugify(value);
@@ -87,13 +87,13 @@ export class CatalogListsService {
       const last = await this.prisma.listingCategory.aggregate({ where: { kind: { in: kinds } }, _max: { sortOrder: true } });
       await this.prisma.$transaction(async (tx) => {
         for (const kind of kinds) await tx.listingCategory.create({ data: { kind, name: value, slug, sortOrder: (last._max.sortOrder ?? 0) + 1 } });
-        await this.log(tx, principal, client, "LIST_ENTRY_ADDED", def, { newValue: value });
+        await this.log(tx, principal, client, reason, "LIST_ENTRY_ADDED", def, { newValue: value });
       });
     }
     return this.view(def);
   }
 
-  async rename(principal: Principal, id: string, entryId: string, rawValue: string, client?: ClientInfoValue): Promise<ListView> {
+  async rename(principal: Principal, id: string, entryId: string, rawValue: string, reason: string, client?: ClientInfoValue): Promise<ListView> {
     const def = this.def(id);
     if (!def.canRename) throw new BadRequestException(`${def.name} does not allow renaming entries.`);
     const value = this.clean(def, rawValue);
@@ -103,7 +103,7 @@ export class CatalogListsService {
       try {
         await this.prisma.$transaction(async (tx) => {
           await tx.listEntry.update({ where: { id: row.id }, data: { value, valueKey: value.toLowerCase() } });
-          await this.log(tx, principal, client, "LIST_ENTRY_RENAMED", def, { oldValue: row.value, newValue: value });
+          await this.log(tx, principal, client, reason, "LIST_ENTRY_RENAMED", def, { oldValue: row.value, newValue: value });
         });
       } catch (e) {
         if (isUniqueError(e)) throw new ConflictException("This entry is already on the list.");
@@ -117,7 +117,7 @@ export class CatalogListsService {
       // The slug stays: it is part of public links.
       await this.prisma.$transaction(async (tx) => {
         await tx.businessCategory.update({ where: { id: row.id }, data: { name: value } });
-        await this.log(tx, principal, client, "LIST_ENTRY_RENAMED", def, { oldValue: row.name, newValue: value });
+        await this.log(tx, principal, client, reason, "LIST_ENTRY_RENAMED", def, { oldValue: row.name, newValue: value });
       });
     } else {
       const row = await this.prisma.listingCategory.findUnique({ where: { id: entryId } });
@@ -126,13 +126,13 @@ export class CatalogListsService {
       if (dup) throw new ConflictException("This entry is already on the list.");
       await this.prisma.$transaction(async (tx) => {
         await tx.listingCategory.updateMany({ where: { kind: { in: def.kinds }, slug: row.slug }, data: { name: value } });
-        await this.log(tx, principal, client, "LIST_ENTRY_RENAMED", def, { oldValue: row.name, newValue: value });
+        await this.log(tx, principal, client, reason, "LIST_ENTRY_RENAMED", def, { oldValue: row.name, newValue: value });
       });
     }
     return this.view(def);
   }
 
-  async remove(principal: Principal, id: string, entryId: string, client?: ClientInfoValue): Promise<ListView> {
+  async remove(principal: Principal, id: string, entryId: string, reason: string, client?: ClientInfoValue): Promise<ListView> {
     const def = this.def(id);
     if (!def.canRemove) throw new BadRequestException(`${def.name} does not allow removing entries.`);
 
@@ -140,7 +140,7 @@ export class CatalogListsService {
       const row = await this.entry(def, entryId);
       await this.prisma.$transaction(async (tx) => {
         await tx.listEntry.delete({ where: { id: row.id } });
-        await this.log(tx, principal, client, "LIST_ENTRY_REMOVED", def, { oldValue: row.value });
+        await this.log(tx, principal, client, reason, "LIST_ENTRY_REMOVED", def, { oldValue: row.value });
       });
     } else if (def.backing === "businessCategory") {
       const row = await this.prisma.businessCategory.findUnique({ where: { id: entryId }, include: { _count: { select: { businesses: true, children: true } } } });
@@ -149,7 +149,7 @@ export class CatalogListsService {
       if (row._count.children > 0) throw new ConflictException("This category has sub-categories. Remove those first.");
       await this.prisma.$transaction(async (tx) => {
         await tx.businessCategory.delete({ where: { id: row.id } });
-        await this.log(tx, principal, client, "LIST_ENTRY_REMOVED", def, { oldValue: row.name });
+        await this.log(tx, principal, client, reason, "LIST_ENTRY_REMOVED", def, { oldValue: row.name });
       });
     } else {
       const row = await this.prisma.listingCategory.findUnique({ where: { id: entryId } });
@@ -160,7 +160,7 @@ export class CatalogListsService {
         // A category that listings still carry is hidden, not deleted: it stays on them, and is no longer offered for new ones (AU 11.2).
         if (used > 0) await tx.listingCategory.updateMany({ where, data: { hidden: true } });
         else await tx.listingCategory.deleteMany({ where });
-        await this.log(tx, principal, client, "LIST_ENTRY_REMOVED", def, { oldValue: row.name }, used > 0 ? { hiddenInstead: true, listings: used } : undefined);
+        await this.log(tx, principal, client, reason, "LIST_ENTRY_REMOVED", def, { oldValue: row.name }, used > 0 ? { hiddenInstead: true, listings: used } : undefined);
       });
     }
     return this.view(def);
@@ -190,8 +190,8 @@ export class CatalogListsService {
     return row;
   }
 
-  private log(tx: Prisma.TransactionClient, principal: Principal, client: ClientInfoValue | undefined, action: string, def: ListDef, change: { oldValue?: string; newValue?: string }, metadata?: Record<string, unknown>) {
-    return this.audit.recordInTx(tx, { ...adminActor(principal, client), action, resourceType: "List", resourceId: def.id, oldValue: change.oldValue, newValue: change.newValue, note: def.name, metadata });
+  private log(tx: Prisma.TransactionClient, principal: Principal, client: ClientInfoValue | undefined, reason: string, action: string, def: ListDef, change: { oldValue?: string; newValue?: string }, metadata?: Record<string, unknown>) {
+    return this.audit.recordInTx(tx, { ...adminActor(principal, client), action, resourceType: "List", resourceId: def.id, oldValue: change.oldValue, newValue: change.newValue, note: def.name, reason, metadata });
   }
 
   /** Product names typed by enough live listings (BL 4.13.8) join the suggestion pool; a name a List Manager removed stays out. */

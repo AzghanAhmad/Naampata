@@ -29,6 +29,12 @@ const LEGACY_FROM_REAL: Partial<Record<LegacyPermissionKey, readonly BackendPerm
   OPEN_FOLLOWER_LISTS: ["business.read"],
   MANAGE_LANGUAGES: ["settings.manage"],
   MANAGE_PRODUCT_SUGGESTIONS: ["settings.manage"],
+  VIEW_CSAM: ["csam.review"],
+  VIEW_CSAM_COUNT: ["csam.review"],
+  VIEW_AFFILIATES: ["affiliate.read"],
+  MANAGE_AFFILIATE_STATE: ["affiliate.manage"],
+  MARK_PAYOUT_PAID: ["affiliate.payout"],
+  HOLD_AFFILIATE_PAYOUT: ["affiliate.payout"],
 };
 
 export function withLegacyKeys(real: readonly PermissionKey[]): PermissionKey[] {

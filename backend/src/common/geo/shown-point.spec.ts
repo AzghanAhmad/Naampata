@@ -31,9 +31,9 @@ describe("shownPoint", () => {
 });
 
 describe("isHomeBased / validPoint", () => {
-  it("is home-based only without a physical location", () => {
+  it("is home-based whenever the home-based mode is ticked", () => {
     expect(isHomeBased(["HOME_BASED"])).toBe(true);
-    expect(isHomeBased(["HOME_BASED", "PHYSICAL"])).toBe(false);
+    expect(isHomeBased(["HOME_BASED", "PHYSICAL"])).toBe(true);
     expect(isHomeBased(["PHYSICAL"])).toBe(false);
     expect(isHomeBased(undefined)).toBe(false);
   });

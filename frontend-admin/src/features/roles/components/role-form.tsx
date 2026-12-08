@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Button, Card, CardBody, CardHeader, ConfirmDialog, Field, Input, Notice, Textarea } from "@/components/ui";
+import { Button, Card, CardBody, CardHeader, Field, Input, Notice, Textarea } from "@/components/ui";
+import { ReasonDialog } from "@/components/admin/reason-dialog";
+import { joinReason, ROLE_EDIT_REASONS, ROLE_REASONS } from "@/constants/reasons";
 import { ROLE_NAME_MAX } from "@/constants/roles";
 import type { Role } from "@/types/role";
 import { roleSchema, type RoleForm as RoleFormValues } from "../schemas/role.schema";
@@ -18,9 +20,9 @@ export function RoleForm({
   role?: Role;
   takenNames: string[];
   pending: boolean;
-  onSubmit: (values: RoleFormValues) => void;
+  onSubmit: (values: RoleFormValues, reason: string) => void;
 }) {
-  const [confirmValues, setConfirmValues] = useState<RoleFormValues | null>(null);
+  const [reasonFor, setReasonFor] = useState<RoleFormValues | null>(null);
   const { register, handleSubmit, control, watch, formState } = useForm<RoleFormValues>({
     resolver: zodResolver(roleSchema(takenNames)),
     defaultValues: { name: role?.name ?? "", description: role?.description ?? "", permissions: role?.permissions ?? [] },
@@ -29,7 +31,7 @@ export function RoleForm({
   const editing = Boolean(role);
 
   return (
-    <form onSubmit={handleSubmit((v) => (editing ? setConfirmValues(v) : onSubmit(v)))} className="space-y-6" noValidate>
+    <form onSubmit={handleSubmit((v) => setReasonFor(v))} className="space-y-6" noValidate>
       {editing && (
         <Notice tone="warning" title="This change affects every admin currently holding this role. Their sessions will end.">
           {role && role.holderCount > 0 ? `${role.holderCount} admin(s) hold it now.` : "Nobody holds it right now."}
@@ -56,15 +58,16 @@ export function RoleForm({
       <div className="flex justify-end">
         <Button type="submit" variant="navy" size="lg" loading={pending && !editing} disabled={pending && editing}>{editing ? "Save role" : "Create role"}</Button>
       </div>
-      <ConfirmDialog
-        open={Boolean(confirmValues)}
-        onClose={() => setConfirmValues(null)}
-        onConfirm={() => confirmValues && onSubmit(confirmValues)}
-        loading={pending}
-        tone="danger"
-        title="Save changes to this role?"
-        description="This change affects every admin currently holding this role. Their sessions will end."
-        confirmLabel="Save and end sessions"
+      <ReasonDialog
+        open={Boolean(reasonFor)}
+        onClose={() => setReasonFor(null)}
+        onConfirm={(r) => reasonFor && onSubmit(reasonFor, joinReason(r.reason, r.note))}
+        pending={pending}
+        tone={editing ? "danger" : "default"}
+        title={editing ? "Save changes to this role?" : "Create this role?"}
+        description={editing ? "This change affects every admin currently holding this role. Their sessions will end." : "The new role is logged."}
+        reasons={editing ? ROLE_EDIT_REASONS : ROLE_REASONS.create}
+        confirmLabel={editing ? "Save and end sessions" : "Create role"}
       />
     </form>
   );

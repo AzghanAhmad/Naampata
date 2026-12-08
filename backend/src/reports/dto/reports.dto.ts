@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { ReportReason, ReportStatus, ReportTargetType } from "@prisma/client";
-import { IsBoolean, IsEnum, IsIn, IsOptional, IsString, IsUUID, MaxLength } from "class-validator";
+import { IsBoolean, IsEnum, IsIn, IsOptional, IsString, IsUUID, Length, MaxLength } from "class-validator";
 import { DateRangeQueryDto } from "../../common/dto/pagination.dto";
 import { MODERATION_ACTIONS, ModerationActionType } from "../report-reasons";
 
@@ -39,6 +39,17 @@ export class ListReportsQueryDto extends DateRangeQueryDto {
   @IsOptional()
   @IsEnum(ReportReason)
   reason?: ReportReason;
+
+  @ApiPropertyOptional({ enum: ["A", "B"], description: "Only items whose open reports reached Threshold A (REPORT_THRESHOLD_A) or B (REPORT_THRESHOLD_B)" })
+  @IsOptional()
+  @IsIn(["A", "B"])
+  threshold?: "A" | "B";
+
+  @ApiPropertyOptional({ description: "Country code of the reported target (business location, or the account's country)" })
+  @IsOptional()
+  @IsString()
+  @Length(2, 2)
+  country?: string;
 
   @ApiPropertyOptional({ description: "Only reports filed against this target (use with targetType)" })
   @IsOptional()

@@ -1,4 +1,5 @@
 import { ApiProperty } from "@nestjs/swagger";
+import { ReasonRequiredDto } from "../../common/dto/reason.dto";
 import { IsString, IsUUID, Matches, MaxLength, MinLength } from "class-validator";
 
 /** Rate limits an admin may override for one account (S 11.1.1; names from Rulebook 7.8). */
@@ -30,17 +31,19 @@ export class CreateRateOverrideDto {
   @Matches(/^[1-9]\d{0,8}$/, { message: "Enter a whole number above 0." })
   value: string;
 
-  @ApiProperty({ maxLength: 500 })
+  @ApiProperty({ minLength: 3, maxLength: 500 })
   @IsString()
-  @MinLength(1)
+  @MinLength(3)
   @MaxLength(500)
   reason: string;
 }
 
-export class MapKeyRestrictionsDto {
+export class MapKeyRestrictionsDto extends ReasonRequiredDto {
   @ApiProperty({ maxLength: 500 })
   @IsString()
   @MinLength(1)
   @MaxLength(500)
   restrictions: string;
 }
+
+export class EndRateOverrideDto extends ReasonRequiredDto {}

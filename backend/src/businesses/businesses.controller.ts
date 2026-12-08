@@ -5,6 +5,7 @@ import { Audience, ClientInfo, ClientInfoValue, CurrentUser, OptionalAuth, Permi
 import { PERMISSIONS } from "../common/constants/permissions";
 import type { Principal } from "../common/interfaces/principal";
 import { PlanTier } from "@prisma/client";
+import { OpenLogService } from "../audit/open-log.service";
 import { BusinessesService } from "./businesses.service";
 import { PhoneReportsService } from "./phone-reports.service";
 import { BusinessModerationService } from "./business-moderation.service";
@@ -12,7 +13,7 @@ import { BusinessMembersService } from "./business-members.service";
 import { BusinessMediaService } from "./business-media.service";
 import { CreateBusinessDto } from "./dto/create-business.dto";
 import { UpdateBusinessDto } from "./dto/update-business.dto";
-import { AddMemberDto, ChangePlanDto, DeleteBusinessDto, OptionalNoteDto, PhoneReportDto, ReasonDto, UpdateMemberDto } from "./dto/misc.dto";
+import { AddMemberDto, ApproveDto, ChangePlanDto, DeleteBusinessDto, PhoneReportDto, ReasonDto, UpdateMemberDto } from "./dto/misc.dto";
 import { AddMediaDto } from "./dto/media.dto";
 import { ReplaceHoursDto } from "./dto/hours.dto";
 
@@ -26,6 +27,7 @@ export class BusinessesController {
     private readonly members: BusinessMembersService,
     private readonly media: BusinessMediaService,
     private readonly phoneReports: PhoneReportsService,
+    private readonly opens: OpenLogService,
   ) {}
 
   @Post()
@@ -76,8 +78,11 @@ export class BusinessesController {
   @ApiOperation({ summary: "A business: full view for members and admins, public view for others (LIVE only)" })
   @ApiResponse({ status: 200, description: "Business" })
   @ApiResponse({ status: 404, description: "Not found, or not live for an outsider" })
-  findOne(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() user?: Principal) {
-    return this.businesses.findOne(id, user);
+  async findOne(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() user?: Principal, @ClientInfo() client?: ClientInfoValue) {
+    const business = await this.businesses.findOne(id, user);
+    // An admin looking at a business listing is investigation access: one LISTING_OPENED row (repeats within 60 s collapse).
+    if (user?.type === "ADMIN") await this.opens.logOpen(user, "LISTING_OPENED", "Business", id, client);
+    return business;
   }
 
   @Patch(":id")
@@ -189,11 +194,11 @@ export class BusinessesController {
   @HttpCode(200)
   @Audience("ADMIN")
   @Permissions(PERMISSIONS.BUSINESS_APPROVE)
-  @ApiOperation({ summary: "Admin: approve a PENDING business" })
+  @ApiOperation({ summary: "Admin: approve a PENDING business (reason required)" })
   @ApiResponse({ status: 200, description: "Business LIVE" })
   @ApiResponse({ status: 409, description: "Business is not pending" })
-  approve(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() admin: Principal, @Body() dto: OptionalNoteDto, @ClientInfo() c: ClientInfoValue) {
-    return this.moderation.approve(id, admin, dto.note, c.ipAddress, c.userAgent);
+  approve(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() admin: Principal, @Body() dto: ApproveDto, @ClientInfo() c: ClientInfoValue) {
+    return this.moderation.approve(id, admin, dto.reason, c.ipAddress, c.userAgent);
   }
 
   @Post(":id/reject")
@@ -220,9 +225,9 @@ export class BusinessesController {
   @HttpCode(200)
   @Audience("ADMIN")
   @Permissions(PERMISSIONS.BUSINESS_RESTORE)
-  @ApiOperation({ summary: "Admin: restore a SUSPENDED business" })
+  @ApiOperation({ summary: "Admin: restore a SUSPENDED business (reason required)" })
   @ApiResponse({ status: 200, description: "Business LIVE" })
-  restore(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() admin: Principal, @Body() dto: OptionalNoteDto, @ClientInfo() c: ClientInfoValue) {
-    return this.moderation.restore(id, admin, dto.note, c.ipAddress, c.userAgent);
+  restore(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() admin: Principal, @Body() dto: ApproveDto, @ClientInfo() c: ClientInfoValue) {
+    return this.moderation.restore(id, admin, dto.reason, c.ipAddress, c.userAgent);
   }
 }

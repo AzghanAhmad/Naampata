@@ -83,7 +83,7 @@ export class AuditService {
       actorId: query.actorId,
       actorType: query.actorType,
       action: query.action ? { contains: query.action, mode: "insensitive" } : undefined,
-      resourceType: query.resourceType,
+      resourceType: resourceTypeFilter(query.resourceType),
       resourceId: query.resourceId,
       createdAt: { gte: query.from, lte: query.to },
     };
@@ -91,6 +91,36 @@ export class AuditService {
       this.prisma.auditLog.findMany({ where, orderBy: orderByOf(query, ["createdAt", "action"] as const, "createdAt"), ...pageArgs(query) }),
       this.prisma.auditLog.count({ where }),
     ]);
-    return paginated(rows, total, query);
+    return paginated(await this.withLabels(rows), total, query);
   }
+
+  /**
+   * Adds `actorName` (admin name) and `resourceLabel` to rows so the panel never shows a role or a raw model name:
+   * an Item row says Offer, Event, Auction or Opportunity (older rows say "Listing" and are resolved from the item's kind).
+   */
+  async withLabels<T extends { actorId: string | null; actorType: ActorType; resourceType: string; resourceId: string | null; metadata?: Prisma.JsonValue | null }>(rows: T[]) {
+    const adminIds = [...new Set(rows.filter((r) => r.actorType === "ADMIN" && r.actorId).map((r) => r.actorId as string))];
+    const itemIds = [...new Set(rows.filter((r) => ITEM_TYPES.includes(r.resourceType) && r.resourceId).map((r) => r.resourceId as string))];
+    const [admins, items] = await Promise.all([
+      adminIds.length ? this.prisma.adminUser.findMany({ where: { id: { in: adminIds } }, select: { id: true, name: true } }) : [],
+      itemIds.length ? this.prisma.listing.findMany({ where: { id: { in: itemIds } }, select: { id: true, kind: true } }) : [],
+    ]);
+    const names = new Map(admins.map((a) => [a.id, a.name]));
+    const kinds = new Map(items.map((i) => [i.id, ITEM_KIND_LABEL[i.kind] ?? "Item"]));
+    return rows.map((r) => {
+      const metaKind = r.metadata && typeof r.metadata === "object" && !Array.isArray(r.metadata) ? (r.metadata as Record<string, unknown>).kind : undefined;
+      const label = ITEM_TYPES.includes(r.resourceType) ? ((r.resourceId && kinds.get(r.resourceId)) || (typeof metaKind === "string" ? ITEM_KIND_LABEL[metaKind] : undefined) || "Item") : r.resourceType === "Business" ? "Business listing" : r.resourceType;
+      return { ...r, actorName: r.actorId ? (names.get(r.actorId) ?? null) : null, resourceLabel: label };
+    });
+  }
+}
+
+/** Types an item (offer, event, auction, opportunity) is stored under: "Item" now, "Listing" in older rows. */
+export const ITEM_TYPES = ["Item", "Listing"];
+export const ITEM_KIND_LABEL: Record<string, string> = { OFFER: "Offer", EVENT: "Event", AUCTION: "Auction", OPPORTUNITY: "Opportunity" };
+
+/** Filtering by Item or Listing finds both spellings, so an item's history is whole. */
+function resourceTypeFilter(t?: string): string | { in: string[] } | undefined {
+  if (!t) return undefined;
+  return ITEM_TYPES.includes(t) ? { in: ITEM_TYPES } : t;
 }

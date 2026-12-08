@@ -45,8 +45,9 @@ export function CodeStep({
 
   async function doResend() {
     try {
+      const prev = state;
       const next = await resend(state.challengeId);
-      setState(next);
+      setState({ ...next, maskedEmail: next.maskedEmail || prev.maskedEmail });
       setError(undefined);
     } catch (e) {
       setError(authErrorText(e));

@@ -80,7 +80,7 @@ export function PlanView() {
         <Card>
           <CardBody className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <Tabs variant="pill" items={[{ value: "MONTHLY" as const, label: "Monthly" }, { value: "YEARLY" as const, label: <>Yearly <Badge tone="brand">Save 16%</Badge></> }]} value={period} onChange={setPeriod} />
+              <Tabs variant="pill" items={[{ value: "MONTHLY" as const, label: "Monthly" }, { value: "YEARLY" as const, label: <>Yearly{pricing.data?.savePercent ? <> <Badge tone="brand">Save {pricing.data.savePercent}%</Badge></> : null}</> }]} value={period} onChange={setPeriod} />
               {subPeriod ? <Badge tone="brand">{subPeriod === period ? "Current plan" : `Current plan: ${subPeriod === "YEARLY" ? "Yearly" : "Monthly"}`}</Badge> : current && <Badge tone="neutral">Current plan: Free</Badge>}
             </div>
             {sub?.duplicateStore && <Notice tone="warning">This listing already has an active plan in {STORE[sub.duplicateStore]}. Cancel one in that store&apos;s settings to avoid paying twice.</Notice>}

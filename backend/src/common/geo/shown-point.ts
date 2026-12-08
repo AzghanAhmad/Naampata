@@ -11,10 +11,9 @@ export interface GeoPoint {
   lng: number;
 }
 
-/** Same rule as the web app: a home-based listing with no physical location. */
+/** BL 4.4.7: any listing that works from a home shows area and city only, even if it also ticked another mode. */
 export function isHomeBased(operatingModes: readonly string[] | null | undefined): boolean {
-  const modes = operatingModes ?? [];
-  return modes.includes("HOME_BASED") && !modes.includes("PHYSICAL");
+  return (operatingModes ?? []).includes("HOME_BASED");
 }
 
 export function validPoint(lat: number | null | undefined, lng: number | null | undefined): boolean {

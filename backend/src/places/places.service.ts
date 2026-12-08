@@ -24,6 +24,8 @@ const citySelect = {
   timeZone: true,
   radiusIsManual: true,
   hidden: true,
+  population: true,
+  districtName: true,
   region: { select: { id: true, name: true } },
 } satisfies Prisma.CitySelect;
 
@@ -41,21 +43,56 @@ export class PlacesService {
     return this.prisma.country.findMany({ orderBy: { name: "asc" }, select: { code: true, name: true, slug: true } });
   }
 
-  async regions(code: string) {
+  async regions(code: string, q?: string) {
     const countryCode = code.toUpperCase();
     await this.requireCountry(countryCode);
-    return this.prisma.region.findMany({ where: { countryCode }, orderBy: { name: "asc" }, select: { id: true, name: true } });
+    const text = q?.trim();
+    return this.prisma.region.findMany({
+      where: { countryCode, ...(text ? { OR: [{ name: { contains: text, mode: "insensitive" } }, { asciiName: { contains: text, mode: "insensitive" } }] } : {}) },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true },
+      take: 500,
+    });
   }
 
+  /**
+   * Cities of a country for the place dialog (Rulebook 4.11.4): most populous first, each with its region name.
+   * With a search text, names that START with it come first, then the rest (alternate and ASCII names count too).
+   * `region` is a region id or a region name; `regionId` is the older spelling of the same filter.
+   */
   async cities(code: string, q: PlacesQueryDto) {
     const countryCode = code.toUpperCase();
     await this.requireCountry(countryCode);
-    const where: Prisma.CityWhereInput = { countryCode, hidden: false, regionId: q.regionId, name: q.q?.trim() ? { contains: q.q.trim(), mode: "insensitive" } : undefined };
-    const [rows, total] = await this.prisma.$transaction([
-      this.prisma.city.findMany({ where, orderBy: orderByOf({ sortBy: q.sortBy, sortOrder: q.sortBy ? q.sortOrder : "asc" }, CITY_SORT, "name"), select: citySelect, ...pageArgs(q) }),
-      this.prisma.city.count({ where }),
-    ]);
-    return paginated(rows, total, q);
+    const regionId = await this.resolveRegion(countryCode, q.regionId ?? q.region);
+    if (regionId === null) return paginated([], 0, q);
+    const base: Prisma.CityWhereInput = { countryCode, hidden: false, ...(regionId ? { regionId } : {}), ...(q.slug ? { slug: q.slug } : {}) };
+    const text = q.q?.trim();
+    const byPop: Prisma.CityOrderByWithRelationInput[] = q.sortBy ? [orderByOf({ sortBy: q.sortBy, sortOrder: q.sortOrder }, CITY_SORT, "name")] : [{ population: { sort: "desc", nulls: "last" } }, { name: "asc" }];
+    if (!text) {
+      const [rows, total] = await this.prisma.$transaction([this.prisma.city.findMany({ where: base, orderBy: byPop, select: citySelect, ...pageArgs(q) }), this.prisma.city.count({ where: base })]);
+      return paginated(rows, total, q);
+    }
+    const starts: Prisma.CityWhereInput = { ...base, OR: [{ name: { startsWith: text, mode: "insensitive" } }, { asciiName: { startsWith: text, mode: "insensitive" } }] };
+    const contains: Prisma.CityWhereInput = {
+      ...base,
+      NOT: starts.OR,
+      OR: [{ name: { contains: text, mode: "insensitive" } }, { asciiName: { contains: text, mode: "insensitive" } }, { alternateNames: { contains: text, mode: "insensitive" } }],
+    };
+    const { skip, take } = pageArgs(q);
+    const [nStart, nRest] = await this.prisma.$transaction([this.prisma.city.count({ where: starts }), this.prisma.city.count({ where: contains })]);
+    const first = skip < nStart ? await this.prisma.city.findMany({ where: starts, orderBy: byPop, select: citySelect, skip, take: Math.min(take, nStart - skip) }) : [];
+    const need = take - first.length;
+    const second = need > 0 ? await this.prisma.city.findMany({ where: contains, orderBy: byPop, select: citySelect, skip: Math.max(0, skip - nStart), take: need }) : [];
+    return paginated([...first, ...second], nStart + nRest, q);
+  }
+
+  /** A region id or name inside the country -> its id; undefined when no filter was asked; null when asked but unknown. */
+  private async resolveRegion(countryCode: string, value?: string): Promise<string | undefined | null> {
+    const v = value?.trim();
+    if (!v) return undefined;
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)) return v;
+    const r = await this.prisma.region.findFirst({ where: { countryCode, name: { equals: v, mode: "insensitive" } }, select: { id: true } });
+    return r?.id ?? null;
   }
 
   async city(id: string, principal?: Principal) {

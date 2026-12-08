@@ -28,12 +28,16 @@ export interface DaysLedgerRow {
   kind: DaysLedgerKind;
   days: number;
   note: string;
+  /** The admin who made an admin add or remove. */
+  by?: string;
 }
 
 export interface ItemVersion {
   version: number;
   at: string;
   fields: LabeledValue[];
+  /** Who made the change (display name). */
+  by?: string;
 }
 
 export interface ItemReview {
@@ -51,8 +55,13 @@ export interface ItemDetail extends ItemSummary {
   ledger: DaysLedgerRow[];
   reports: ReportEntry[];
   actionsTaken: { at: string; action: string; adminName: string; reason: string }[];
-  numbers: { views: number; saves: number; shares: number; contacts: number; impressions: number };
+  /** Contacts, shares and chats are null where the app does not record them per item yet. */
+  numbers: { views: number; saves: number; shares: number | null; contacts: number | null; impressions: number; chats?: number | null; views30d?: number };
   savedByCount: number;
+  /** Who saved it: display name and date, never an email. Items from the API only. */
+  savedBy?: { accountId: string; displayName: string; at: string }[];
+  /** Paid days now: bought, used, left. Items from the API only. */
+  daysBalance?: { bought: number; used: number; remaining: number };
   reviews?: ItemReview[];
 }
 

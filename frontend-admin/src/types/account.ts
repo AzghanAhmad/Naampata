@@ -67,7 +67,43 @@ export interface AccountBusiness {
   createdAt: string;
 }
 
+/** Blocks only moderation roles receive (AP 4.6). Absent for a Support Agent. */
+export interface AccountExtras {
+  /** 0 to 100, the same score the Review Queue cards use. */
+  trustScore: number;
+  ladder: { step: number; label: string; steps: string[] };
+  violations: { id: string; kind: "WARNING" | "STRIKE" | "BAN"; reason: string; createdAt: string; confirmedAt: string | null; reportId: string | null; targetType: string | null; targetId: string | null; href: string | null }[];
+  appeals: { id: string; status: string; targetType: string; text: string; createdAt: string; decidedAt: string | null; href: string }[];
+  analytics: { logins: number; requestsPosted: number; reviewsWritten: number; chatsStarted: number; reportsFiled: number; reportsReceived: number; listingViews: number | null };
+  linked: { google: boolean; apple: boolean };
+  affiliate: { id: string; code: string; status: string; href: string } | null;
+  /** Affiliate code the person signed up with; null when none. */
+  referredByCode: string | null;
+  /** Read-only plan source: "Store purchase #id", "Test switch" or "Seed". */
+  plan: { plan: "FREE" | "PAID"; source: string | null; sourceRef: string | null; label: string } | null;
+}
+
+export interface AdminNote { id: string; authorName: string; body: string; createdAt: string }
+export interface PurchaseRow { id: string; store: string; productId: string; amountMinor: number; currency: string; status: string; purchasedAt: string }
+export interface ChatThreadRow { id: string; customer: string; business: string; messages: number; lastMessageAt: string; startedAt: string }
+export interface ChatMessageRow { id: string; fromBusiness: boolean; body: string; createdAt: string }
+export interface AccountHistoryRow {
+  id: string;
+  at: string;
+  /** The admin's name, never their role. */
+  actorName: string;
+  action: string;
+  actionLabel: string;
+  target: string;
+  reason: string | null;
+  note: string | null;
+  oldValue?: string;
+  newValue?: string;
+}
+
 export interface AccountDetail extends AccountSummary {
+  /** Trust, ladder, violations, appeals, totals, linked sign-ins, affiliate, plan source. */
+  extras?: AccountExtras;
   firstName: string | null;
   lastName: string | null;
   marketingOptIn: boolean;
@@ -119,14 +155,6 @@ export interface AccountActionInput {
   kind: AccountActionKind;
   reason: string;
   note?: string;
-}
-
-/** A correction an admin may make: display name and country only (PATCH /admin/users/:id). */
-export interface AccountEditInput {
-  accountId: string;
-  displayName?: string;
-  countryCode?: string;
-  reason: string;
 }
 
 export interface AccountFilters {

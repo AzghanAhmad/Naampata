@@ -32,10 +32,14 @@ export const CurrentUser = createParamDecorator((field: keyof Principal | undefi
 export interface ClientInfoValue {
   ipAddress: string | undefined;
   userAgent: string | undefined;
+  /** Visitor country from the CDN/proxy header (cf-ipcountry, x-vercel-ip-country, x-country-code); unvalidated. */
+  countryHeader?: string;
 }
 
 /** IP address and user agent, for audit rows and sessions. */
 export const ClientInfo = createParamDecorator((_data: unknown, ctx: ExecutionContext): ClientInfoValue => {
   const req = ctx.switchToHttp().getRequest<Request>();
-  return { ipAddress: req.ip, userAgent: req.headers["user-agent"] };
+  const raw = req.headers["cf-ipcountry"] ?? req.headers["x-vercel-ip-country"] ?? req.headers["x-country-code"];
+  const countryHeader = (Array.isArray(raw) ? raw[0] : raw)?.trim().toUpperCase() || undefined;
+  return { ipAddress: req.ip, userAgent: req.headers["user-agent"], countryHeader };
 });

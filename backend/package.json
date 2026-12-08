@@ -21,6 +21,9 @@
     "prisma:deploy": "prisma migrate deploy",
     "prisma:validate": "prisma validate",
     "db:seed": "prisma db seed",
+    "users:delete": "ts-node --transpile-only scripts/delete-users.ts",
+    "plans:reset": "ts-node --transpile-only scripts/reset-plans.ts",
+    "geonames:import": "ts-node --transpile-only scripts/import-geonames.ts",
     "postinstall": "prisma generate",
     "start:railway": "prisma migrate deploy && (prisma db seed || echo WARNING: seed failed, starting anyway) && node dist/main.js"
   },
@@ -43,6 +46,7 @@
     "class-validator": "^0.14.1",
     "helmet": "^8.0.0",
     "joi": "^17.13.0",
+    "libphonenumber-js": "^1.13.17",
     "nestjs-pino": "^4.0.0",
     "nodemailer": "^6.9.0",
     "otplib": "^12.0.1",

@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SearchBox } from "@/components/search/search-box";
 import { ButtonLink } from "@/components/ui";
+
+export const metadata: Metadata = { title: "Page not found", description: "This page could not be found on NAAMPATA. Try a search instead.", robots: { index: false, follow: true } };
 
 /** Unknown addresses get a real 404 with the search box, never a silent redirect home (PRD-02). */
 export default function NotFound() {

@@ -62,7 +62,7 @@ export class CategoriesService {
     const slug = await this.uniqueSlug(dto.name);
     return this.prisma.$transaction(async (tx) => {
       const created = await tx.businessCategory.create({ data: { name: dto.name.trim(), slug, parentId: dto.parentId ?? null, sortOrder: dto.sortOrder ?? 0 } });
-      await this.audit.recordInTx(tx, { actorId: admin.id, actorType: ActorType.ADMIN, roleUsed: admin.roles[0], action: "CATEGORY_CREATED", resourceType: "BusinessCategory", resourceId: created.id, newValue: created, ipAddress: ip });
+      await this.audit.recordInTx(tx, { actorId: admin.id, actorType: ActorType.ADMIN, roleUsed: admin.roles[0], action: "CATEGORY_CREATED", resourceType: "BusinessCategory", resourceId: created.id, newValue: created, reason: dto.reason, ipAddress: ip });
       return created;
     });
   }
@@ -74,7 +74,7 @@ export class CategoriesService {
     return this.prisma.$transaction(async (tx) => {
       // The slug is kept on rename so existing links keep working.
       const updated = await tx.businessCategory.update({ where: { id }, data: { name: dto.name?.trim(), parentId: dto.parentId, sortOrder: dto.sortOrder } });
-      await this.audit.recordInTx(tx, { actorId: admin.id, actorType: ActorType.ADMIN, roleUsed: admin.roles[0], action: "CATEGORY_UPDATED", resourceType: "BusinessCategory", resourceId: id, oldValue: old, newValue: updated, ipAddress: ip });
+      await this.audit.recordInTx(tx, { actorId: admin.id, actorType: ActorType.ADMIN, roleUsed: admin.roles[0], action: "CATEGORY_UPDATED", resourceType: "BusinessCategory", resourceId: id, oldValue: old, newValue: updated, reason: dto.reason, ipAddress: ip });
       return updated;
     });
   }

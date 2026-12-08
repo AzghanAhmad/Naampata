@@ -32,9 +32,9 @@ export class AdminListsController {
 
   @Get("dashboard")
   @ApiOperation({ summary: "Home counters (no chart data)" })
-  @ApiOkResponse({ description: "Open reports, appeals, support tickets, pending businesses, totals, reviews in CHECKING, open alerts" })
-  dashboard() {
-    return this.lists.dashboard();
+  @ApiOkResponse({ description: "Open reports, appeals, support tickets, pending businesses, totals, reviews in CHECKING, open alerts, pending ban confirmations, CSAM flags (null unless Super Admin or CSAM Reviewer), queue valve state" })
+  dashboard(@CurrentUser() me: Principal) {
+    return this.lists.dashboard(me);
   }
 
   @Get("businesses")

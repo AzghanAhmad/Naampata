@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Badge, Button, Card, CardBody, CardHeader, ConfirmDialog, Notice } from "@/components/ui";
+import { Badge, Button, Card, CardBody, CardHeader, Notice } from "@/components/ui";
+import { ReasonDialog } from "@/components/admin/reason-dialog";
+import { EMERGENCY_REASONS, joinReason } from "@/constants/reasons";
 import { KeyValues } from "@/components/admin/key-values";
 import { formatDateTime } from "@/lib/format";
 import type { MarketingStatus } from "@/types/marketing";
@@ -23,11 +25,12 @@ export function MarketingSettings({ status }: { status: MarketingStatus }) {
         </CardBody>
       </Card>
       {/* NO BACKEND YET: the come-back email template is not in the API. */}
-      <ConfirmDialog
+      <ReasonDialog
         open={confirm}
         onClose={() => setConfirm(false)}
-        onConfirm={() => toggle.mutate(!paused)}
-        loading={toggle.isPending}
+        onConfirm={(v) => toggle.mutate({ paused: !paused, reason: joinReason(v.reason, v.note) })}
+        pending={toggle.isPending}
+        reasons={paused ? EMERGENCY_REASONS.restart : EMERGENCY_REASONS.pause}
         tone={paused ? "default" : "danger"}
         title={paused ? "Restart marketing email?" : "Pause all marketing email?"}
         description={paused ? "The come-back email and news emails can go out again. Logged." : "The come-back email and any news email stop at once, including one mid-send. Logged."}

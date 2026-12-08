@@ -3,6 +3,7 @@ import { ArrowUpRight } from "lucide-react";
 import { Reveal } from "@/components/ui";
 import { SearchBox } from "@/components/search/search-box";
 import { PlaceSelector } from "@/components/search/place-selector";
+import { PlaceBanner } from "@/components/search/place-context";
 import { TRENDING, q } from "@/constants/browse";
 import { categoryIcon } from "@/lib/category-icons";
 import { categoryHref, childrenOf, topLevel } from "@/lib/category-tiles";
@@ -43,6 +44,8 @@ export function BrowseView({ categories }: { categories: CategoryRef[] }) {
           </div>
         </div>
       </section>
+
+      <PlaceBanner wrap />
 
       <nav aria-label="Quick categories" className="sticky top-16 z-20 border-b border-line bg-surface/95 backdrop-blur">
         <ul className="container-page flex gap-8 overflow-x-auto py-3.5 text-sm font-medium whitespace-nowrap [scrollbar-width:none]">

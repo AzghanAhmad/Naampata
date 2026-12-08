@@ -26,8 +26,8 @@ export class PlacesController {
   @Public()
   @ApiOperation({ summary: "Regions of a country" })
   @ApiResponse({ status: 200, description: "Regions" })
-  regions(@Param("code") code: string) {
-    return this.places.regions(code);
+  regions(@Param("code") code: string, @Query("q") q?: string) {
+    return this.places.regions(code, q);
   }
 
   @Get("countries/:code/cities")

@@ -175,13 +175,20 @@ async function send(method: string, path: string, opts: RequestOptions, isRetry 
     await ensureAccessToken();
     if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   }
-  const res = await fetch(buildUrl(path, opts.query, method), {
-    method,
-    headers,
-    body: opts.form ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined),
-    signal: opts.signal,
-    next: opts.next,
-  });
+  let res: Response;
+  try {
+    res = await fetch(buildUrl(path, opts.query, method), {
+      method,
+      headers,
+      body: opts.form ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined),
+      signal: opts.signal,
+      next: opts.next,
+    });
+  } catch (err) {
+    // A browser reports a blocked (CORS) or unreachable request as a bare "Failed to fetch"; never show that.
+    if (err instanceof DOMException && err.name === "AbortError") throw err;
+    throw new ApiError(0, "NETWORK_ERROR", "We couldn't reach NAAMPATA. Check your connection and try again.");
+  }
   if (res.status === 401 && !opts.anonymous && !isRetry && typeof window !== "undefined") {
     // Expired or revoked access token: refresh once, retry once. A second 401 is final.
     if (flagPresent() && (await refreshSession())) return send(method, path, opts, true);
@@ -230,6 +237,7 @@ export const api = {
 /** Safe text for the screen: never a stack trace, never a raw status line. */
 export function errorMessage(err: unknown, fallback = "Something went wrong. Try again in a moment.") {
   if (err instanceof ApiError) {
+    if (err.status === 0) return err.message;
     if (err.status === 429) return "Too many attempts. Please wait a moment and try again.";
     if (err.status === 403) return err.message || "You do not have permission to do that.";
     if (err.status >= 500) return fallback;

@@ -4,13 +4,17 @@ import { Audience, ClientInfo, ClientInfoValue, CurrentUser, OptionalAuth, Permi
 import { PERMISSIONS } from "../common/constants/permissions";
 import type { Principal } from "../common/interfaces/principal";
 import { CreateReviewDto, ListReviewsQueryDto, ModerateReviewDto, MyReviewsQueryDto, ReportReviewDto, ReviewReplyDto, UpdateReviewDto } from "./dto/reviews.dto";
+import { OpenLogService } from "../audit/open-log.service";
 import { ReviewsService } from "./reviews.service";
 
 @ApiTags("Reviews")
 @ApiBearerAuth()
 @Controller("reviews")
 export class ReviewsController {
-  constructor(private readonly reviews: ReviewsService) {}
+  constructor(
+    private readonly reviews: ReviewsService,
+    private readonly opens: OpenLogService,
+  ) {}
 
   @Post()
   @Audience("USER")
@@ -41,8 +45,11 @@ export class ReviewsController {
   @OptionalAuth()
   @ApiOperation({ summary: "One review (unpublished ones only for the author or an admin)" })
   @ApiResponse({ status: 200, description: "The review." })
-  getOne(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() user?: Principal) {
-    return this.reviews.getOne(id, user);
+  async getOne(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() user?: Principal, @ClientInfo() client?: ClientInfoValue) {
+    const review = await this.reviews.getOne(id, user);
+    // A review is an item too: an admin opening it is logged as ITEM_OPENED (repeats within 60 s collapse).
+    if (user?.type === "ADMIN") await this.opens.logOpen(user, "ITEM_OPENED", "Review", id, client);
+    return review;
   }
 
   @Patch(":id")

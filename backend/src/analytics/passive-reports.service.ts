@@ -82,14 +82,14 @@ export class PassiveReportsService {
   /** One tap: add a typed language to the list, or take a name out of the suggestion pool. */
   async rowAction(principal: Principal, action: RowAction, client?: ClientInfoValue) {
     if (action.kind === "add_language") {
-      await this.lists.add(principal, "business-languages", action.value, client);
+      await this.lists.add(principal, "business-languages", action.value, "Added from the passive report (one-tap row action)", client);
       return { ok: true };
     }
     if (action.kind === "remove_suggestion") {
       const pool = await this.lists.one("product-suggestions");
       const entry = pool.entries.find((e) => e.value.toLowerCase() === action.value.toLowerCase());
       if (!entry) throw new NotFoundException("That name is not in the suggestion pool.");
-      await this.lists.remove(principal, "product-suggestions", entry.id, client);
+      await this.lists.remove(principal, "product-suggestions", entry.id, "Removed from the passive report (one-tap row action)", client);
       const removed = await this.removedSuggestions();
       await this.prisma.adminDocument.upsert({ where: { key: REMOVED_KEY }, create: { key: REMOVED_KEY, value: [...removed, entry.value], updatedById: principal.id }, update: { value: [...removed, entry.value], version: { increment: 1 }, updatedById: principal.id } });
       return { ok: true };

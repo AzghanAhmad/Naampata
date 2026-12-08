@@ -236,6 +236,7 @@ export const settings: PlatformSetting[] = [
   admin("AFFILIATE_TAX_PERCENT", "", "%", "Tax deducted from every payout when marked Paid. Not set until the accountant answers.", "AF 7.5, AF 13", { money: true }),
   admin("AFFILIATE_COUNTRIES", "Pakistan", "list of countries", "Countries whose people may join", "AF 2.3"),
   admin("AFFILIATE_ENABLED", "On", "On or Off", "Switching Off ends the programme: Join and Share stop, Signed-up referrals become Not paid (Programme ended); earned money is still paid", "AF 11.6"),
+  admin("REQUIRE_POST_APPROVAL", "Off", "On or Off", "Off: automatic checks decide and a post goes live at once; only a flagged post waits in the Review Queue. On: every new offer, event, auction and opportunity waits for an admin to approve it.", "Rulebook 3.2"),
   admin("FEATURE_SWITCHES", "Offers, Events, Auctions, Opportunities, Requests, Chat, Reviews", "switches on", "Features switched on", "PRD-03 3.8"),
   admin("SEARCH_QUERY_MAX_CHARS", "100", "characters", "Longest search query", "S 6.1.2"),
   admin("RECENT_SEARCHES_KEPT", "10", "searches", "Recent searches kept per person", "S 6.1.2"),

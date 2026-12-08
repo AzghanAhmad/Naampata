@@ -15,7 +15,7 @@ export const useEmergency = () => useQuery({ queryKey: emergencyKey, queryFn: se
 export function useSetEmergency(onDone?: () => void) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ which, on }: { which: EmergencySwitch; on: boolean }) => settingsService.setEmergency(which, on),
+    mutationFn: ({ which, on, reason }: { which: EmergencySwitch; on: boolean; reason: string }) => settingsService.setEmergency(which, on, reason),
     onSuccess: (_, v) => {
       toast.success(v.on ? "Switch turned on" : "Switch turned off", "Logged in the audit log.");
       qc.invalidateQueries({ queryKey: emergencyKey });

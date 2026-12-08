@@ -93,6 +93,11 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ path: stri
   // Keep the visitor's address for the API's rate limits and session list.
   const forwarded = req.headers.get("x-forwarded-for");
   if (forwarded) headers["X-Forwarded-For"] = forwarded;
+  // The CDN country for the visitor: the API saves it as the account country when the device gave no region (AL 3.1 step 7).
+  for (const name of ["cf-ipcountry", "x-vercel-ip-country", "x-country-code"]) {
+    const value = req.headers.get(name);
+    if (value) headers[name] = value;
+  }
 
   let upstream: Response;
   try {

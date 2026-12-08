@@ -16,7 +16,7 @@ interface SettingDto {
   name: string;
   group: string;
   description: string;
-  value: number | string[];
+  value: number | string[] | boolean;
   unit: string | null;
   version: number;
   updatedAt: string | null;
@@ -24,24 +24,26 @@ interface SettingDto {
 }
 
 interface SettingDetailDto extends SettingDto {
-  versions: { version: number; value: number | string[]; reason: string | null; createdAt: string; changedBy: { id: string; name: string } | null }[];
+  versions: { version: number; value: number | string[] | boolean; reason: string | null; createdAt: string; changedBy: { id: string; name: string } | null }[];
 }
 
 interface PreviewDto {
   key: string;
-  oldValue: number | string[];
-  newValue: number | string[];
+  oldValue: number | string[] | boolean;
+  newValue: number | string[] | boolean;
   affectedItems: number;
 }
 
 /** Lists are shown joined by " · " (the way the support topics were always written) and parsed back by `parseSettingValue`. */
-export function formatSettingValue(v: number | string[]): string {
+export function formatSettingValue(v: number | string[] | boolean): string {
+  if (typeof v === "boolean") return v ? "On" : "Off";
   return Array.isArray(v) ? v.join(" · ") : String(v);
 }
 
 /** Text typed in the dialog -> the value the API expects (whole number, or list of text values); null when it is neither. */
-export function parseSettingValue(current: number | string[] | undefined, text: string): number | string[] | null {
+export function parseSettingValue(current: number | string[] | boolean | undefined, text: string): number | string[] | boolean | null {
   const t = text.trim();
+  if (typeof current === "boolean") return /^(on|true)$/i.test(t) ? true : /^(off|false)$/i.test(t) ? false : null;
   if (Array.isArray(current)) {
     const items = t.split(/[·\n,]/).map((x) => x.trim()).filter(Boolean);
     return items.length > 0 ? items : null;
@@ -124,13 +126,13 @@ export const settingsService = {
   },
 
   /** Asks the API what a change would do, without saving. It also validates the type and range. */
-  async preview(key: string, value: number | string[]): Promise<SettingPreview> {
+  async preview(key: string, value: number | string[] | boolean): Promise<SettingPreview> {
     const p = await api.patch<PreviewDto>(`/settings/${encodeURIComponent(key)}`, { value }, { query: { preview: true } });
     return { oldValue: formatSettingValue(p.oldValue), newValue: formatSettingValue(p.newValue), affectedItems: p.affectedItems };
   },
 
   /** Every save creates version n+1 and applies to new evaluations only (Rulebook 1.4.4, 1.4.5). */
-  async update(key: string, value: number | string[], reason?: string): Promise<PlatformSetting> {
+  async update(key: string, value: number | string[] | boolean, reason?: string): Promise<PlatformSetting> {
     return toSetting(await api.patch<SettingDto>(`/settings/${encodeURIComponent(key)}`, { value, reason: reason?.trim() || undefined }));
   },
 
@@ -155,35 +157,35 @@ export const settingsService = {
     return list ? delay(list) : fail(404, "NOT_FOUND", "List not found.");
   },
 
-  async addListEntry(id: ListId, value: string): Promise<EditableList> {
-    if (!useMocks) return api.post<EditableList>(`/admin/catalog/lists/${id}/entries`, { value: value.trim() });
+  async addListEntry(id: ListId, value: string, reason: string): Promise<EditableList> {
+    if (!useMocks) return api.post<EditableList>(`/admin/catalog/lists/${id}/entries`, { value: value.trim(), reason });
     const list = lists.find((l) => l.id === id);
     if (!list) return fail(404, "NOT_FOUND", "List not found.");
     if (list.entries.some((e) => e.value.toLowerCase() === value.trim().toLowerCase())) return fail(409, "DUPLICATE", "This entry is already on the list.");
     list.entries.unshift({ id: nextId(id), value: value.trim(), addedBy: currentActor().name, addedAt: new Date().toISOString() });
-    recordAudit({ action: "List entry added", target: list.name, newValue: value.trim() });
+    recordAudit({ action: "List entry added", target: list.name, newValue: value.trim(), reason });
     return delay(list);
   },
 
-  async removeListEntry(id: ListId, entryId: string): Promise<EditableList> {
-    if (!useMocks) return api.delete<EditableList>(`/admin/catalog/lists/${id}/entries/${entryId}`);
+  async removeListEntry(id: ListId, entryId: string, reason: string): Promise<EditableList> {
+    if (!useMocks) return api.delete<EditableList>(`/admin/catalog/lists/${id}/entries/${entryId}`, { body: { reason } });
     const list = lists.find((l) => l.id === id);
     const entry = list?.entries.find((e) => e.id === entryId);
     if (!list || !entry) return fail(404, "NOT_FOUND", "Entry not found.");
     list.entries = list.entries.filter((e) => e.id !== entryId);
-    recordAudit({ action: "List entry removed", target: list.name, oldValue: entry.value });
+    recordAudit({ action: "List entry removed", target: list.name, oldValue: entry.value, reason });
     return delay(list);
   },
 
   /** Category lists only: rename keeps the entry, logged (BL 4.3.15). */
-  async renameListEntry(id: ListId, entryId: string, value: string): Promise<EditableList> {
-    if (!useMocks) return api.patch<EditableList>(`/admin/catalog/lists/${id}/entries/${entryId}`, { value: value.trim() });
+  async renameListEntry(id: ListId, entryId: string, value: string, reason: string): Promise<EditableList> {
+    if (!useMocks) return api.patch<EditableList>(`/admin/catalog/lists/${id}/entries/${entryId}`, { value: value.trim(), reason });
     const list = lists.find((l) => l.id === id);
     const entry = list?.entries.find((e) => e.id === entryId);
     if (!list || !entry) return fail(404, "NOT_FOUND", "Entry not found.");
     const next = value.trim();
     if (list.entries.some((e) => e.id !== entryId && e.value.toLowerCase() === next.toLowerCase())) return fail(409, "DUPLICATE", "This entry is already on the list.");
-    recordAudit({ action: "List entry renamed", target: list.name, oldValue: entry.value, newValue: next });
+    recordAudit({ action: "List entry renamed", target: list.name, oldValue: entry.value, newValue: next, reason });
     entry.value = next;
     return delay(list);
   },
@@ -246,9 +248,9 @@ export const settingsService = {
   },
 
   /** PRD-02 5.5: one action that marks the new version "material" or "small". */
-  async publishLegal(id: string, change: "material" | "small", body: string): Promise<LegalPage> {
+  async publishLegal(id: string, change: "material" | "small", body: string, reason: string): Promise<LegalPage> {
     if (!useMocks) {
-      const saved = await api.post<{ version: number; publishedAt: string; lastChange: "material" | "small"; body: string; history: LegalPage["history"] }>(`/admin/catalog/legal-pages/${encodeURIComponent(id)}/publish`, { change, body });
+      const saved = await api.post<{ version: number; publishedAt: string; lastChange: "material" | "small"; body: string; history: LegalPage["history"] }>(`/admin/catalog/legal-pages/${encodeURIComponent(id)}/publish`, { change, body, reason });
       const base = LAUNCH_LEGAL_PAGES.find((p) => p.id === id);
       return { ...(base as LegalPage), ...saved, id };
     }
@@ -261,7 +263,7 @@ export const settingsService = {
     p.lastChange = change;
     p.body = body;
     p.history.unshift({ version: p.version, publishedAt: p.publishedAt, change, by: currentActor().name });
-    recordAudit({ action: "Legal page published", target: p.title, newValue: `Version ${p.version} (${change})` });
+    recordAudit({ action: "Legal page published", target: p.title, newValue: `Version ${p.version} (${change})`, reason });
     return delay(p);
   },
 
@@ -271,10 +273,10 @@ export const settingsService = {
   },
 
   /** AP 11.4 emergency switches. Marketing email is paused through its own endpoints; chat and new admin logins through the catalogue ones. */
-  async setEmergency(which: EmergencySwitch, on: boolean): Promise<EmergencyState> {
+  async setEmergency(which: EmergencySwitch, on: boolean, reason: string): Promise<EmergencyState> {
     if (!useMocks) {
-      if (which === "marketing") await api.post(on ? "/marketing/pause" : "/marketing/restart");
-      else await api.put(`/admin/catalog/emergency/${which}`, { paused: on });
+      if (which === "marketing") await api.post(on ? "/marketing/pause" : "/marketing/restart", { reason });
+      else await api.put(`/admin/catalog/emergency/${which}`, { paused: on, reason });
       return api.get<EmergencyState>("/admin/catalog/emergency");
     }
     const actor = currentActor();
@@ -287,7 +289,7 @@ export const settingsService = {
     emergency.changedAt = new Date().toISOString();
     emergency.changedBy = actor.name;
     const names = { chat: "Chat sending", admin_logins: "New admin logins", marketing: "Marketing email" };
-    recordAudit({ action: `${names[which]} ${on ? "paused" : "restarted"}`, target: "Emergency switch", oldValue: on ? "On" : "Paused", newValue: on ? "Paused" : "On" });
+    recordAudit({ action: `${names[which]} ${on ? "paused" : "restarted"}`, target: "Emergency switch", oldValue: on ? "On" : "Paused", newValue: on ? "Paused" : "On", reason });
     return delay(emergency);
   },
 };

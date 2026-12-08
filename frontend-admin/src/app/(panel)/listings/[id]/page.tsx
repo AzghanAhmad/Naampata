@@ -12,6 +12,7 @@ import { ReportsTable } from "@/components/admin/reports-table";
 import { Card, CardBody, CardHeader, Notice, Tabs } from "@/components/ui";
 import { useListing } from "@/features/listings/hooks/use-listings";
 import { ListingAnalytics } from "@/features/listings/components/listing-analytics";
+import { ListingCorrections } from "@/features/listings/components/listing-corrections";
 import { ListingActions } from "@/features/listings/components/listing-actions";
 import { HistoryList } from "@/features/accounts/components/account-records";
 import { COUNTRY_NAME } from "@/constants/geo";
@@ -57,6 +58,7 @@ export default function ListingDetailPage() {
                       { label: "Suspension reason", value: l.suspensionReason ?? "—" },
                       { label: "Rejection reason", value: l.rejectionReason ?? "—" },
                       { label: "Plan", value: l.plan },
+                      { label: "Plan source", value: l.planSource ?? "—" },
                       { label: "City", value: `${l.city}, ${COUNTRY_NAME[l.countryCode] ?? l.countryCode}` },
                       { label: "Map pin", value: l.pin ? `${l.pin.lat.toFixed(5)}, ${l.pin.lng.toFixed(5)}` : "Not set" },
                       { label: "Created", value: formatDate(l.createdAt) },
@@ -83,8 +85,9 @@ export default function ListingDetailPage() {
             {tab === "analytics" && <ListingAnalytics listingId={l.id} listingName={l.name} />}
             {tab === "actions" && (
               <div className="space-y-4">
-                <Notice tone="info">There is no “edit listing” action. Only the moves below exist (AP 6.4).</Notice>
+                <Notice tone="info">There is no “edit listing” action. Only the moves below exist (AP 6.4); the corrections are for Super Admins.</Notice>
                 <ListingActions listing={l} />
+                <ListingCorrections listing={l} />
               </div>
             )}
           </>

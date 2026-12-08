@@ -27,7 +27,9 @@ const TEXT: Record<string, string> = {
   LINK_EXPIRED: AL_TEXT.undoExpired,
   SESSION_EXPIRED: AL_TEXT.pleaseSignIn,
   PROVIDER_DOWN: AL_TEXT.providerDown,
-  EMAIL_TAKEN: "An account with this email already exists. Sign in instead, or use Forgot password.",
+  NETWORK_ERROR: "We couldn't reach NAAMPATA. Check your connection and try again.",
+  SESSION_LOAD_FAILED: "You're signed in, but we couldn't load your account. Refresh the page.",
+  COUNTRY_CHANGE_LIMIT: "You can change your country once every 24 hours.",
   NOT_AVAILABLE: "This isn't available yet.",
 };
 
@@ -45,7 +47,7 @@ export function authErrorText(err: unknown, fallback?: string) {
 /** Which form field an API error belongs under (AL 4: error text shows under the field). */
 export function fieldForError(err: unknown): "email" | "password" | null {
   const code = errorCode(err);
-  if (code === "EMAIL_NOT_ALLOWED" || code === "EMAIL_INVALID" || code === "EMAIL_TAKEN") return "email";
+  if (code === "EMAIL_NOT_ALLOWED" || code === "EMAIL_INVALID") return "email";
   if (code === "PASSWORD_TOO_COMMON" || code === "PASSWORD_IS_EMAIL" || code === "PASSWORD_TOO_SHORT") return "password";
   return null;
 }

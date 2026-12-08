@@ -3,7 +3,7 @@ import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagg
 import { Audience, ClientInfo, ClientInfoValue, CurrentUser, Permissions } from "../common/decorators";
 import { PERMISSIONS } from "../common/constants/permissions";
 import type { Principal } from "../common/interfaces/principal";
-import { CreateRateOverrideDto, MapKeyRestrictionsDto } from "./dto/system.dto";
+import { CreateRateOverrideDto, EndRateOverrideDto, MapKeyRestrictionsDto } from "./dto/system.dto";
 import { SystemService } from "./system.service";
 
 @ApiTags("Admin system")
@@ -46,8 +46,8 @@ export class SystemController {
   @HttpCode(200)
   @Permissions(PERMISSIONS.SETTINGS_MANAGE)
   @ApiOperation({ summary: "End an override (logged)" })
-  endOverride(@CurrentUser() me: Principal, @Param("id", ParseUUIDPipe) id: string, @ClientInfo() client: ClientInfoValue) {
-    return this.system.endOverride(me, id, client);
+  endOverride(@CurrentUser() me: Principal, @Param("id", ParseUUIDPipe) id: string, @Body() dto: EndRateOverrideDto, @ClientInfo() client: ClientInfoValue) {
+    return this.system.endOverride(me, id, dto.reason, client);
   }
 
   @Get("map-keys")
@@ -61,6 +61,6 @@ export class SystemController {
   @Permissions(PERMISSIONS.SETTINGS_MANAGE)
   @ApiOperation({ summary: "Record the restrictions set for a key (logged)" })
   setRestrictions(@CurrentUser() me: Principal, @Param("id") id: string, @Body() dto: MapKeyRestrictionsDto, @ClientInfo() client: ClientInfoValue) {
-    return this.system.setMapKeyRestrictions(me, id, dto.restrictions, client);
+    return this.system.setMapKeyRestrictions(me, id, dto.restrictions, dto.reason, client);
   }
 }

@@ -49,6 +49,13 @@ export const PERMISSIONS = {
   ROLES_READ: "roles.read",
   ROLES_MANAGE: "roles.manage",
   PERMISSIONS_MANAGE: "permissions.manage",
+
+  AFFILIATE_READ: "affiliate.read",
+  AFFILIATE_MANAGE: "affiliate.manage",
+  AFFILIATE_PAYOUT: "affiliate.payout",
+
+  /** Only the built-in CSAM Reviewer role holds this. Custom roles can never hold it (AP 2.3). */
+  CSAM_REVIEW: "csam.review",
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -88,9 +95,13 @@ export const PERMISSION_CATALOG: { key: PermissionKey; group: string; descriptio
   { key: PERMISSIONS.ROLES_READ, group: "admin", description: "View roles and permissions" },
   { key: PERMISSIONS.ROLES_MANAGE, group: "admin", description: "Create, edit and retire custom roles" },
   { key: PERMISSIONS.PERMISSIONS_MANAGE, group: "admin", description: "Change which permissions a role holds" },
+  { key: PERMISSIONS.AFFILIATE_READ, group: "affiliates", description: "View affiliates and payouts" },
+  { key: PERMISSIONS.AFFILIATE_MANAGE, group: "affiliates", description: "Approve or suspend an affiliate" },
+  { key: PERMISSIONS.AFFILIATE_PAYOUT, group: "affiliates", description: "Hold a payout or mark it paid" },
+  { key: PERMISSIONS.CSAM_REVIEW, group: "csam", description: "Review the CSAM queue (built-in CSAM Reviewer only)" },
 ];
 
-const all = Object.values(PERMISSIONS);
+const all = Object.values(PERMISSIONS).filter((k) => k !== PERMISSIONS.CSAM_REVIEW);
 const P = PERMISSIONS;
 
 /** Built-in roles (AP 2.2). System roles cannot be edited or deleted through the API. */
@@ -105,6 +116,14 @@ export const ROLE_DEFINITIONS: { key: string; name: string; description: string;
   },
   { key: "LIST_MANAGER", name: "List Manager", description: "Places and category data.", scope: "ADMIN", permissions: [P.PLACES_MANAGE, P.SETTINGS_READ, P.BUSINESS_READ] },
   { key: "SUPPORT_AGENT", name: "Support Agent", description: "Support inbox, read-only account view from a ticket.", scope: "ADMIN", permissions: [P.SUPPORT_READ, P.SUPPORT_REPLY, P.USER_READ] },
+  { key: "CSAM_REVIEWER", name: "CSAM Reviewer", description: "Only the CSAM Queue (AP 4.16). Nothing else.", scope: "ADMIN", permissions: [P.CSAM_REVIEW] },
+  {
+    key: "AFFILIATE_MANAGER",
+    name: "Affiliate Manager",
+    description: "Affiliates, their approval or suspension, and payouts (AP 4.19).",
+    scope: "ADMIN",
+    permissions: [P.AFFILIATE_READ, P.AFFILIATE_MANAGE, P.AFFILIATE_PAYOUT],
+  },
   { key: "USER", name: "User", description: "A signed-in consumer account.", scope: "APP", permissions: [] },
   { key: "BUSINESS_OWNER", name: "Business owner", description: "An account that owns a business.", scope: "APP", permissions: [] },
   { key: "BUSINESS_MEMBER", name: "Business member", description: "An account that helps run a business.", scope: "APP", permissions: [] },

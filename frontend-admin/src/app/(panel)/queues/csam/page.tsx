@@ -9,22 +9,25 @@ import { Notice } from "@/components/ui";
 import { useCsam } from "@/features/moderation/hooks/use-queues";
 import { DecisionActions } from "@/features/moderation/components/decision-actions";
 import { formatDateTime } from "@/lib/format";
+import { useMocks } from "@/config/env";
+import { CsamCases } from "@/features/moderation/components/csam-cases";
 
 /**
  * AP 4.16: CSAM Reviewer only. Card shows flag, provider, match score and account ID; Confirm or Clear.
  * No download, share, copy or CSV — so selection, the context menu and copy are blocked on this screen.
  */
 export default function CsamQueuePage() {
-  const query = useCsam();
+  const query = useCsam({ enabled: useMocks });
   const block = (e: React.SyntheticEvent) => e.preventDefault();
   return (
-    <RequirePermission permission="VIEW_CSAM">
+    <RequirePermission permission="csam.review">
       <div className="select-none" onContextMenu={block} onCopy={block} onCut={block} onDragStart={block}>
         <PageHeader title="CSAM Queue" description="Restricted. Every open is logged. Confirm files the legal report and permanent-bans the account; Clear returns the item to the normal review queue as a non-CSAM item." />
-      <NoSourceNotice what="The platform has no image scanner that flags content for this queue yet." />
+      {!useMocks && <Notice tone="info" title="No scanner yet">No automatic image scanner is connected. Cases come from user reports about child safety. Images stay blurred until you click to reveal, and every reveal is logged.</Notice>}
         <Notice tone="danger" title="Restricted screen" className="mb-4">
           Do not photograph, copy, download or share anything on this screen. Content is never shown here — only the flag.
         </Notice>
+        {!useMocks ? <CsamCases /> : (
         <QueryBoundary query={query} isEmpty={(d) => d.length === 0} empty={{ title: "No CSAM flags", icon: <ShieldAlert className="h-6 w-6" /> }}>
           {(flags) => (
             <div className="space-y-4">
@@ -58,6 +61,7 @@ export default function CsamQueuePage() {
             </div>
           )}
         </QueryBoundary>
+        )}
       </div>
     </RequirePermission>
   );

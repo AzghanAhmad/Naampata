@@ -28,7 +28,7 @@ export const useAppeal = (id: string) => useQuery({ queryKey: queueKeys.appeal(i
 export const useHeld = () => useQuery({ queryKey: queueKeys.held, queryFn: moderationService.held });
 export const useBans = () => useQuery({ queryKey: queueKeys.bans, queryFn: moderationService.bans });
 /** CSAM content is never cached between visits; every open is fetched (and logged) fresh. */
-export const useCsam = () => useQuery({ queryKey: queueKeys.csam, queryFn: moderationService.csam, gcTime: 0, staleTime: 0 });
+export const useCsam = (opts: { enabled?: boolean } = {}) => useQuery({ queryKey: queueKeys.csam, queryFn: moderationService.csam, gcTime: 0, staleTime: 0, enabled: opts.enabled ?? true });
 export const useDeadLinks = () => useQuery({ queryKey: queueKeys.deadLinks, queryFn: moderationService.deadLinks });
 export const useRuleHidden = () => useQuery({ queryKey: queueKeys.ruleHidden, queryFn: moderationService.ruleHidden });
 export const useWatchList = () => useQuery({ queryKey: queueKeys.watch, queryFn: moderationService.watchList });

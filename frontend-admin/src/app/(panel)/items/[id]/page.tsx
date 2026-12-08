@@ -11,11 +11,13 @@ import { KeyValues } from "@/components/admin/key-values";
 import { Card, CardBody, CardHeader, Tabs } from "@/components/ui";
 import { useItem } from "@/features/items/hooks/use-items";
 import { ItemActions } from "@/features/items/components/item-actions";
+import { ItemDaysActions } from "@/features/items/components/item-days-actions";
+import { ItemDaysLedger, ItemNumbers, ItemSavedBy, ItemVersions } from "@/features/items/components/item-tabs";
 import { ActionsTaken, ItemReviews } from "@/features/items/components/item-sections";
 import { HistoryList } from "@/features/accounts/components/account-records";
 import { FEATURE_LABELS } from "@/constants/geo";
 
-type Tab = "fields" | "history" | "actions" | "reviews";
+type Tab = "fields" | "versions" | "days" | "numbers" | "saved" | "history" | "actions" | "reviews";
 
 /** AP 4.8: one detail page reused for Offer, Event, Auction, Opportunity and Review. */
 export default function ItemDetailPage() {
@@ -45,6 +47,14 @@ export default function ItemDetailPage() {
                   onChange={setTab}
                   items={[
                     { value: "fields", label: "Fields" },
+                    ...(item.type !== "review"
+                      ? [
+                          { value: "versions" as const, label: "Versions", count: item.versions.length },
+                          { value: "days" as const, label: "Days ledger" },
+                          { value: "numbers" as const, label: "Numbers" },
+                          { value: "saved" as const, label: "Saved by", count: item.savedByCount },
+                        ]
+                      : []),
                     { value: "history", label: "History" },
                     { value: "actions", label: "Actions taken", count: item.actionsTaken.length },
                     ...(item.reviews ? [{ value: "reviews" as const, label: "Reviews", count: item.reviews.length }] : []),
@@ -53,11 +63,15 @@ export default function ItemDetailPage() {
                 {tab === "fields" && (
                   <Card><CardHeader title="Every field" /><CardBody><KeyValues rows={[{ label: "State", value: item.state }, ...item.fields]} /></CardBody></Card>
                 )}
+                {tab === "versions" && <ItemVersions item={item} />}
+                {tab === "days" && <ItemDaysLedger item={item} />}
+                {tab === "numbers" && <ItemNumbers item={item} />}
+                {tab === "saved" && <ItemSavedBy item={item} />}
                 {tab === "history" && <Card><CardHeader title="History" description="From the audit log." /><HistoryList rows={item.history} /></Card>}
                 {tab === "actions" && <ActionsTaken item={item} />}
                 {tab === "reviews" && <ItemReviews item={item} />}
               </div>
-              <div><ItemActions item={item} /></div>
+              <div className="space-y-6"><ItemActions item={item} /><ItemDaysActions item={item} /></div>
             </div>
           </>
         )}

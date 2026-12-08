@@ -16,6 +16,8 @@ export interface OfferRow {
   daysBought: number;
   daysUsed: number;
   reason?: string;
+  /** An automatic check held this post (it shows as "Held by automatic check"). */
+  heldReason?: string;
 }
 
 export interface OfferFilters {

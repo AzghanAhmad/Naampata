@@ -32,12 +32,12 @@ function useInvalidating<V, R>(fn: (v: V) => Promise<R>, keys: string[], success
 
 /** Asks the API what a change would do and whether the value is acceptable; saves nothing. */
 export function usePreviewSetting() {
-  return useMutation({ mutationFn: (v: { key: string; value: number | string[] }) => settingsService.preview(v.key, v.value) });
+  return useMutation({ mutationFn: (v: { key: string; value: number | string[] | boolean }) => settingsService.preview(v.key, v.value) });
 }
 
 export const useUpdateSetting = (onDone?: () => void) =>
   useInvalidating(
-    (v: { key: string; value: number | string[] }) => settingsService.update(v.key, v.value),
+    (v: { key: string; value: number | string[] | boolean }) => settingsService.update(v.key, v.value),
     ["settings", "support"],
     (s) => `${s.key} saved as version ${s.version}`,
     onDone,
@@ -52,19 +52,19 @@ export const useRestoreSetting = (onDone?: () => void) =>
   );
 
 export const useAddListEntry = (id: ListId, onDone?: () => void) =>
-  useInvalidating((value: string) => settingsService.addListEntry(id, value), ["lists"], () => "Entry added", onDone);
+  useInvalidating((v: { value: string; reason: string }) => settingsService.addListEntry(id, v.value, v.reason), ["lists"], () => "Entry added", onDone);
 
 export const useRemoveListEntry = (id: ListId, onDone?: () => void) =>
-  useInvalidating((entryId: string) => settingsService.removeListEntry(id, entryId), ["lists"], () => "Entry removed", onDone);
+  useInvalidating((v: { entryId: string; reason: string }) => settingsService.removeListEntry(id, v.entryId, v.reason), ["lists"], () => "Entry removed", onDone);
 
 export const useUpdateTemplate = (onDone?: () => void) =>
   useInvalidating((v: { id: string; subject: string; body: string }) => settingsService.updateTemplate(v.id, v.subject, v.body), ["templates"], (t) => `${t.name} saved`, onDone);
 
 export const usePublishLegal = (onDone?: () => void) =>
-  useInvalidating((v: { id: string; change: "material" | "small"; body: string }) => settingsService.publishLegal(v.id, v.change, v.body), ["legal-pages"], (p) => `${p.title} version ${p.version} published`, onDone);
+  useInvalidating((v: { id: string; change: "material" | "small"; body: string; reason: string }) => settingsService.publishLegal(v.id, v.change, v.body, v.reason), ["legal-pages"], (p) => `${p.title} version ${p.version} published`, onDone);
 
 export const useRenameListEntry = (id: ListId, onDone?: () => void) =>
-  useInvalidating((v: { entryId: string; value: string }) => settingsService.renameListEntry(id, v.entryId, v.value), ["lists"], () => "Entry renamed", onDone);
+  useInvalidating((v: { entryId: string; value: string; reason: string }) => settingsService.renameListEntry(id, v.entryId, v.value, v.reason), ["lists"], () => "Entry renamed", onDone);
 
 export const useUpdateReasonList = (onDone?: () => void) =>
   useInvalidating((v: { id: string; reasons: string[] }) => settingsService.updateReasonList(v.id, v.reasons), ["reason-lists"], (l) => `${l.label} reasons saved`, onDone);

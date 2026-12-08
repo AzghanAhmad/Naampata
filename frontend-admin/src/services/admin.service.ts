@@ -32,7 +32,7 @@ function toPerson(p: AdminPersonDto): AdminPerson {
   };
 }
 
-/** Path and body of each action. The reason is optional on the API; the screen sends none. */
+/** Path and body of each action. Every one needs a reason (client point 29); the API stores it in the audit row. */
 const ACTION_PATH: Record<AdminPersonAction, string> = {
   suspend: "suspend",
   unsuspend: "activate",
@@ -86,15 +86,15 @@ export const adminService = {
   },
 
   async add(input: AddAdminInput): Promise<AdminPerson> {
-    return toPerson(await api.post<AdminPersonDto>("/admin/people", { name: input.name.trim(), email: input.email.trim(), roleIds: input.roleIds }));
+    return toPerson(await api.post<AdminPersonDto>("/admin/people", { name: input.name.trim(), email: input.email.trim(), roleIds: input.roleIds, reason: input.reason }));
   },
 
-  async changeRoles(id: string, roleIds: string[]): Promise<AdminPerson> {
-    return toPerson(await api.put<AdminPersonDto>(`/admin/people/${id}/roles`, { roleIds }));
+  async changeRoles(id: string, roleIds: string[], reason: string): Promise<AdminPerson> {
+    return toPerson(await api.put<AdminPersonDto>(`/admin/people/${id}/roles`, { roleIds, reason }));
   },
 
   /** The API answers with a small result object, not the person: callers refetch the list. */
-  async act(id: string, action: AdminPersonAction): Promise<void> {
-    await api.post<unknown>(`/admin/people/${id}/${ACTION_PATH[action]}`);
+  async act(id: string, action: AdminPersonAction, reason: string): Promise<void> {
+    await api.post<unknown>(`/admin/people/${id}/${ACTION_PATH[action]}`, { reason });
   },
 };

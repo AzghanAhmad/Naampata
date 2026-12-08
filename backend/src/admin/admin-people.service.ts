@@ -74,7 +74,7 @@ export class AdminPeopleService {
     return paginated(rows.map(present), total, query);
   }
 
-  async create(principal: Principal, dto: { name: string; email: string; roleIds: string[] }, client?: ClientInfoValue) {
+  async create(principal: Principal, dto: { name: string; email: string; roleIds: string[]; reason: string }, client?: ClientInfoValue) {
     const email = dto.email.trim().toLowerCase();
     const roles = await this.loadRoles(dto.roleIds);
     const token = randomToken();
@@ -94,6 +94,7 @@ export class AdminPeopleService {
         resourceType: "AdminUser",
         resourceId: admin.id,
         newValue: { email, name: admin.name, roles: roles.map((r) => r.key) },
+        reason: dto.reason,
       });
       return admin;
     });
@@ -102,20 +103,20 @@ export class AdminPeopleService {
   }
 
   /** Sends a fresh 24-hour invite to someone still INVITED (for example after the first link expired). */
-  async reinvite(principal: Principal, id: string, client?: ClientInfoValue) {
+  async reinvite(principal: Principal, id: string, reason: string, client?: ClientInfoValue) {
     const admin = await this.mustFind(id);
     if (admin.status !== "INVITED") throw new BadRequestException("Only a person who has not accepted the invite yet can be re-invited.");
     const token = randomToken();
     await this.prisma.$transaction(async (tx) => {
       await tx.verificationToken.updateMany({ where: { adminId: id, purpose: "ADMIN_INVITE", usedAt: null }, data: { usedAt: new Date() } });
       await tx.verificationToken.create({ data: { purpose: "ADMIN_INVITE", tokenHash: sha256(token), adminId: id, expiresAt: new Date(Date.now() + INVITE_HOURS * 3_600_000) } });
-      await this.audit.recordInTx(tx, { ...adminActor(principal, client), action: "ADMIN_REINVITED", resourceType: "AdminUser", resourceId: id });
+      await this.audit.recordInTx(tx, { ...adminActor(principal, client), action: "ADMIN_REINVITED", resourceType: "AdminUser", resourceId: id, reason });
     });
     await this.sendInvite(admin.email, token);
     return { id, invited: true };
   }
 
-  async changeRoles(principal: Principal, id: string, roleIds: string[], client?: ClientInfoValue) {
+  async changeRoles(principal: Principal, id: string, roleIds: string[], reason: string, client?: ClientInfoValue) {
     const target = await this.mustFind(id);
     if (target.status === "REMOVED") throw new BadRequestException("This admin account has been removed.");
     const roles = await this.loadRoles(roleIds);
@@ -138,12 +139,13 @@ export class AdminPeopleService {
         oldValue: { roles: oldKeys },
         newValue: { roles: roles.map((r) => r.key) },
         metadata: { sessionsEnded: ended.count },
+        reason,
       });
       return present(await tx.adminUser.findUniqueOrThrow({ where: { id }, select: personSelect }));
     });
   }
 
-  async suspend(principal: Principal, id: string, reason: string | undefined, client?: ClientInfoValue) {
+  async suspend(principal: Principal, id: string, reason: string, client?: ClientInfoValue) {
     if (id === principal.id) throw new ForbiddenException(SELF_MESSAGE);
     const target = await this.mustFind(id);
     if (target.status === "REMOVED") throw new BadRequestException("This admin account has been removed.");
@@ -159,14 +161,14 @@ export class AdminPeopleService {
         resourceId: id,
         oldValue: { state: target.status },
         newValue: { state: "SUSPENDED" },
-        reason: reason ?? null,
+        reason,
         metadata: { sessionsEnded: ended.count },
       });
       return { id, state: "SUSPENDED" as const };
     });
   }
 
-  async activate(principal: Principal, id: string, reason: string | undefined, client?: ClientInfoValue) {
+  async activate(principal: Principal, id: string, reason: string, client?: ClientInfoValue) {
     const target = await this.mustFind(id);
     if (target.status !== "SUSPENDED" && target.status !== "LOCKED") throw new BadRequestException("Only a suspended or locked account can be activated.");
     return this.prisma.$transaction(async (tx) => {
@@ -180,13 +182,13 @@ export class AdminPeopleService {
         resourceId: id,
         oldValue: { state: target.status },
         newValue: { state: next },
-        reason: reason ?? null,
+        reason,
       });
       return { id, state: next };
     });
   }
 
-  async remove(principal: Principal, id: string, reason: string | undefined, client?: ClientInfoValue) {
+  async remove(principal: Principal, id: string, reason: string, client?: ClientInfoValue) {
     if (id === principal.id) throw new ForbiddenException(SELF_MESSAGE);
     const target = await this.mustFind(id);
     if (target.status === "REMOVED") throw new BadRequestException("This admin account has already been removed.");
@@ -202,24 +204,24 @@ export class AdminPeopleService {
         resourceId: id,
         oldValue: { state: target.status, email: target.email },
         newValue: { state: "REMOVED" },
-        reason: reason ?? null,
+        reason,
       });
       return { id, state: "REMOVED" as const };
     });
   }
 
-  async forcePasswordReset(principal: Principal, id: string, client?: ClientInfoValue) {
+  async forcePasswordReset(principal: Principal, id: string, reason: string, client?: ClientInfoValue) {
     const target = await this.mustFind(id);
     if (target.status === "REMOVED") throw new BadRequestException("This admin account has been removed.");
     return this.prisma.$transaction(async (tx) => {
       await tx.adminUser.update({ where: { id }, data: { mustResetPassword: true } });
       const ended = await revokeAdminSessions(tx, [id]);
-      await this.audit.recordInTx(tx, { ...adminActor(principal, client), action: "ADMIN_PASSWORD_RESET_FORCED", resourceType: "AdminUser", resourceId: id, metadata: { sessionsEnded: ended.count } });
+      await this.audit.recordInTx(tx, { ...adminActor(principal, client), action: "ADMIN_PASSWORD_RESET_FORCED", resourceType: "AdminUser", resourceId: id, reason, metadata: { sessionsEnded: ended.count } });
       return { id, mustResetPassword: true };
     });
   }
 
-  async reset2fa(principal: Principal, id: string, client?: ClientInfoValue) {
+  async reset2fa(principal: Principal, id: string, reason: string, client?: ClientInfoValue) {
     const target = await this.mustFind(id);
     if (target.status === "REMOVED") throw new BadRequestException("This admin account has been removed.");
     return this.prisma.$transaction(async (tx) => {
@@ -232,6 +234,7 @@ export class AdminPeopleService {
         resourceId: id,
         oldValue: { twoFactorEnabled: target.twoFactorEnabled },
         newValue: { twoFactorEnabled: false },
+        reason,
         metadata: { sessionsEnded: ended.count },
       });
       return { id, twoFactorEnabled: false, setupRequiredAtNextLogin: true };

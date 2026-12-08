@@ -10,17 +10,18 @@ import { usePermissions } from "@/hooks/use-permission";
 import { SettingsTable } from "@/features/settings/components/settings-table";
 import { TemplatesPanel } from "@/features/settings/components/templates-panel";
 import { LegalPanel } from "@/features/settings/components/legal-panel";
+import { StorePricesPanel } from "@/features/settings/components/store-prices-panel";
 import { ReasonListsPanel } from "@/features/settings/components/reason-lists-panel";
 
-type Tab = "settings" | "affiliates" | "reasons" | "templates" | "legal";
-const TABS: Tab[] = ["settings", "affiliates", "reasons", "templates", "legal"];
+type Tab = "settings" | "affiliates" | "prices" | "reasons" | "templates" | "legal";
+const TABS: Tab[] = ["settings", "affiliates", "prices", "reasons", "templates", "legal"];
 
 function SettingsScreen() {
   const held = usePermissions();
   const router = useRouter();
   const params = useSearchParams();
   const items: TabItem<Tab>[] = [
-    ...(held.includes("settings.read") || held.includes("settings.manage") ? [{ value: "settings" as const, label: "Settings" }, { value: "affiliates" as const, label: "Affiliates" }] : []),
+    ...(held.includes("settings.read") || held.includes("settings.manage") ? [{ value: "settings" as const, label: "Settings" }, { value: "affiliates" as const, label: "Affiliates" }, { value: "prices" as const, label: "Store prices" }] : []),
     ...(held.includes("settings.manage") ? [{ value: "reasons" as const, label: "Reason lists" }, { value: "templates" as const, label: "Templates" }, { value: "legal" as const, label: "Legal pages" }] : []),
   ];
   const requested = params.get("tab") as Tab | null;
@@ -47,6 +48,7 @@ function SettingsScreen() {
           <SettingsTable scope="affiliates" />
         </div>
       )}
+      {active === "prices" && <StorePricesPanel />}
       {active === "reasons" && <ReasonListsPanel />}
       {active === "templates" && <TemplatesPanel />}
       {active === "legal" && <LegalPanel />}

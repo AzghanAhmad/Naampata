@@ -5,7 +5,9 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { Button, ConfirmDialog, DataTable, Field, Input, Modal, type Column } from "@/components/ui";
+import { Button, DataTable, Field, Input, type Column } from "@/components/ui";
+import { ReasonDialog } from "@/components/admin/reason-dialog";
+import { CATALOGUE_REASONS, joinReason } from "@/constants/reasons";
 import { SearchBox } from "@/components/admin/search-box";
 import { DOMAIN_PATTERN, type ListMeta } from "@/constants/lists";
 import { formatDate } from "@/lib/format";
@@ -28,7 +30,8 @@ export function ListEditor({ list, meta }: { list: EditableList; meta: ListMeta 
   const [q, setQ] = useState("");
   const [removing, setRemoving] = useState<ListEntry | null>(null);
   const { register, handleSubmit, reset, formState } = useForm<{ value: string }>({ resolver: zodResolver(entrySchema(isDomain)), defaultValues: { value: "" } });
-  const add = useAddListEntry(list.id, () => reset({ value: "" }));
+  const [adding, setAdding] = useState<string | null>(null);
+  const add = useAddListEntry(list.id, () => { reset({ value: "" }); setAdding(null); });
   const remove = useRemoveListEntry(list.id, () => setRemoving(null));
   const [renaming, setRenaming] = useState<ListEntry | null>(null);
   const [newName, setNewName] = useState("");
@@ -44,13 +47,13 @@ export function ListEditor({ list, meta }: { list: EditableList; meta: ListMeta 
   return (
     <div className="space-y-4">
       {meta.canAdd && (
-        <form onSubmit={handleSubmit((v) => add.mutate(v.value))} className="flex flex-wrap items-start gap-2 rounded-2xl border border-line bg-surface p-4 shadow-card" noValidate>
+        <form onSubmit={handleSubmit((v) => setAdding(v.value))} className="flex flex-wrap items-start gap-2 rounded-2xl border border-line bg-surface p-4 shadow-card" noValidate>
           <div className="min-w-60 flex-1">
             <label htmlFor="new-entry" className="sr-only">New entry</label>
             <Input id="new-entry" placeholder={meta.placeholder} invalid={!!formState.errors.value} {...register("value")} />
             {formState.errors.value && <p role="alert" className="mt-1 text-xs font-medium text-danger">{formState.errors.value.message}</p>}
           </div>
-          <Button type="submit" variant="navy" loading={add.isPending}><Plus className="h-4 w-4" aria-hidden /> Add</Button>
+          <Button type="submit" variant="navy" ><Plus className="h-4 w-4" aria-hidden /> Add</Button>
         </form>
       )}
       <DataTable
@@ -80,26 +83,38 @@ export function ListEditor({ list, meta }: { list: EditableList; meta: ListMeta 
         }
       />
       {renaming && (
-        <Modal
+        <ReasonDialog
           open
           onClose={() => setRenaming(null)}
           title={`Rename ${renaming.value}`}
           description="Logged. Everything filed under it keeps it under the new name."
-          footer={
-            <>
-              <Button variant="outline" onClick={() => setRenaming(null)}>Cancel</Button>
-              <Button variant="navy" loading={rename.isPending} disabled={!newName.trim() || newName.trim() === renaming.value} onClick={() => rename.mutate({ entryId: renaming.id, value: newName })}>Rename</Button>
-            </>
-          }
+          reasons={CATALOGUE_REASONS.rename}
+          confirmLabel="Rename"
+          pending={rename.isPending}
+          confirmDisabled={!newName.trim() || newName.trim() === renaming.value}
+          onConfirm={(v) => rename.mutate({ entryId: renaming.id, value: newName, reason: joinReason(v.reason, v.note) })}
         >
           <Field label="New name" htmlFor="list-rename"><Input id="list-rename" maxLength={120} value={newName} onChange={(e) => setNewName(e.target.value)} /></Field>
-        </Modal>
+        </ReasonDialog>
       )}
-      <ConfirmDialog
+      {adding !== null && (
+        <ReasonDialog
+          open
+          onClose={() => setAdding(null)}
+          title={`Add “${adding}” to ${list.name}?`}
+          description="Logged."
+          reasons={CATALOGUE_REASONS.add}
+          confirmLabel="Add"
+          pending={add.isPending}
+          onConfirm={(v) => add.mutate({ value: adding, reason: joinReason(v.reason, v.note) })}
+        />
+      )}
+      <ReasonDialog
         open={Boolean(removing)}
         onClose={() => setRemoving(null)}
-        onConfirm={() => removing && remove.mutate(removing.id)}
-        loading={remove.isPending}
+        onConfirm={(v) => removing && remove.mutate({ entryId: removing.id, reason: joinReason(v.reason, v.note) })}
+        pending={remove.isPending}
+        reasons={CATALOGUE_REASONS.remove}
         tone="danger"
         title={`Remove “${removing?.value ?? ""}”?`}
         description={`It leaves the ${list.name} list. This is logged; it can be added again later.`}

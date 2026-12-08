@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { AnalyticsEventType } from "@prisma/client";
 import { AnalyticsService } from "../analytics/analytics.service";
-import { paginated } from "../common/utils/pagination";
+import { PaginatedResult, paginated } from "../common/utils/pagination";
 import type { Principal } from "../common/interfaces/principal";
 import { SearchQueryDto, SuggestQueryDto } from "./dto/search-query.dto";
 import { SearchProvider } from "./search.provider";
@@ -26,6 +26,12 @@ export class SearchService {
       radiusKm: dto.radiusKm,
       priceRange: dto.priceRange,
       openNow: dto.openNow,
+      onlineNow: dto.onlineNow,
+      area: dto.area?.trim() || undefined,
+      amenities: dto.amenities,
+      workModes: dto.workModes,
+      sellsTo: dto.sellsTo,
+      experience: dto.experience,
       includeOtherCities: dto.includeOtherCities,
       sort: dto.sort,
       page: dto.page,
@@ -48,7 +54,9 @@ export class SearchService {
     } catch {
       /* analytics is best effort */
     }
-    return paginated(result.items, result.total, dto);
+    const base = paginated(result.items, result.total, dto);
+    // Facets and the correction ride in `meta`, next to the paging numbers.
+    return new PaginatedResult(base.data, { ...base.meta, facets: result.facets, didYouMean: result.didYouMean, corrected: result.corrected } as typeof base.meta);
   }
 
   suggest(dto: SuggestQueryDto) {
