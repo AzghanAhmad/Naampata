@@ -40,7 +40,7 @@ export default async function HomePage() {
         <div aria-hidden className="hero-blob top-1/3 -right-24 h-[28rem] w-[28rem] bg-sky-200 [animation-delay:-6s]" />
         <div aria-hidden className="hero-blob -bottom-32 left-1/3 h-80 w-80 bg-amber-200 [animation-delay:-11s]" />
         <div className="container-page relative flex flex-1 flex-col items-center justify-center py-14 text-center sm:py-20">
-          <h1 id="home-title" className="animate-rise text-5xl leading-[1.02] font-black tracking-tighter text-ink sm:text-7xl lg:text-8xl">
+          <h1 id="home-title" className="animate-rise text-4xl leading-[1.05] font-black tracking-tighter text-ink sm:text-5xl md:whitespace-nowrap lg:text-6xl xl:text-7xl">
             Find local <span className="text-shimmer">businesses</span> near you
           </h1>
           <p className="animate-rise rise-delay-1 mt-5 max-w-xl text-base text-muted sm:text-xl">Search shops, services and products, then contact them directly.</p>
