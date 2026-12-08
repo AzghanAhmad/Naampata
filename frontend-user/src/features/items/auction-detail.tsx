@@ -36,13 +36,13 @@ function Stars({ value }: { value: number }) {
  * AU 4.3 public auction page. There is no bid button, deposit or payment anywhere (AU 1.2).
  * TODO(spec): no public URL is defined for an auction page yet; the route that renders this is not built.
  */
-export function AuctionDetailView({ data, preview, hrefForAuction }: { data: PublicAuction; preview?: boolean; hrefForAuction?: (id: string) => string | undefined }) {
+export function AuctionDetailView({ data, preview, hrefForAuction, hrefBase }: { data: PublicAuction; preview?: boolean; hrefForAuction?: (id: string) => string | undefined; hrefBase?: string }) {
   const { item, business, reviews } = data;
   const a = item.auction;
 
   // AU 5.2: a cancelled auction's page says only that it was cancelled.
   if (item.state === "CANCELLED") {
-    const href = item.republishedAsId ? hrefForAuction?.(item.republishedAsId) : undefined;
+    const href = item.republishedAsId ? (hrefForAuction?.(item.republishedAsId) ?? (hrefBase ? `${hrefBase}/${item.republishedAsId}` : undefined)) : undefined;
     return (
       <Card>
         <CardBody className="space-y-3">

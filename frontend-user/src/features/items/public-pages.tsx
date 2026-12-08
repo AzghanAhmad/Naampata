@@ -30,7 +30,7 @@ export function AuctionsIndexPage() {
   return (
     <div className="container-page py-8">
       <PageHeader breadcrumbs={[{ label: "Home", href: "/" }, { label: c.plain }]} title={c.accent} description={c.description} actions={<ButtonLink href={c.createHref}>{c.createLabel}</ButtonLink>} />
-      <AuctionsBrowse hrefForAuction={(id) => `${c.base}/${id}`} />
+      <AuctionsBrowse hrefBase={c.base} />
     </div>
   );
 }
@@ -46,7 +46,7 @@ export async function AuctionDetailPage({ id }: { id: string }) {
   if (!data) notFound();
   return (
     <div className="container-page py-8">
-      <AuctionDetailView data={data} hrefForAuction={(x) => `${AUCTION_PAGE.base}/${x}`} />
+      <AuctionDetailView data={data} hrefBase={AUCTION_PAGE.base} />
     </div>
   );
 }

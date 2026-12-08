@@ -42,7 +42,8 @@ const toggle = <T,>(list: T[] | undefined, v: T) => (list?.includes(v) ? list.fi
  * AU 9 Auctions browse screen: its own tab (Rule 5.1.1), only Live auctions with paid days and no hiding flag.
  * The place is THE place the visitor chose in the header (R 4.11.1, 4.11.2); there are no country or city boxes here.
  */
-export function AuctionsBrowse({ hrefForAuction }: { hrefForAuction?: (id: string) => string | undefined }) {
+export function AuctionsBrowse({ hrefForAuction, hrefBase }: { hrefForAuction?: (id: string) => string | undefined; hrefBase?: string }) {
+  const hrefOf = (id: string) => hrefForAuction?.(id) ?? (hrefBase ? `${hrefBase}/${id}` : undefined);
   const [q, setQ] = useState("");
   const { place, filter: placeFilter } = useEffectivePlace();
   const origin = usePlaceOrigin(place); // R 4.11.3: the chosen city's centre is the origin for Nearest
@@ -126,7 +127,7 @@ export function AuctionsBrowse({ hrefForAuction }: { hrefForAuction?: (id: strin
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {cards.map((c) => <AuctionCard key={c.id} card={c} href={hrefForAuction?.(c.id)} />)}
+            {cards.map((c) => <AuctionCard key={c.id} card={c} href={hrefOf(c.id)} />)}
           </div>
           <LoadMore onClick={() => query.fetchNextPage()} loading={query.isFetchingNextPage} hasMore={!!query.hasNextPage} />
         </>
