@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ClipboardPlus, MessageSquare, Search, Star, Store } from "lucide-react";
+import { ChevronDown, ClipboardPlus, MessageSquare, Search, Star, Store } from "lucide-react";
 import { SearchBox } from "@/components/search/search-box";
 import { PlaceSelector } from "@/components/search/place-selector";
 import { ButtonLink, Reveal } from "@/components/ui";
@@ -34,24 +34,30 @@ export default async function HomePage() {
 
       <section
         aria-labelledby="home-title"
-        className="relative bg-gradient-to-b from-brand-50 via-white to-white"
+        className="relative isolate flex min-h-[calc(100svh-5rem)] flex-col overflow-hidden bg-gradient-to-b from-brand-50 via-white to-white"
       >
-        <div className="container-page flex flex-col items-center py-14 text-center sm:py-24">
-          <h1 id="home-title" className="text-4xl leading-[1.05] font-black tracking-tighter text-ink sm:text-6xl">
-            Find local <span className="text-brand-500">businesses</span> near you
+        <div aria-hidden className="hero-blob -top-24 -left-24 h-96 w-96 bg-brand-100" />
+        <div aria-hidden className="hero-blob top-1/3 -right-24 h-[28rem] w-[28rem] bg-sky-200 [animation-delay:-6s]" />
+        <div aria-hidden className="hero-blob -bottom-32 left-1/3 h-80 w-80 bg-amber-200 [animation-delay:-11s]" />
+        <div className="container-page relative flex flex-1 flex-col items-center justify-center py-14 text-center sm:py-20">
+          <h1 id="home-title" className="animate-rise text-5xl leading-[1.02] font-black tracking-tighter text-ink sm:text-7xl lg:text-8xl">
+            Find local <span className="text-shimmer">businesses</span> near you
           </h1>
-          <p className="mt-4 max-w-xl text-base text-muted sm:text-lg">Search shops, services and products, then contact them directly.</p>
-          <div className="relative z-20 mt-8 flex w-full max-w-4xl flex-col gap-3 sm:mt-10">
+          <p className="animate-rise rise-delay-1 mt-5 max-w-xl text-base text-muted sm:text-xl">Search shops, services and products, then contact them directly.</p>
+          <div className="animate-rise rise-delay-2 relative z-20 mt-10 flex w-full max-w-4xl flex-col gap-4 sm:mt-12">
             <SearchBox size="xl" />
-            <div className="flex justify-center"><PlaceSelector className="h-12 w-full shrink-0 sm:w-72" /></div>
+            <div className="flex justify-center"><PlaceSelector className="h-12 w-full shrink-0 rounded-full sm:w-72" /></div>
           </div>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-sm">
+          <div className="animate-rise rise-delay-3 mt-8 flex flex-wrap items-center justify-center gap-2 text-sm">
             <span className="text-muted">Trending:</span>
             {TRENDING.map((t) => (
-              <Link key={t} href={q(t)} className="rounded-full border border-line bg-surface px-3 py-1 hover:border-brand-500 hover:text-brand-700">{t}</Link>
+              <Link key={t} href={q(t)} className="hover-pop rounded-full border border-line bg-surface px-4 py-1.5 hover:border-brand-500 hover:text-brand-700">{t}</Link>
             ))}
           </div>
         </div>
+        <a href="#cats" aria-label="Scroll to categories" className="scroll-cue relative mx-auto mb-6 block text-muted hover:text-brand-600">
+          <ChevronDown className="h-8 w-8" />
+        </a>
       </section>
 
       <section aria-labelledby="cats" className="container-page py-10">

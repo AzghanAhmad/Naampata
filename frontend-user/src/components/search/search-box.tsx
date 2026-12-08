@@ -128,7 +128,7 @@ export function SearchBox({ initial = "", size = "md", className, autoFocus }: {
           onKeyDown={onKeyDown}
           className={cn(
             "w-full rounded-xl border border-line bg-surface text-ink placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 focus:outline-none [&::-webkit-search-cancel-button]:hidden",
-            xl ? "h-16 rounded-2xl pr-36 pl-14 text-lg shadow-raised sm:h-20 sm:pr-44 sm:pl-16 sm:text-2xl" : lg ? "h-14 rounded-2xl pr-32 pl-13 text-base shadow-raised" : "h-10 pr-10 pl-10 text-sm",
+            xl ? "h-16 rounded-full pr-36 pl-14 text-lg shadow-raised transition-shadow duration-300 hover:shadow-xl focus:shadow-[0_0_0_6px_rgb(249_115_22/0.15),0_20px_40px_-12px_rgb(249_115_22/0.35)] sm:h-20 sm:pr-44 sm:pl-16 sm:text-2xl" : lg ? "h-14 rounded-2xl pr-32 pl-13 text-base shadow-raised" : "h-10 pr-10 pl-10 text-sm",
           )}
         />
         {text && (
@@ -142,7 +142,7 @@ export function SearchBox({ initial = "", size = "md", className, autoFocus }: {
           </button>
         )}
         {lg && (
-          <button type="submit" className={cn("absolute top-2 right-2 bottom-2 rounded-xl bg-brand-500 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-600", xl && "px-6 text-base sm:px-9 sm:text-xl")}>
+          <button type="submit" className={cn("absolute top-2 right-2 bottom-2 rounded-xl bg-brand-500 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-600", xl && "rounded-full px-6 text-base active:scale-95 sm:px-9 sm:text-xl")}>
             Search
           </button>
         )}
