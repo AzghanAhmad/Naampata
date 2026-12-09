@@ -6,7 +6,7 @@ import { PlaceSelector } from "@/components/search/place-selector";
 import { ButtonLink, Reveal } from "@/components/ui";
 import { PromoPopup, SideTabs } from "@/features/home/floating-promos";
 import { OrganizationJsonLd } from "@/features/home/organization-json-ld";
-import { STATS, TRENDING, q } from "@/constants/browse";
+import { TRENDING, q } from "@/constants/browse";
 import { categoryService } from "@/services/category.service";
 import { categoryIcon } from "@/lib/category-icons";
 import { categoryHref, homeTiles, topLevel } from "@/lib/category-tiles";
@@ -76,21 +76,6 @@ export default async function HomePage() {
           })}
         </ul>
         <div className="mt-8 text-center"><ButtonLink href="/search" variant="outline">Browse all categories</ButtonLink></div>
-      </section>
-
-      <section aria-label="NAAMPATA in numbers" className="container-page py-12">
-        <Reveal className="relative overflow-hidden rounded-[40px] bg-navy-900 px-6 py-12 text-white sm:px-12">
-          <div className="pointer-events-none absolute -top-24 -right-16 h-64 w-64 rounded-full border-[36px] border-brand-500/15" aria-hidden />
-          <div className="pointer-events-none absolute -bottom-28 -left-10 h-72 w-72 rounded-full bg-brand-500/10 blur-2xl" aria-hidden />
-          <dl className="relative grid grid-cols-2 gap-y-10 sm:grid-cols-4 sm:divide-x sm:divide-white/10">
-            {STATS.map((s) => (
-              <div key={s.label} className="flex flex-col-reverse gap-2 px-4 text-center">
-                <dt className="text-sm font-medium tracking-wide text-slate-300">{s.label}</dt>
-                <dd className="text-4xl font-black tracking-tighter text-brand-500 sm:text-5xl">{s.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </Reveal>
       </section>
 
       <section aria-labelledby="how" className="relative overflow-hidden bg-gradient-to-b from-white to-navy-50/70 py-20">

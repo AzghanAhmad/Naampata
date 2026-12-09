@@ -71,7 +71,7 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-white/10">
         <div className="container-page flex flex-col gap-4 py-6 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between">
-          <p>© 2026 naampata. All rights reserved.</p>
+          <p>© 2026 NAAMPATA (SMC-PRIVATE) LIMITED. All rights reserved.</p>
           <ul className="flex flex-wrap gap-x-5 gap-y-2">
             {legal.map((l) => (
               <li key={l.slug}><Link href={`/${l.slug}`} className="hover:text-white">{l.title}</Link></li>

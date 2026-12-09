@@ -13,9 +13,3 @@ export const HERO_SLIDES = [
 /** Search suggestions (free-text terms, not categories). */
 export const TRENDING = ["bakery", "plumber near me", "dentist", "mobile repair", "tutor", "car wash", "wedding photographer", "web design"] as const;
 
-export const STATS = [
-  { value: "10,000+", label: "Businesses Listed" },
-  { value: "50,000+", label: "Active Users" },
-  { value: "200+", label: "Active Cities" },
-  { value: "120,000+", label: "Trust Reviews" },
-] as const;

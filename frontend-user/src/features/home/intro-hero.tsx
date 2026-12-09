@@ -1,11 +1,5 @@
-import { ArrowDown, ArrowRight, MapPin, MessageCircle, Search, Star, Tag, ThumbsUp } from "lucide-react";
+import { ArrowDown, ArrowRight, MapPin, MessageCircle, Search, Tag } from "lucide-react";
 import { ButtonLink } from "@/components/ui";
-
-const AVATARS = [
-  { i: "SJ", tone: "bg-navy-700" },
-  { i: "MB", tone: "bg-teal-700" },
-  { i: "EC", tone: "bg-brand-500" },
-];
 
 function Dot() {
   return <span className="inline-block h-2 w-2 rounded-full bg-success" aria-hidden />;
@@ -40,16 +34,6 @@ function FeatureBento() {
       </div>
 
       <div className="flex translate-y-6 flex-col gap-4">
-        <div className="animate-float flex flex-1 flex-col justify-between rounded-[28px] border border-line bg-white p-5 shadow-overlay" style={{ animationDelay: "0.7s" }}>
-          <div>
-            <p className="flex gap-0.5">{[0, 1, 2, 3, 4].map((i) => <Star key={i} className="h-4 w-4 fill-brand-500 text-brand-500" />)}</p>
-            <p className="mt-3 text-sm leading-6 font-medium text-ink">&ldquo;Best sourdough in town. The birthday cake was exactly what we asked for.&rdquo;</p>
-          </div>
-          <div className="mt-3 flex items-center justify-between">
-            <span className="flex items-center gap-2 text-xs text-muted"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-teal-700 text-[10px] font-bold text-white">EC</span>Emily C.</span>
-            <span className="flex items-center gap-1 text-xs font-semibold text-muted"><ThumbsUp className="h-3.5 w-3.5" />14</span>
-          </div>
-        </div>
         <div className="animate-float flex flex-[1.2] flex-col justify-center gap-2.5 rounded-[28px] bg-navy-50 p-5 shadow-overlay" style={{ animationDelay: "2.1s" }}>
           <p className="flex items-center gap-1.5 text-xs font-bold tracking-widest text-navy-700 uppercase"><MessageCircle className="h-3.5 w-3.5" />Chat</p>
           <p className="max-w-[85%] rounded-2xl rounded-bl-md bg-white px-3.5 py-2.5 text-sm shadow-card">Are you open on Saturday?</p>
@@ -88,11 +72,6 @@ export function IntroHero() {
             </a>
           </div>
           <div className="animate-rise rise-delay-3 mt-8 flex items-center gap-5">
-            <div className="flex -space-x-3">
-              {AVATARS.map((a) => (
-                <span key={a.i} className={`flex h-11 w-11 items-center justify-center rounded-full border-2 border-white text-xs font-bold text-white ${a.tone}`}>{a.i}</span>
-              ))}
-            </div>
             <div>
               <p className="text-sm font-semibold text-ink">One community, in sync</p>
               <p className="text-sm text-muted">From search to the first hello</p>
