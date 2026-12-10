@@ -8,12 +8,15 @@ export const emailTemplates = {
     subject: "Confirm your NAAMPATA email",
     text: `Welcome to NAAMPATA.\n\nConfirm your email address:\n${link}\n\nIf you did not create an account, ignore this message.`,
   }),
-  /** Sign-up code (AL 3.1 step 4). Typed on the screen; no link. */
-  joinCode: (code: string, minutes: number): Template => ({
+  /** Sign-up mail: the code to type on the screen, and a link that confirms the address in one click. */
+  joinCode: (code: string, minutes: number, link?: string): Template => ({
     subject: "Your NAAMPATA code",
     text: `Your NAAMPATA code is ${code}
 
-It works for ${minutes} minutes. Never share it with anyone.
+It works for ${minutes} minutes. Never share it with anyone.${link ? `
+
+Or confirm your email with one click:
+${link}` : ""}
 
 If you did not try to join NAAMPATA, ignore this message.`,
   }),

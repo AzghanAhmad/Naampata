@@ -57,6 +57,7 @@ describe("AuthService.register", () => {
     prisma.user.findUnique.mockResolvedValue(null);
     tx.user.create.mockResolvedValue({ id: "u1" });
     const res = await svc.register(dto, client);
+    await new Promise((r) => setImmediate(r)); // the mail is sent in the background
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     const data = tx.user.create.mock.calls[0][0].data;
     expect(data.passwordHash).toBe("HASH");
@@ -67,6 +68,7 @@ describe("AuthService.register", () => {
     expect(stored.purpose).toBe("JOIN");
     const sent = email.send.mock.calls[0][0];
     const code = /code is (\d{6})/.exec(sent.text)![1];
+    expect(sent.text).toContain("verify-email?token=");
     expect(stored.codeHash).toBe(sha256(stored.id + ":" + code));
     expect(stored.codeHash).not.toContain(code);
     expect(res).toEqual({ challengeId: stored.id, maskedEmail: "a•••@b.c", delivery: "SENT", sends: 1 });
@@ -158,6 +160,7 @@ describe("AuthService email codes", () => {
     prisma.emailCode.findMany.mockResolvedValue([{ createdAt: new Date(Date.now() - 61_000) }]);
     const res = await svc.resendCode(ID);
     expect(res.sends).toBe(2);
+    await new Promise((r) => setImmediate(r));
     expect(email.send).toHaveBeenCalledTimes(1);
   });
 });

@@ -103,10 +103,26 @@ export class AuthService {
   }
 
   /** Sends the code without waiting for the mail provider: a slow or failing provider must not change the answer (resend stays available). */
-  private deliverCode(to: string, purpose: EmailCodePurpose, code: string) {
+  private deliverCode(to: string, purpose: EmailCodePurpose, code: string, userId?: string) {
     const minutes = CODE_TTL_MS / 60_000;
-    const tpl = purpose === "JOIN" ? emailTemplates.joinCode(code, minutes) : emailTemplates.passwordResetCode(code, minutes, `${this.config.get("frontend", { infer: true }).userUrl}/forgot-password`);
-    void this.email.send({ to, ...tpl }).catch((e: unknown) => this.logger.error(`Code email failed: ${(e as Error).message}`));
+    const run = async () => {
+      let tpl;
+      if (purpose === "JOIN") {
+        // Sign-up mail carries the code AND a one-click confirm link (the link is the same proof of the address).
+        let link: string | undefined;
+        if (userId) {
+          const token = randomToken();
+          await this.prisma.verificationToken.updateMany({ where: { userId, purpose: "EMAIL_VERIFICATION", usedAt: null }, data: { usedAt: new Date() } });
+          await this.prisma.verificationToken.create({ data: { purpose: "EMAIL_VERIFICATION", tokenHash: sha256(token), userId, expiresAt: new Date(Date.now() + VERIFY_TOKEN_TTL_MS) } });
+          link = this.link("verify-email", token);
+        }
+        tpl = emailTemplates.joinCode(code, minutes, link);
+      } else {
+        tpl = emailTemplates.passwordResetCode(code, minutes, `${this.config.get("frontend", { infer: true }).userUrl}/forgot-password`);
+      }
+      await this.email.send({ to, ...tpl });
+    };
+    void run().catch((e: unknown) => this.logger.error(`Code email failed: ${(e as Error).message}`));
   }
 
   /** AL 6.1: 60 s between sends, 5 per hour and 10 per day per email and purpose. */
@@ -174,6 +190,7 @@ export class AuthService {
     const refCode = dto.referralCode?.trim();
     const referredByCode = refCode ? ((await this.prisma.affiliate.findUnique({ where: { code: refCode }, select: { code: true } }))?.code ?? null) : null;
     let issued: { id: string; code: string };
+    let userId: string | undefined;
     try {
       issued = await this.prisma.$transaction(async (tx) => {
         const created = await tx.user.create({
@@ -192,6 +209,7 @@ export class AuthService {
           },
           select: { id: true },
         });
+        userId = created.id;
         const code = await this.issueCode(tx, created.id, "JOIN");
         await this.audit.recordInTx(tx, {
           actorId: created.id,
@@ -210,7 +228,7 @@ export class AuthService {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return this.existingJoin(dto.email);
       throw e;
     }
-    this.deliverCode(dto.email, "JOIN", issued.code);
+    this.deliverCode(dto.email, "JOIN", issued.code, userId);
     return this.challenge(issued.id, dto.email);
   }
 
@@ -230,7 +248,7 @@ export class AuthService {
     const allowed = await this.sendAllowed(row.userId, row.purpose);
     if (!allowed.ok) throw codeError("RATE_LIMITED");
     const issued = await this.issueCode(this.prisma, row.userId, row.purpose);
-    this.deliverCode(row.user.email, row.purpose, issued.code);
+    this.deliverCode(row.user.email, row.purpose, issued.code, row.userId);
     return this.challenge(issued.id, row.user.email, allowed.sends + 1);
   }
 

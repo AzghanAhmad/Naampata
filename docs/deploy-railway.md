@@ -13,7 +13,7 @@ frontend addresses (CORS).
 
 ## 1. Database
 
-Project -> **New** -> **Database** -> **PostgreSQL**. Nothing else to configure. Its `DATABASE_URL=postgresql://postgres:nPNFwNlmFupbbEmVeiifciGVxItgyJKL@postgres-cc39.railway.internal:5432/railway` is referenced below.
+Project -> **New** -> **Database** -> **PostgreSQL**. Nothing else to configure. Its `DATABASE_URL=postgresql://postgres:<password>@<host>.railway.internal:5432/railway` is referenced below.
 
 ## 2. Backend service
 
@@ -141,8 +141,8 @@ so nobody receives anything. Railway also blocks SMTP on its smaller plans, so u
 
 ```
 EMAIL_PROVIDER=brevo
-EMAIL_API_KEY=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
-EMAIL_FROM=NAAMPATA <fastnuces22@gmail.com>
+EMAIL_API_KEY=<your new Brevo key, starts with xkeysib->
+EMAIL_FROM=NAAMPATA <an address you verified in Brevo>
 ```
 
 5. Redeploy the backend. The log should say `Email provider: brevo`. Then use **Send again** on the "Verify to post" banner.
