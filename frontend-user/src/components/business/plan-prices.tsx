@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Badge, ButtonLink } from "@/components/ui";
@@ -24,10 +25,18 @@ export function PlanPrices() {
   const monthly = pricing.data?.prices?.find((p) => p.period === "MONTHLY");
   const yearly = pricing.data?.prices?.find((p) => p.period === "YEARLY");
   const percent = pricing.data?.savePercent;
-  const appUrl = env.appStoreUrl || env.playStoreUrl;
+  const [os, setOs] = useState<"ios" | "android" | "other">("other");
+  useEffect(() => {
+    const ua = navigator.userAgent;
+    setOs(/iPhone|iPad|iPod/i.test(ua) ? "ios" : /Android/i.test(ua) ? "android" : "other");
+  }, []);
+  const { appStoreUrl, playStoreUrl } = env;
+  // iOS -> App Store, Android -> Play; on a computer both stores are offered when both are set.
+  const primaryUrl = os === "ios" ? appStoreUrl || playStoreUrl : os === "android" ? playStoreUrl || appStoreUrl : appStoreUrl || playStoreUrl;
+  const secondaryUrl = os === "other" && appStoreUrl && playStoreUrl ? playStoreUrl : "";
 
   return (
-    <div className="mt-6">
+    <div id="app" className="mt-6 scroll-mt-24">
       {monthly && yearly ? (
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-2xl border border-line bg-surface p-5 text-center shadow-card">
@@ -44,13 +53,18 @@ export function PlanPrices() {
       ) : null}
       <p className="mt-3 text-center text-caption">Final price is confirmed in the app.</p>
       <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-        {appUrl ? (
-          <ButtonLink href={appUrl} size="lg" variant="outline" external>Buy in the NAAMPATA app</ButtonLink>
+        {primaryUrl ? (
+          <ButtonLink href={primaryUrl} size="lg" external>
+            {secondaryUrl ? "Buy in the NAAMPATA app (App Store)" : "Buy in the NAAMPATA app"}
+          </ButtonLink>
         ) : (
-          <span className="rounded-xl border border-line bg-canvas px-4 py-2.5 text-sm text-muted" aria-disabled="true">Available in the NAAMPATA app</span>
+          // No store link configured yet: the button stays visible and points to this section until NEXT_PUBLIC_APP_STORE_URL / NEXT_PUBLIC_PLAY_STORE_URL are set.
+          <ButtonLink href="/business#app" size="lg">Buy in the NAAMPATA app</ButtonLink>
         )}
+        {secondaryUrl ? <ButtonLink href={secondaryUrl} size="lg" variant="outline" external>Google Play</ButtonLink> : null}
         <Link href="/login" className="text-sm font-medium underline">Sign in</Link>
       </div>
+      {!primaryUrl ? <p className="mt-2 text-center text-caption">The app store link is added here when the app is published. Buying is only done in the app.</p> : null}
       <p className="mt-3 text-center text-caption">NAAMPATA never asks for card details anywhere.</p>
       <p className="mt-2 text-center text-caption">
         <Link href={legalHref("terms")} className="underline">Terms of Service</Link> · <Link href={legalHref("privacy")} className="underline">Privacy Policy</Link> · <Link href="/refunds" className="underline">Refunds</Link>

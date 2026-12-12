@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
-import { Audience, ClientInfo, ClientInfoValue, CurrentUser, Permissions, Public } from "../common/decorators";
+import { Audience, ClientInfo, ClientInfoValue, CurrentUser, Permissions, Public, Roles } from "../common/decorators";
 import { PERMISSIONS } from "../common/constants/permissions";
 import type { Principal } from "../common/interfaces/principal";
 import { ReasonRequiredDto } from "../common/dto/reason.dto";
@@ -67,6 +67,7 @@ export class MarketingController {
   }
 
   @Post("pause")
+  @Roles("SUPER_ADMIN")
   @ApiOperation({ summary: "Emergency switch: pause all marketing email" })
   @ApiResponse({ status: 201, description: "Paused." })
   pause(@CurrentUser() admin: Principal, @Body() dto: ReasonRequiredDto, @ClientInfo() client: ClientInfoValue) {
@@ -74,6 +75,7 @@ export class MarketingController {
   }
 
   @Post("restart")
+  @Roles("SUPER_ADMIN")
   @ApiOperation({ summary: "Restart marketing email after a pause" })
   @ApiResponse({ status: 201, description: "Restarted." })
   restart(@CurrentUser() admin: Principal, @Body() dto: ReasonRequiredDto, @ClientInfo() client: ClientInfoValue) {

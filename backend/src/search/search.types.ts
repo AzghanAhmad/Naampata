@@ -17,6 +17,7 @@ export interface SearchQuery {
   categoryId?: string;
   countryCode?: string;
   cityId?: string;
+  regionId?: string;
   lat?: number;
   lng?: number;
   radiusKm: number;

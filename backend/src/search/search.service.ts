@@ -21,6 +21,7 @@ export class SearchService {
       categoryId: dto.categoryId,
       countryCode: dto.countryCode?.toUpperCase(),
       cityId: dto.cityId,
+      regionId: dto.regionId,
       lat: dto.lat,
       lng: dto.lng,
       radiusKm: dto.radiusKm,

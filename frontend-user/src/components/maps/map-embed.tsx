@@ -55,7 +55,7 @@ export function MapEmbed({ address, plusCode, point, approximate }: MapEmbedProp
   }
 
   // No key means the same as a map that cannot load: address plus the external link (ML 4.5).
-  const unavailable = failed || !canEmbed;
+  const unavailable = shown && failed;
   const showMap = shown && canEmbed && !failed;
   const outOfRetries = retries >= MAX_RETRIES;
   // A Google error is never shown; failed means address (+ link) only (ML 7.5). A home-based link carries area and city text only.
@@ -89,9 +89,9 @@ export function MapEmbed({ address, plusCode, point, approximate }: MapEmbedProp
                 </Button>
               )}
             </>
-          ) : (
+          ) : canEmbed ? (
             <Button variant="outline" size="sm" onClick={show}>Show map · the map service may set its own cookies</Button>
-          )}
+          ) : null}
           {approximate && !failed && <p className="text-caption">Approximate area</p>}
         </div>
       )}

@@ -242,6 +242,10 @@ npm run plans:reset -- "Syam Cafe" "DevXion"
 npm run plans:reset -- "Syam Cafe" "DevXion" --yes
 ```
 
+### Plan source
+
+The admin shows where each Paid plan came from. "Store purchase" is the only real one. "Test switch (set by the owner without a store purchase; not a real purchase)" and "Seed" are test data, and the admin shows the warning "This Paid plan did not come from a store purchase. It must be reset before launch." To clear it, run `npm run plans:reset -- "Business name"` in the backend shell (dry run), then add `--yes` to apply. The business goes back to Free and the change is audited. Also set `ALLOW_FREE_PLAN_SWITCH=false` so it cannot come back.
+
 ## Import the full place list (GeoNames)
 
 The place picker (country, then regions and cities, rows like "Gujranwala, Punjab") is fed by the GeoNames files from Rulebook 4.4.2.1:
@@ -267,6 +271,9 @@ npm run geonames:import -- --download
 # Download into a folder you choose, then import
 npm run geonames:import -- --download --dir ./geonames
 ```
+
+To load only some countries (faster, smaller), add `--countries` with ISO codes: `npm run geonames:import -- --download --countries PK IN US GB`
+(space or comma separated). Run it again later without the option, or with other codes, to add more; existing rows are never duplicated.
 
 The zip is unpacked with `unzip`, `tar` or PowerShell, whichever the machine has; if none work, unzip `cities1000.zip` yourself and re-run.
 

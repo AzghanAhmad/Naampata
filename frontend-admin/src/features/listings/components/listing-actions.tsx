@@ -12,7 +12,7 @@ import type { PermissionKey } from "@/types/permission";
 import { useListingAction } from "../hooks/use-listings";
 
 interface ActionSpec {
-  kind: Extract<ListingActionKind, "approve" | "reject" | "suspend" | "restore">;
+  kind: Extract<ListingActionKind, "suspend" | "restore">;
   key: PermissionKey;
   /** The business states the API allows this move from (BL 11). */
   from: ListingState;
@@ -20,10 +20,8 @@ interface ActionSpec {
   danger?: boolean;
 }
 
-/** Pending to Live or Rejected, Live to Suspended, Suspended to Live. The API refuses every other move. */
+/** No manual approval (Rulebook 3.2.1): a business goes live by itself. Live to Suspended, Suspended to Live. The API refuses every other move. */
 const ACTIONS: ActionSpec[] = [
-  { kind: "approve", key: "business.approve", from: "Pending", effect: "Makes the business live. The owner is notified." },
-  { kind: "reject", key: "business.reject", from: "Pending", effect: "Rejects the business with a reason the owner can read. The owner is notified.", danger: true },
   { kind: "suspend", key: "business.suspend", from: "Live", effect: "Hides the business with a reason the owner can read (Rulebook 6.3). The owner is notified.", danger: true },
   { kind: "restore", key: "business.restore", from: "Suspended", effect: "Lifts the suspension. The business is live again." },
 ];

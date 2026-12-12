@@ -10,7 +10,7 @@ export { FREE_GALLERY_LIMIT, PAID_GALLERY_LIMIT } from "./plan-limits";
 
 export const businessInclude = {
   category: { select: { id: true, name: true, slug: true, parentId: true } },
-  location: true,
+  location: { include: { city: { select: { timeZone: true } } } },
   hours: { orderBy: [{ dayOfWeek: "asc" }, { opensAt: "asc" }] },
   media: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] },
 } satisfies Prisma.BusinessInclude;
@@ -75,7 +75,7 @@ export function toPublicView(full: BusinessFull, publicPoint: (lat: number | nul
       longitude: point?.lng ?? null,
       plusCode: home ? null : loc.plusCode,
     },
-    hours: b.hours.map(({ dayOfWeek, open24h, closed, opensAt, closesAt, timeZone }) => ({ dayOfWeek, open24h, closed, opensAt, closesAt, timeZone })),
+    hours: b.hours.map(({ dayOfWeek, open24h, closed, opensAt, closesAt, timeZone }) => ({ dayOfWeek, open24h, closed, opensAt, closesAt, timeZone: timeZone ?? loc?.city?.timeZone ?? null })),
     media: b.media.map(({ id, kind, url, alt, sortOrder }) => ({ id, kind, url, alt, sortOrder })),
   };
 }

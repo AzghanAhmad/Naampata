@@ -17,7 +17,7 @@ describe("freePlanSwitchAllowed (ALLOW_FREE_PLAN_SWITCH)", () => {
 describe("planSourceLabel", () => {
   it("names the source of a Paid plan", () => {
     expect(planSourceLabel("STORE", "abcdef12-0000", "PAID")).toBe("Store purchase #abcdef12");
-    expect(planSourceLabel("TEST_SWITCH", null, "PAID")).toBe("Test switch");
+    expect(planSourceLabel("TEST_SWITCH", null, "PAID")).toBe("Test switch (set by the owner without a store purchase; not a real purchase)");
     expect(planSourceLabel("SEED", null, "PAID")).toBe("Seed");
     expect(planSourceLabel(null, null, "FREE")).toBe("Free plan");
   });

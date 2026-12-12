@@ -54,13 +54,28 @@ export function isOpenNow(hours: OpeningHours, at = new Date()) {
   return intervals(today.ranges).some((r) => minutes >= r.open && minutes < r.close);
 }
 
-/** True when the viewer's zone differs from the business's, so the profile names the business's zone (BL 4.9.9). */
+/** UTC offset (minutes) of a zone at an instant, from its own wall-clock parts. */
+function offsetMinutes(tz: string, at: Date) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(at).map((x) => [x.type, x.value]));
+  const wall = Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour), Number(p.minute));
+  return Math.round((wall - Math.floor(at.getTime() / 60000) * 60000) / 60000);
+}
+
+/**
+ * True only when the viewer's zone really differs from the business's (BL 4.9.9). Names are compared canonically
+ * (aliases such as Asia/Karachi vs its links resolve to one name) and then by actual UTC offset now and in January / July,
+ * so two names for the same rules never show the note. Unknown or empty zone: no note.
+ */
 export function viewerInOtherZone(timezone: string, at = new Date()) {
+  if (!timezone) return false;
   try {
     const viewer = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (viewer === timezone) return false;
-    const fmt = (tz: string) => new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", weekday: "short" }).format(at);
-    return fmt(viewer) !== fmt(timezone);
+    if (!viewer) return false;
+    const canon = (tz: string) => new Intl.DateTimeFormat("en-US", { timeZone: tz }).resolvedOptions().timeZone;
+    if (canon(viewer) === canon(timezone)) return false;
+    const year = at.getUTCFullYear();
+    const instants = [at, new Date(Date.UTC(year, 0, 1)), new Date(Date.UTC(year, 6, 1))];
+    return instants.some((i) => offsetMinutes(viewer, i) !== offsetMinutes(timezone, i));
   } catch {
     return false;
   }

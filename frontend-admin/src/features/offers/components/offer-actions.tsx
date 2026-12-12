@@ -18,8 +18,6 @@ const REASONS: Record<OfferActionKind, readonly string[]> = {
 
 interface Spec { kind: OfferActionKind; from: OfferStatus[]; effect: string; danger?: boolean }
 const ACTIONS: Spec[] = [
-  { kind: "approve", from: ["PENDING"], effect: "Approves the offer. It becomes public once it also has paid days. The owner is notified." },
-  { kind: "decline", from: ["PENDING"], effect: "Sends the offer back to the owner as a draft with your reason. The owner is notified.", danger: true },
   { kind: "suspend", from: ["PENDING", "SCHEDULED", "LIVE"], effect: "Hides the offer from the public with a reason the owner can read. The owner is notified.", danger: true },
   { kind: "restore", from: ["REMOVED"], effect: "Brings a suspended offer back." },
 ];

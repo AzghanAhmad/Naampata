@@ -50,6 +50,8 @@ interface BusinessRecord {
   plan: "FREE" | "PAID";
   /** Read-only: Store purchase #id, Test switch or Seed (admins only). */
   planSourceLabel?: string;
+  /** Raw source (STORE, TEST_SWITCH, SEED) the API also returns. */
+  planSource?: string | null;
   contactEmail: string | null;
   contactPhone: string | null;
   whatsapp: string | null;
@@ -179,6 +181,7 @@ async function businessDetail(id: string): Promise<ListingDetail> {
     state: businessState(b.status),
     plan: planName(b.plan),
     planSource: b.plan === "PAID" ? (b.planSourceLabel ?? "Unknown (no purchase on record)") : "Free plan",
+    planWarning: b.plan === "PAID" && b.planSource !== "STORE",
     createdAt: b.createdAt,
     pin: loc && loc.latitude !== null && loc.longitude !== null ? { lat: loc.latitude, lng: loc.longitude } : undefined,
     suspensionReason: b.suspendedReason ?? undefined,

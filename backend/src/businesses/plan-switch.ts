@@ -18,7 +18,7 @@ export function freePlanSwitchAllowed(env: NodeJS.ProcessEnv = process.env): boo
 export function planSourceLabel(source: string | null | undefined, ref: string | null | undefined, plan: string): string {
   if (plan !== "PAID") return "Free plan";
   if (source === "STORE") return ref ? `Store purchase #${ref.slice(0, 8)}` : "Store purchase";
-  if (source === "TEST_SWITCH") return "Test switch";
+  if (source === "TEST_SWITCH") return "Test switch (set by the owner without a store purchase; not a real purchase)";
   if (source === "SEED") return "Seed";
   return "Unknown (no purchase on record)";
 }

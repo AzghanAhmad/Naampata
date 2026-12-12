@@ -15,7 +15,7 @@ import { CreateListingDto, UpdateListingDto } from "./dto/listing-fields.dto";
 import { ListingQueryDto, ListingSort, MyListingsQueryDto } from "./dto/listing-query.dto";
 import { itemZone, venueCityId, withZone } from "./listing-timezone";
 import { effectiveStatus, withEffectiveStatus } from "./listing-lifecycle.service";
-import { APPROVED_STATUSES, EDITABLE_STATUSES, bidCount, bidLockedChanges, cannotSubmitReason, materialChanges, validateListing, type EditableState } from "./listing-rules";
+import { APPROVED_STATUSES, EDITABLE_STATUSES, bidCount, bidLockedChanges, cannotSubmitReason, validateListing, type EditableState } from "./listing-rules";
 
 const listingSelect = {
   id: true,
@@ -83,11 +83,6 @@ export class ListingsService {
     private readonly filter: ContentFilterService,
   ) {}
 
-  /** Platform Setting REQUIRE_POST_APPROVAL. Off (default, Rulebook 3.2): no approval queue; the automatic checks decide. */
-  async approvalRequired(): Promise<boolean> {
-    return (await this.settings.get<boolean>("REQUIRE_POST_APPROVAL", false)) === true;
-  }
-
   /** The automatic check: returns why a post is held, or null when it passes (content filter, banned words, link rules). */
   async autoCheck(title: string, description: string, searchTerms: string[] = []): Promise<string | null> {
     const hit = await this.filter.firstHit(title, description, searchTerms.join(" "));
@@ -95,13 +90,12 @@ export class ListingsService {
   }
 
   /**
-   * Where a submitted post goes. Switch on: always PENDING (waits for approval). Switch off: LIVE straight away, or PENDING
-   * with the reason when an automatic check flags it. A LIVE post still needs paid days to be public.
+   * Where a submitted post goes (Rulebook 3.2.1: no manual approval queue): LIVE straight away, or PENDING
+   * with the reason only when an automatic check flags it (a policy HOLD for the Review Queue). A LIVE post still needs paid days to be public.
    */
   async submitOutcome(title: string, description: string, searchTerms: string[] = []): Promise<{ status: ListingStatus; heldReason: string | null }> {
     const held = await this.autoCheck(title, description, searchTerms);
     if (held) return { status: ListingStatus.PENDING, heldReason: held };
-    if (await this.approvalRequired()) return { status: ListingStatus.PENDING, heldReason: null };
     return { status: ListingStatus.LIVE, heldReason: null };
   }
 
@@ -265,7 +259,7 @@ export class ListingsService {
       throw new ConflictException("This post has ended or been removed, so it cannot be edited. Duplicate it, change the copy and send that instead.");
     }
     const approved = APPROVED_STATUSES.includes(row.status);
-    // A Draft (including a declined one) is free to edit; Pending stays Pending; a Live or Scheduled post is re-reviewed if the edit is material.
+    // A Draft (including a declined one) is free to edit; Pending stays Pending; a Live or Scheduled post is re-checked automatically.
     const submitting = row.status !== ListingStatus.DRAFT || !!dto.submit;
     if (dto.submit && row.status === ListingStatus.DRAFT) {
       const { role: _r, business } = await this.access.roleOf(row.businessId, user.id);
@@ -279,13 +273,6 @@ export class ListingsService {
     if (approved && row.kind === ListingKind.AUCTION && bidCount(row.details) > 0) {
       const locked = bidLockedChanges(row, edit);
       if (locked.length) throw new ConflictException(`This auction already has bids, so its ${locked.join(", ")} cannot be changed.`);
-    }
-    const material = approved ? materialChanges(row, edit) : [];
-    const sendBack = material.length > 0;
-    if (sendBack && (await this.approvalRequired())) {
-      const { role: _r, business } = await this.access.roleOf(row.businessId, user.id);
-      const why = cannotSubmitReason(business.status);
-      if (why) throw new ConflictException(why);
     }
     const merged = {
       kind: row.kind,
@@ -304,23 +291,21 @@ export class ListingsService {
     // The time zone is the listing's, whatever the client sent (OF 5.6).
     const forcedDetails = dto.details ? withZone(dto.details, await this.zoneFor(row.businessId, row.kind, dto.details)) : undefined;
 
-    // Where the post goes after this save. Switch on: the old rules (a first send and a material edit wait for approval).
-    // Switch off: a first send goes LIVE unless an automatic check flags it; an edit to a live post goes to review only when flagged.
-    const required = await this.approvalRequired();
+    // Where the post goes after this save (no manual approval queue): a first send goes LIVE unless an automatic check flags it; an edit to a live post goes to review only when flagged.
     const mergedTitle = dto.title ?? row.title;
     const mergedDescription = dto.description ?? row.description;
     const textChanged = dto.title !== undefined || dto.description !== undefined || dto.searchTerms !== undefined;
     const flagged = textChanged || (dto.submit && row.status === ListingStatus.DRAFT) ? await this.autoCheck(mergedTitle, mergedDescription, dto.searchTerms ?? undefined) : null;
     let nextStatus: ListingStatus | undefined;
     let heldReason: string | null | undefined;
-    const goesBack = approved && (required ? sendBack : !!flagged);
+    const goesBack = approved && !!flagged;
     if (goesBack) {
       nextStatus = ListingStatus.PENDING;
       heldReason = flagged;
     } else if (dto.submit && row.status === ListingStatus.DRAFT) {
-      nextStatus = required || flagged ? ListingStatus.PENDING : ListingStatus.LIVE;
+      nextStatus = flagged ? ListingStatus.PENDING : ListingStatus.LIVE;
       heldReason = flagged;
-    } else if (row.status === ListingStatus.PENDING && !required && row.heldReason && textChanged) {
+    } else if (row.status === ListingStatus.PENDING && row.heldReason && textChanged) {
       // The owner fixed a post an automatic check held: the checks run again and decide.
       nextStatus = flagged ? undefined : ListingStatus.LIVE;
       heldReason = flagged ?? null;
@@ -352,7 +337,7 @@ export class ListingsService {
         select: listingSelect,
       });
       await tx.listingVersion.create({ data: { listingId: id, version: await this.nextVersion(tx, id), snapshot: versionSnapshot(saved), changedBy: user.id } });
-      // Changes to an approved post are audited; a material one also puts it back in the admin Review Queue (PENDING). Paid days are untouched.
+      // Changes to an approved post are audited; one an automatic check flags goes to the Review Queue (PENDING). Paid days are untouched.
       if (approved) {
         await this.audit.recordInTx(tx, {
           actorId: user.id,
@@ -362,7 +347,7 @@ export class ListingsService {
         metadata: { kind: row.kind },
           resourceId: id,
           oldValue: { status: row.status, daysBought: row.daysBought, daysUsed: row.daysUsed },
-          newValue: { status: nextStatus ?? row.status, changed: goesBack && required ? material : Object.keys(dto).filter((k) => k !== "submit") },
+          newValue: { status: nextStatus ?? row.status, changed: Object.keys(dto).filter((k) => k !== "submit") },
         });
       }
       return saved;

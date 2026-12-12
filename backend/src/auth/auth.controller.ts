@@ -47,6 +47,16 @@ export class AuthController {
     return this.auth.loginWithGoogle(dto.credential, client, dto.regionHint);
   }
 
+  @Throttle(strict)
+  @HttpCode(HttpStatus.OK)
+  @Post("google/link")
+  @ApiOperation({ summary: "Add Google as a sign-in method for the signed-in account (same verified email)." })
+  @ApiResponse({ status: 200, type: MessageDto })
+  @ApiResponse({ status: 409, description: "The Google account uses a different email." })
+  linkGoogle(@CurrentUser() principal: Principal, @Body() dto: GoogleLoginDto, @ClientInfo() client: ClientInfoValue) {
+    return this.auth.linkGoogle(principal.id, dto.credential, client);
+  }
+
   @Public()
   @Throttle(strict)
   @HttpCode(HttpStatus.OK)

@@ -27,13 +27,13 @@ export function PlaceSelector({ className, compact }: { className?: string; comp
     if (!countries.data.some((c) => c.code === place.countryCode)) usePlaceStore.getState().clearPlace();
   }, [countries.data, place.countryCode]);
   useEffect(() => {
-    if (!place.placeId) return;
+    if (!place.placeId || place.placeKind === "REGION") return;
     let live = true;
     geoService.cityContext(place.placeId).catch((e) => {
       if (live && e instanceof ApiError && e.status === 404) usePlaceStore.getState().clearPlace();
     });
     return () => { live = false; };
-  }, [place.placeId]);
+  }, [place.placeId, place.placeKind]);
   const label = place.placeName ?? (!place.countryCode ? "Worldwide" : compact ? place.countryCode : `All of ${countryName}`);
 
   return (

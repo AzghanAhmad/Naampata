@@ -5,6 +5,7 @@
  *   npm run geonames:import -- --download                 fetches the files from download.geonames.org into a temp folder first, then imports
  *   npm run geonames:import -- --download --dir <folder>  fetches into <folder>
  *   add --dry-run to count what would change without writing
+ *   add --countries PK IN US GB (space or comma separated ISO codes) to import only those countries
  *
  * Idempotent: rows are matched by GeoNames id; rows that already exist (seeded or bootstrapped) are matched by country +
  * name (+ region) and updated in place, so ids used by businesses stay valid. Nothing is deleted, and names, slugs and
@@ -29,6 +30,23 @@ const opt = (n: string) => {
   const i = args.indexOf(`--${n}`);
   return i >= 0 ? args[i + 1] : undefined;
 };
+
+/** Values after --countries up to the next flag: "--countries PK IN" or "--countries PK,IN". Empty = every country. */
+function countryFilter(): Set<string> | null {
+  const i = args.indexOf("--countries");
+  if (i < 0) return null;
+  const codes: string[] = [];
+  for (const a of args.slice(i + 1)) {
+    if (a.startsWith("--")) break;
+    codes.push(...a.split(",").map((c) => c.trim().toUpperCase()).filter(Boolean));
+  }
+  const bad = codes.filter((c) => !/^[A-Z]{2}$/.test(c));
+  if (!codes.length || bad.length) {
+    console.error(`--countries needs two-letter ISO codes, for example --countries PK IN US GB${bad.length ? ` (not valid: ${bad.join(", ")})` : ""}`);
+    process.exit(1);
+  }
+  return new Set(codes);
+}
 
 async function download(dir: string) {
   mkdirSync(dir, { recursive: true });
@@ -72,15 +90,18 @@ async function main() {
     await download(dir);
   }
   if (!dir) {
-    console.error("Usage: npm run geonames:import -- --dir <folder> | --download [--dir <folder>] [--dry-run]");
+    console.error("Usage: npm run geonames:import -- --dir <folder> | --download [--dir <folder>] [--dry-run] [--countries PK IN US GB]");
     process.exit(1);
   }
   if (!existsSync(join(dir, "cities1000.txt")) && existsSync(join(dir, "cities1000.zip"))) unzip(join(dir, "cities1000.zip"), dir);
 
-  const countries = parseCountryInfo(read(dir, "countryInfo.txt"));
-  const admin1 = parseAdmin1(read(dir, "admin1CodesASCII.txt"));
+  const only = countryFilter();
+  const keep = <T extends { countryCode: string }>(rows: T[]) => (only ? rows.filter((r) => only.has(r.countryCode)) : rows);
+  const countries = parseCountryInfo(read(dir, "countryInfo.txt")).filter((c) => !only || only.has(c.code));
+  if (only && countries.length === 0) throw new Error(`None of ${[...only].join(", ")} is in countryInfo.txt.`);
+  const admin1 = keep(parseAdmin1(read(dir, "admin1CodesASCII.txt")));
   const districts = new Map(parseAdmin2(read(dir, "admin2Codes.txt")).map((d) => [districtKey(d.countryCode, d.admin1Code, d.admin2Code), d.name]));
-  const cities = parseCities(read(dir, "cities1000.txt")).sort(byPopulationDesc);
+  const cities = keep(parseCities(read(dir, "cities1000.txt"))).sort(byPopulationDesc);
   console.log(`Parsed ${countries.length} countries, ${admin1.length} regions, ${districts.size} districts, ${cities.length} cities.`);
 
   const prisma = new PrismaClient();

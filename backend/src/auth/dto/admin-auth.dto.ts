@@ -125,7 +125,6 @@ export class AdminChallengeResponseDto {
   @ApiPropertyOptional() setupRequired?: boolean;
   @ApiPropertyOptional({ description: "Token for /auth/admin/2fa/setup and /confirm." }) setupToken?: string;
   @ApiPropertyOptional() mustResetPassword?: boolean;
-  @ApiPropertyOptional({ description: "Without 2FA: the account must choose a new password at /auth/admin/password/reset." }) passwordResetRequired?: boolean;
   @ApiPropertyOptional({ description: "Shown once after a recovery login." }) recoveryCode?: string;
 }
 

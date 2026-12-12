@@ -45,6 +45,9 @@ export const toCity = (c: ApiCity): City => ({ id: c.id, name: c.name, slug: c.s
 
 /* ---- hours ---- */
 
+/** A listing with no saved zone is read in the viewer's own zone, so no "Shown in ... time" note appears (BL 4.9.9). */
+const viewerZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch { return "UTC"; } };
+
 export function toOpeningHours(rows: ApiHoursRow[]): OpeningHours | undefined {
   if (!rows.length) return undefined;
   const days = new Map<number, OpeningHours["days"][number]>();
@@ -55,7 +58,7 @@ export function toOpeningHours(rows: ApiHoursRow[]): OpeningHours | undefined {
     else if (r.opensAt && r.closesAt) d.ranges.push({ open: r.opensAt, close: r.closesAt });
     days.set(r.dayOfWeek, d);
   }
-  return { timezone: rows.find((r) => r.timeZone)?.timeZone ?? "UTC", days: [...days.values()].sort((a, b) => a.day - b.day) };
+  return { timezone: rows.find((r) => r.timeZone)?.timeZone ?? viewerZone(), days: [...days.values()].sort((a, b) => a.day - b.day) };
 }
 
 export interface HoursRowInput {

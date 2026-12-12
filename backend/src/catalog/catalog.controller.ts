@@ -1,6 +1,6 @@
 import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put } from "@nestjs/common";
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
-import { Audience, ClientInfo, ClientInfoValue, CurrentUser, Permissions } from "../common/decorators";
+import { Audience, ClientInfo, ClientInfoValue, CurrentUser, Permissions, Roles } from "../common/decorators";
 import { PERMISSIONS } from "../common/constants/permissions";
 import type { Principal } from "../common/interfaces/principal";
 import { CatalogDocsService } from "./catalog-docs.service";
@@ -123,6 +123,7 @@ export class CatalogController {
   }
 
   @Put("emergency/:which")
+  @Roles("SUPER_ADMIN")
   @Permissions(PERMISSIONS.SETTINGS_MANAGE)
   @ApiOperation({ summary: "Pause or restart one emergency switch (logged)" })
   @ApiResponse({ status: 400, description: "Unknown switch" })

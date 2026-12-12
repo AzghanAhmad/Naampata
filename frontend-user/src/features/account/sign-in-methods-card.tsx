@@ -5,12 +5,12 @@ import Link from "next/link";
 import { Badge, Button, Card, CardHeader, Field, Modal, Notice, toast } from "@/components/ui";
 import { PasswordInput } from "@/features/auth/password-input";
 import { CodeStep } from "@/features/auth/code-step";
-import { AppleMark, GoogleMark, PROVIDER_LABEL } from "@/features/auth/provider-buttons";
+import { AppleMark, GoogleAddButton, GoogleMark, PROVIDER_LABEL } from "@/features/auth/provider-buttons";
 import { authErrorText } from "@/features/auth/errors";
 import { userService } from "@/services/user.service";
 import { authService, type CodeChallenge } from "@/services/auth.service";
 import { useAuthStore } from "@/stores/auth.store";
-import { useMocks } from "@/config/env";
+import { env, useMocks } from "@/config/env";
 import { AL, AL_TEXT } from "@/constants/auth";
 import { hasPassword, type Provider, type User } from "@/types/user";
 
@@ -38,6 +38,18 @@ export function SignInMethodsCard({ user }: { user: User }) {
     try {
       patchUser(await userService.mockLinkMethod(provider));
       toast.success(`${PROVIDER_LABEL[provider]} sign-in was added to your account.`);
+    } catch (e) {
+      toast.error(authErrorText(e));
+    } finally {
+      setLinking(null);
+    }
+  }
+
+  async function addGoogle(credential: string) {
+    setLinking("GOOGLE");
+    try {
+      patchUser(await authService.linkGoogle(credential));
+      toast.success("Google sign-in was added to your account.");
     } catch (e) {
       toast.error(authErrorText(e));
     } finally {
@@ -74,6 +86,10 @@ export function SignInMethodsCard({ user }: { user: User }) {
                     Remove
                   </Button>
                   {last && <span className="text-caption">{AL_TEXT.addAnotherMethod}</span>}
+                </div>
+              ) : p === "GOOGLE" && !useMocks && env.googleClientId ? (
+                <div className={linking === "GOOGLE" ? "pointer-events-none opacity-60" : ""}>
+                  <GoogleAddButton onCredential={addGoogle} onError={(m) => toast.error(m)} />
                 </div>
               ) : (
                 <Button variant="outline" size="sm" loading={linking === p} onClick={() => link(p)}>

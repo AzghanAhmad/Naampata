@@ -268,6 +268,8 @@ export interface ApiMe {
   id: string;
   email: string;
   emailVerified: boolean;
+  /** Ways to sign in: EMAIL (has a password), GOOGLE, APPLE. */
+  signInMethods?: Array<"EMAIL" | "GOOGLE" | "APPLE">;
   firstName: string;
   lastName: string;
   displayName: string;
@@ -316,7 +318,7 @@ export function mapUser(me: ApiMe): User {
     phone: me.phone ?? undefined,
     state: STATES.includes(me.status as User["state"]) ? (me.status as User["state"]) : "SUSPENDED",
     emailVerified: me.emailVerified,
-    signInMethods: ["EMAIL"],
+    signInMethods: me.signInMethods?.length ? me.signInMethods : ["EMAIL"],
     marketingOptIn: me.marketingOptIn,
     listingId: me.business?.id ?? null,
     createdAt: me.createdAt,
@@ -352,6 +354,12 @@ export const authService = {
       if (err instanceof ApiError && (err.status === 401 || err.status === 403)) return null;
       throw err;
     }
+  },
+
+  /** Settings > Add Google: the API checks the token and links it to this account when the email is the same. Returns the refreshed account. */
+  async linkGoogle(credential: string): Promise<User> {
+    await api.post("/auth/google/link", { credential });
+    return mapUser(await api.get<ApiMe>("/users/me"));
   },
 
   /** Google sign-in: the ID token from Google Identity Services is checked by the API, which signs in or creates the account. */

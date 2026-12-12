@@ -35,6 +35,11 @@ export class SearchQueryDto extends PaginationQueryDto {
   @IsUUID()
   cityId?: string;
 
+  @ApiPropertyOptional({ format: "uuid", description: "Region (admin1) id: every business in a city of this region (Rulebook 4.11.4.2)" })
+  @IsOptional()
+  @IsUUID()
+  regionId?: string;
+
   @ApiPropertyOptional()
   @IsOptional()
   @Type(() => Number)

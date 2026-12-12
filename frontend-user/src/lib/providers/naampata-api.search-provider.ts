@@ -35,7 +35,7 @@ export const naampataApiSearchProvider: SearchProvider = {
     // A city has a stored centre point; that is what "nearby" and "nearest" are measured from.
     const centre = cityId ? await geoService.cityContext(cityId).catch(() => null) : null;
     const page = pageOf(query.cursor);
-    // NO BACKEND YET: a region as the place (the API filters by country and city only).
+    const regionId = place.placeKind === "REGION" && isUuid(place.placeId) ? place.placeId : undefined;
     const res = await api.page<ApiSearchItem>("/search", {
       signal,
       anonymous: true,
@@ -44,6 +44,7 @@ export const naampataApiSearchProvider: SearchProvider = {
         categoryId: isUuid(filters.categoryId) ? filters.categoryId : undefined,
         countryCode: place.countryCode || undefined,
         cityId,
+        regionId,
         lat: centre?.lat,
         lng: centre?.lng,
         radiusKm: filters.radiusKm ?? (centre ? DEFAULT_RADIUS_KM : undefined),

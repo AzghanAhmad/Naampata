@@ -48,8 +48,8 @@ export function ItemActions({ item }: { item: ItemDetail }) {
       <CardBody className="flex flex-wrap gap-2">
         {canDecide && (
           <>
-            <Button variant="navy" size="sm" onClick={() => setReview("approve")}>Approve</Button>
-            <Button variant="danger" size="sm" onClick={() => setReview("decline")}>Decline</Button>
+            <Button variant="navy" size="sm" onClick={() => setReview("approve")}>Release hold</Button>
+            <Button variant="danger" size="sm" onClick={() => setReview("decline")}>Send back</Button>
           </>
         )}
         {actions.map((a) => (
@@ -62,10 +62,10 @@ export function ItemActions({ item }: { item: ItemDetail }) {
         <ReasonDialog
           open
           onClose={() => setReview(null)}
-          title={`${review === "approve" ? "Approve" : "Decline"}: ${item.title}`}
-          description={review === "approve" ? "Approves the post. It becomes public once it also has paid days. The owner is notified." : "Sends the post back to the owner as a draft with your reason. The owner is notified."}
+          title={`${review === "approve" ? "Release hold" : "Send back"}: ${item.title}`}
+          description={review === "approve" ? "Releases the automatic-check hold. The post becomes public once it also has paid days. The owner is notified." : "Sends the post back to the owner as a draft with your reason. The owner is notified."}
           reasons={review === "approve" ? ["Passed the check"] : ["Misleading or unclear", "Photo or wording not allowed", "Wrong place or scope", "Missing information", "Other"]}
-          confirmLabel={review === "approve" ? "Approve" : "Decline"}
+          confirmLabel={review === "approve" ? "Release hold" : "Send back"}
           tone={review === "decline" ? "danger" : "default"}
           pending={reviewAct.isPending}
           onConfirm={(v) => reviewAct.mutate({ offerId: item.id, kind: review, reason: v.reason, note: v.note || undefined })}

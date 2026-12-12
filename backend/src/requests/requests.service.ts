@@ -201,7 +201,21 @@ export class RequestsService implements OnApplicationBootstrap {
       this.prisma.consumerRequest.findMany({ where, orderBy: { createdAt: "desc" }, select, ...pageArgs(query) }),
       this.prisma.consumerRequest.count({ where }),
     ]);
-    return paginated(rows, total, query);
+    // "Sent to N businesses" and "N responded" are counted from the lead rows now, so they never drift from the stored counters.
+    const ids = rows.map((r) => r.id);
+    const leads = ids.length ? ((await this.prisma.requestMatch.findMany({ where: { requestId: { in: ids } }, select: { requestId: true, respondedAt: true, threadId: true } })) ?? []) : [];
+    const live = new Map<string, { sent: number; responded: number }>();
+    for (const l of leads) {
+      const c = live.get(l.requestId) ?? { sent: 0, responded: 0 };
+      c.sent += 1;
+      if (l.respondedAt || l.threadId) c.responded += 1;
+      live.set(l.requestId, c);
+    }
+    const items = rows.map((r) => {
+      const c = live.get(r.id);
+      return c ? { ...r, matchedCount: c.sent, responseCount: c.responded } : r;
+    });
+    return paginated(items, total, query);
   }
 
   async close(user: Principal, id: string) {

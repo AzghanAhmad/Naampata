@@ -47,7 +47,7 @@ describe("AdminAccountService", () => {
     expect(x.linked).toEqual({ google: true, apple: false });
     expect(x.affiliate).toMatchObject({ href: "/affiliates/af1", code: "MINE" });
     expect(x.referredByCode).toBe("AFF1");
-    expect(x.plan).toMatchObject({ plan: "PAID", label: "Test switch" });
+    expect(x.plan).toMatchObject({ plan: "PAID", label: "Test switch (set by the owner without a store purchase; not a real purchase)" });
   });
 
   it("returns an empty purchase log and has no method that changes a plan", async () => {

@@ -170,6 +170,32 @@ export function ProviderButtons({ returnTo }: { returnTo: string }) {
   );
 }
 
+/** The official Google button for Settings > Sign-in methods: it hands the ID token to `onCredential` (add Google to the signed-in account). */
+export function GoogleAddButton({ onCredential, onError }: { onCredential: (credential: string) => void | Promise<void>; onError?: (message: string) => void }) {
+  const slot = useRef<HTMLDivElement>(null);
+  const cb = useRef(onCredential);
+  cb.current = onCredential;
+  const err = useRef(onError);
+  err.current = onError;
+  useEffect(() => {
+    if (!env.googleClientId) return;
+    let alive = true;
+    loadGoogleScript()
+      .then(() => {
+        const id = gis();
+        if (!alive || !slot.current || !id) return;
+        id.initialize({ client_id: env.googleClientId, callback: (r: { credential?: string }) => { if (r.credential) void cb.current(r.credential); } });
+        slot.current.innerHTML = "";
+        id.renderButton(slot.current, { type: "standard", theme: "outline", size: "medium", text: "continue_with", shape: "rectangular", logo_alignment: "left" });
+      })
+      .catch(() => alive && err.current?.("Google sign-in could not load. Check your connection and try again."));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return <div ref={slot} className="flex h-8 items-center" />;
+}
+
 export function Divider({ label }: { label: string }) {
   return (
     <div className="flex items-center gap-3 text-caption">

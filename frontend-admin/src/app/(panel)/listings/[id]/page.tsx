@@ -64,6 +64,7 @@ export default function ListingDetailPage() {
                       { label: "Created", value: formatDate(l.createdAt) },
                     ]}
                   />
+                  {l.planWarning && <Notice tone="warning" className="mt-3">This Paid plan did not come from a store purchase. It must be reset before launch.</Notice>}
                 </CardBody>
               </Card>
             )}

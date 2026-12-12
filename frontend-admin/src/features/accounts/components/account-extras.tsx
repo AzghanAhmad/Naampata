@@ -71,6 +71,7 @@ export function ExtrasCards({ account, extras }: { account: AccountDetail; extra
               { label: "Plan source", value: extras.plan ? extras.plan.label : "—" },
             ]}
           />
+          {extras.plan?.plan === "PAID" && extras.plan.source !== "STORE" && <Notice tone="warning" className="mt-3">This Paid plan did not come from a store purchase. It must be reset before launch.</Notice>}
         </CardBody>
       </Card>
     </>

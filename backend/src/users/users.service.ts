@@ -39,6 +39,9 @@ export class UsersService {
         phone: true,
         status: true,
         emailVerifiedAt: true,
+        passwordHash: true,
+        googleLinkedAt: true,
+        appleLinkedAt: true,
         marketingOptIn: true,
         lastLoginAt: true,
         createdAt: true,
@@ -60,6 +63,8 @@ export class UsersService {
       id: user.id,
       email: user.email,
       emailVerified: !!user.emailVerifiedAt,
+      // Every way this account can sign in (Settings > Sign-in methods).
+      signInMethods: [...(user.passwordHash ? ["EMAIL"] : []), ...(user.googleLinkedAt ? ["GOOGLE"] : []), ...(user.appleLinkedAt ? ["APPLE"] : [])],
       firstName: user.firstName,
       lastName: user.lastName,
       displayName: user.displayName,

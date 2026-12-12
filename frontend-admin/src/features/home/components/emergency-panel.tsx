@@ -13,7 +13,7 @@ import { useSetEmergency } from "../hooks/use-home";
 
 const SWITCHES: { id: EmergencySwitch; label: string; effect: string; key: PermissionKey; icon: React.ReactNode; field: keyof EmergencyState }[] = [
   { id: "chat", label: "Pause all chat sending", effect: "No one can send chat messages until restarted (CH 11.6).", key: "PAUSE_CHAT", icon: <MessageSquareOff className="h-4 w-4" />, field: "chatPaused" },
-  { id: "admin_logins", label: "Pause new admin logins", effect: "Everyone but Super Admins is kept out; open sessions of other roles end.", key: "PAUSE_ADMIN_LOGINS", icon: <UserX className="h-4 w-4" />, field: "adminLoginsPaused" },
+  { id: "admin_logins", label: "Pause new admin logins", effect: "Everyone but Super Admins is kept out of new sign-ins.", key: "PAUSE_ADMIN_LOGINS", icon: <UserX className="h-4 w-4" />, field: "adminLoginsPaused" },
   { id: "marketing", label: "Pause all marketing email", effect: "The come-back email and any news email stop at once, including one mid-send.", key: "MANAGE_MARKETING_EMAIL", icon: <MailX className="h-4 w-4" />, field: "marketingPaused" },
 ];
 
@@ -22,7 +22,8 @@ export function EmergencyPanel({ state }: { state: EmergencyState }) {
   const held = usePermissions();
   const [pending, setPending] = useState<{ id: EmergencySwitch; on: boolean } | null>(null);
   const mutation = useSetEmergency(() => setPending(null));
-  const visible = SWITCHES.filter((s) => held.includes(s.key));
+  // AP 11.4: Super Admin only. The API checks the role on every call; the panel shows only for the admin-management permission.
+  const visible = held.includes("admin.manage") ? SWITCHES : [];
   if (visible.length === 0) return null;
   const current = SWITCHES.find((s) => s.id === pending?.id);
 

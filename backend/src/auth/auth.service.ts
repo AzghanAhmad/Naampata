@@ -364,8 +364,8 @@ export class AuthService {
     };
   }
 
-  /** Google sign-in: the ID token is checked with Google, the address must be verified by Google, then the account is found or created. */
-  async loginWithGoogle(credential: string, client: ClientInfoValue, regionHint?: string) {
+  /** Checks a Google ID token with Google and returns its verified claims. */
+  private async verifyGoogleCredential(credential: string) {
     const clientId = this.config.get("google", { infer: true }).clientId;
     if (!clientId) throw new HttpException({ code: "GOOGLE_NOT_CONFIGURED", message: "Google sign-in is not available right now." }, HttpStatus.SERVICE_UNAVAILABLE);
     let info: { aud?: string; iss?: string; email?: string; email_verified?: string | boolean; given_name?: string; family_name?: string; name?: string; exp?: string };
@@ -381,7 +381,28 @@ export class AuthService {
     if (info.aud !== clientId || !issuerOk || !verified || !info.email || Number(info.exp ?? 0) * 1000 < Date.now()) {
       throw new UnauthorizedException("Google sign-in failed. Try again.");
     }
+    return info as typeof info & { email: string };
+  }
+
+  /** Google sign-in: the ID token is checked with Google, the address must be verified by Google, then the account is found or created. */
+  async loginWithGoogle(credential: string, client: ClientInfoValue, regionHint?: string) {
+    const info = await this.verifyGoogleCredential(credential);
     return this.signInVerified(info.email, { given: info.given_name, family: info.family_name, full: info.name }, "google", client, regionHint);
+  }
+
+  /** Settings > Add Google: links the signed-in account to a Google account with the same verified email (sign-in finds accounts by email). */
+  async linkGoogle(userId: string, credential: string, client: ClientInfoValue) {
+    const info = await this.verifyGoogleCredential(credential);
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true, email: true, googleLinkedAt: true } });
+    if (!user) throw new UnauthorizedException("Please sign in again.");
+    if (info.email.trim().toLowerCase() !== user.email.toLowerCase()) {
+      throw new ConflictException(`That Google account uses a different email. Choose the Google account for ${maskEmail(user.email)}.`);
+    }
+    if (!user.googleLinkedAt) {
+      await this.prisma.user.update({ where: { id: userId }, data: { googleLinkedAt: new Date() } });
+      await this.audit.record({ actorId: userId, actorType: "USER", action: "SIGN_IN_METHOD_ADDED", resourceType: "User", resourceId: userId, metadata: { provider: "google" }, ipAddress: client.ipAddress, userAgent: client.userAgent });
+    }
+    return { message: "Google sign-in was added to your account." };
   }
 
   /** Apple sign-in: the identity token is verified against Apple's published keys, then the account is found or created. Apple sends the name only the first time, so the screen passes it along. */

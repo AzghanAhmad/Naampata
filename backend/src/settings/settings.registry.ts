@@ -18,7 +18,6 @@ const int = (key: string, group: string, def: number, unit: string | undefined, 
 const bool = (key: string, group: string, def: boolean, description: string): SettingDef => ({ key, group, type: "bool", default: def, description });
 
 export const SETTING_DEFINITIONS: SettingDef[] = [
-  bool("REQUIRE_POST_APPROVAL", "listings", false, "Hold every new offer, event, auction and opportunity for an admin to approve. Off (the Rulebook default): automatic checks decide, and only a flagged post waits in the Review Queue."),
   int("ADMIN_LOCK_ATTEMPTS", "admin", 5, "attempts", "Wrong sign-in tries that lock an admin account", 1, 50),
   int("ADMIN_LOCK_WINDOW_MIN", "admin", 15, "minutes", "Window in which wrong tries are counted", 1, 1440),
   int("ADMIN_LOCK_MINUTES", "admin", 30, "minutes", "How long a locked admin account stays locked", 1, 10080),

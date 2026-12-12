@@ -145,11 +145,6 @@ export class AdminAuthService {
   async login(dto: AdminLoginDto, client: ClientInfoValue) {
     const admin = await this.checkPassword(dto.email, dto.password, client);
     await this.assertLoginsOpen(admin.id);
-    if (!this.lockCfg.require2fa) {
-      // Two-step sign-in is switched off: the password alone starts the session (a temporary password must be replaced first).
-      if (admin.mustResetPassword) return { passwordResetRequired: true, mustResetPassword: true, setupToken: await this.signStep(admin.id, "admin-2fa-setup", SETUP_TTL_SECONDS) };
-      return this.startSession(admin, client);
-    }
     if (admin.twoFactorEnabled && admin.twoFactorSecret) {
       return { twoFactorRequired: true, challengeToken: await this.signStep(admin.id, "admin-2fa", CHALLENGE_TTL_SECONDS) };
     }
@@ -162,19 +157,6 @@ export class AdminAuthService {
     if (!(await this.emergency?.isPaused("admin_logins"))) return;
     const isSuper = await this.prisma.adminUser.count({ where: { id: adminId, roles: { some: { role: { key: "SUPER_ADMIN" } } } } });
     if (!isSuper) throw new ServiceUnavailableException("New admin sign-ins are paused. Ask a Super Admin.");
-  }
-
-  /** Two-step sign-in off: replaces a temporary password, then signs the admin in. */
-  async resetPassword(dto: AdminPasswordResetDto, client: ClientInfoValue) {
-    if (this.lockCfg.require2fa) throw new BadRequestException("Use the two-step setup to change the password.");
-    const admin = await this.loadAdmin(await this.readStep(dto.setupToken, "admin-2fa-setup"));
-    if (admin.status === "SUSPENDED" || admin.status === "REMOVED") throw new ForbiddenException("This account cannot sign in right now.");
-    await this.assertNotLocked(admin);
-    if (!admin.mustResetPassword) throw new BadRequestException("This account does not need a new password.");
-    const passwordHash = await this.passwords.hash(dto.newPassword);
-    await this.prisma.adminUser.update({ where: { id: admin.id }, data: { passwordHash, mustResetPassword: false } });
-    await this.audit.record({ actorId: admin.id, actorType: "ADMIN", action: "ADMIN_PASSWORD_CHANGED", resourceType: "AdminUser", resourceId: admin.id, ipAddress: client.ipAddress, userAgent: client.userAgent });
-    return this.startSession({ ...admin, passwordHash, mustResetPassword: false }, client);
   }
 
   async loginWithCode(dto: AdminTwoFactorLoginDto, client: ClientInfoValue) {
@@ -225,7 +207,6 @@ export class AdminAuthService {
       if (done.count === 0) throw bad();
       await this.audit.recordInTx(tx, { actorId: adminId, actorType: "ADMIN", action: "ADMIN_INVITE_ACCEPTED", resourceType: "AdminUser", resourceId: adminId, ipAddress: client.ipAddress, userAgent: client.userAgent });
     });
-    if (!this.lockCfg.require2fa) return this.startSession(await this.loadAdmin(adminId), client);
     return this.beginSetup(await this.loadAdmin(adminId), client);
   }
 

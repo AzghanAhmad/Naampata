@@ -379,6 +379,7 @@ export class DatabaseSearchProvider extends SearchProvider {
     if (q.countryCode) location.countryCode = q.countryCode.toUpperCase();
     if (q.area) location.area = { contains: q.area, mode: "insensitive" };
     if (q.cityId && !q.includeOtherCities) location.cityId = q.cityId;
+    if (q.regionId && !q.cityId) location.city = { regionId: q.regionId };
     if (q.lat != null && q.lng != null && !q.includeOtherCities) {
       // +0.5 km so a home-based listing whose shown point is inside the radius is still a candidate.
       const box = boundingBox(q.lat, q.lng, q.radiusKm + 0.5);

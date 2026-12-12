@@ -43,8 +43,7 @@ describe("ListingsService", () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
-    // The tests below describe the switch ON (every post waits for approval) unless they say otherwise.
-    settings.get.mockResolvedValue(true);
+    settings.get.mockResolvedValue(false);
     filter.firstHit.mockResolvedValue(null);
     prisma = {
       listing: { findUnique: jest.fn(), findMany: jest.fn().mockResolvedValue([]), count: jest.fn().mockResolvedValue(0), update: jest.fn(), updateMany: jest.fn(), create: jest.fn(), fields: { daysBought: "REF" } },
@@ -92,21 +91,21 @@ describe("ListingsService", () => {
       expect(audit.recordInTx).toHaveBeenCalledWith(prisma, expect.objectContaining({ action: "LISTING_UPDATED" }));
     });
 
-    it.each([ListingStatus.LIVE, ListingStatus.SCHEDULED])("sends a %s post back to PENDING when the title changes, keeping the days", async (status) => {
+    it.each([ListingStatus.LIVE, ListingStatus.SCHEDULED])("keeps a %s post as it is when the title changes and the automatic check passes (no manual approval)", async (status) => {
       prisma.listing.findUnique.mockResolvedValue(row({ status }));
       await service.update("l1", user, { title: "Another title" });
       const data = prisma.listing.update.mock.calls[0][0].data;
-      expect(data.status).toBe(ListingStatus.PENDING);
+      expect(data.status).toBeUndefined();
       expect(data.daysBought).toBeUndefined();
-      expect(audit.recordInTx).toHaveBeenCalledWith(prisma, expect.objectContaining({ action: "LISTING_SENT_BACK_FOR_REVIEW", oldValue: expect.objectContaining({ daysBought: 5, daysUsed: 1 }) }));
+      expect(audit.recordInTx).toHaveBeenCalledWith(prisma, expect.objectContaining({ action: "LISTING_UPDATED" }));
     });
 
-    it("treats price text and booking link as safe but a changed entry type as material", async () => {
+    it("never sends an edited LIVE post to a manual queue, whatever field changed", async () => {
       prisma.listing.findUnique.mockResolvedValue(row({ status: ListingStatus.LIVE, kind: ListingKind.EVENT, startsAt: new Date("2027-01-01"), details: { values: { price: "5", entry: "Paid" } } }));
       await service.update("l1", user, { details: { values: { price: "7", entry: "Paid", bookingLink: "https://x.com" } } });
       expect(prisma.listing.update.mock.calls[0][0].data.status).toBeUndefined();
       await service.update("l1", user, { details: { values: { price: "7", entry: "Free" } } });
-      expect(prisma.listing.update.mock.calls[1][0].data.status).toBe(ListingStatus.PENDING);
+      expect(prisma.listing.update.mock.calls[1][0].data.status).toBeUndefined();
     });
 
     it("blocks price and start changes on an auction that has bids", async () => {
@@ -122,7 +121,7 @@ describe("ListingsService", () => {
     });
   });
 
-  describe("REQUIRE_POST_APPROVAL switched off (Rulebook: automatic checks decide)", () => {
+  describe("No approval queue (Rulebook 3.2.1: automatic checks decide)", () => {
     const create = (over: Record<string, unknown> = {}) =>
       service.create(user, { businessId: "b1", kind: ListingKind.OFFER, title: "Sale", description: "Half price", categoryId: undefined, ...over } as never);
     beforeEach(() => {
@@ -157,14 +156,6 @@ describe("ListingsService", () => {
       const data = prisma.listing.create.mock.calls[0][0].data;
       expect(data.status).toBe(ListingStatus.PENDING);
       expect(data.heldReason).toMatch(/Automatic check/);
-    });
-
-    it("with the switch on, a clean post still waits for approval", async () => {
-      settings.get.mockResolvedValue(true);
-      await create();
-      const data = prisma.listing.create.mock.calls[0][0].data;
-      expect(data.status).toBe(ListingStatus.PENDING);
-      expect(data.heldReason).toBeNull();
     });
 
     it("a material edit of a LIVE post stays LIVE when the checks pass", async () => {
