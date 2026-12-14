@@ -344,6 +344,32 @@ export function notAvailable(): Promise<never> {
  * Service
  * ---------------------------------------------------------------------------------------------- */
 
+/**
+ * Reads the account right after sign-in. The tokens already exist, so a failure here is not a bad sign-in: the real status goes to the
+ * console (so a 500 or a blocked request can be told apart), and the call is tried once more before giving up.
+ */
+async function loadAccountAfterSignIn(): Promise<User> {
+  let lastErr: unknown;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      return mapUser(await api.get<ApiMe>("/users/me"));
+    } catch (err) {
+      lastErr = err;
+      if (err instanceof ApiError) {
+        console.error(`[auth] GET /users/me failed after sign-in (attempt ${attempt + 1}): ${err.status === 0 ? "no response (network or CORS)" : `HTTP ${err.status} ${err.code}`}`);
+        if (err.status > 0 && err.status < 500) break; // 4xx will not change on a retry
+      } else {
+        console.error("[auth] GET /users/me failed after sign-in", err);
+      }
+      if (attempt === 0) await new Promise((r) => setTimeout(r, 600));
+    }
+  }
+  authTokens.clear();
+  if (lastErr instanceof ApiError && lastErr.status === 0) throw new ApiError(0, "SESSION_LOAD_FAILED", "You're signed in, but we couldn't load your account. Refresh the page.");
+  if (lastErr instanceof ApiError && lastErr.status >= 500) throw new ApiError(lastErr.status, "SESSION_SERVER_ERROR", "NAAMPATA had a problem on our side while loading your account. Please try again in a moment.");
+  throw lastErr;
+}
+
 export const authService = {
   /** The signed-in account, or null for a guest. The api client refreshes the access token itself. */
   async me(): Promise<User | null> {
@@ -367,12 +393,7 @@ export const authService = {
     const tokens = await api.post<LoginResponse>("/auth/google", { credential, regionHint: regionHint() }, { anonymous: true });
     authTokens.set({ accessToken: tokens.accessToken });
     sessionEnding = false;
-    try {
-      return { kind: "SIGNED_IN", user: mapUser(await api.get<ApiMe>("/users/me")) };
-    } catch (err) {
-      authTokens.clear();
-      throw err;
-    }
+    return { kind: "SIGNED_IN", user: await loadAccountAfterSignIn() };
   },
 
   /** Apple sign-in: the identity token from Sign in with Apple is checked by the API. Apple sends the name only the first time. */
@@ -380,12 +401,7 @@ export const authService = {
     const tokens = await api.post<LoginResponse>("/auth/apple", { identityToken, ...name, regionHint: regionHint() }, { anonymous: true });
     authTokens.set({ accessToken: tokens.accessToken });
     sessionEnding = false;
-    try {
-      return { kind: "SIGNED_IN", user: mapUser(await api.get<ApiMe>("/users/me")) };
-    } catch (err) {
-      authTokens.clear();
-      throw err;
-    }
+    return { kind: "SIGNED_IN", user: await loadAccountAfterSignIn() };
   },
 
   /** Email + password sign in. The account may be unverified; the verify-email banner drives the rest. */
@@ -401,12 +417,7 @@ export const authService = {
     }
     authTokens.set({ accessToken: tokens.accessToken });
     sessionEnding = false;
-    try {
-      return { kind: "SIGNED_IN", user: mapUser(await api.get<ApiMe>("/users/me")) };
-    } catch (err) {
-      authTokens.clear();
-      throw err;
-    }
+    return { kind: "SIGNED_IN", user: await loadAccountAfterSignIn() };
   },
 
   /**
@@ -448,14 +459,7 @@ export const authService = {
     const tokens = await api.post<LoginResponse>("/auth/verify-code", { challengeId, code }, { anonymous: true });
     authTokens.set({ accessToken: tokens.accessToken });
     sessionEnding = false;
-    try {
-      return { kind: "SIGNED_IN", user: mapUser(await api.get<ApiMe>("/users/me")) };
-    } catch (err) {
-      // The code was right and the session exists; only reading the account failed.
-      if (err instanceof ApiError && err.code === "NETWORK_ERROR") throw new ApiError(0, "SESSION_LOAD_FAILED", "You're signed in, but we couldn't load your account. Refresh the page.");
-      authTokens.clear();
-      throw err;
-    }
+    return { kind: "SIGNED_IN", user: await loadAccountAfterSignIn() };
   },
 
   /** A new code for a code screen (60 s apart, 5 per hour). */

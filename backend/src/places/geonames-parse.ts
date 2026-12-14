@@ -34,6 +34,8 @@ export interface GnCity {
   admin2Code: string;
   population: number;
   timeZone: string;
+  featureClass: string;
+  featureCode: string;
 }
 
 const lines = (text: string) => text.split(/\r?\n/).filter((l) => l.trim() && !l.startsWith("#"));
@@ -86,7 +88,7 @@ export const districtKey = (countryCode: string, admin1Code: string, admin2Code:
  * cities1000.txt columns: 0 geonameid, 1 name, 2 asciiname, 3 alternatenames (comma list), 4 latitude, 5 longitude,
  * 6 feature class, 7 feature code, 8 country code, 9 cc2, 10 admin1, 11 admin2, 12 admin3, 13 admin4, 14 population, ... 17 timezone.
  */
-export function parseCities(text: string): GnCity[] {
+export function parseCities(text: string, opts: { populatedPlacesOnly?: boolean } = {}): GnCity[] {
   const out: GnCity[] = [];
   for (const line of lines(text)) {
     const c = line.split("\t");
@@ -95,6 +97,8 @@ export function parseCities(text: string): GnCity[] {
     const longitude = Number.parseFloat(c[5] ?? "");
     const countryCode = c[8]?.trim().toUpperCase();
     if (!geonameId || !c[1] || !countryCode || !Number.isFinite(latitude) || !Number.isFinite(longitude)) continue;
+    // A per-country file (PK.txt) holds every feature. Keep towns and cities: feature class P, minus PPLX (a quarter of a city) and PPLH/PPLW (historical, destroyed).
+    if (opts.populatedPlacesOnly && (c[6] !== "P" || ["PPLX", "PPLH", "PPLW", "PPLQ"].includes(c[7]))) continue;
     out.push({
       geonameId,
       name: c[1].trim(),
@@ -107,6 +111,8 @@ export function parseCities(text: string): GnCity[] {
       admin2Code: (c[11] ?? "").trim(),
       population: int(c[14]),
       timeZone: (c[17] ?? "").trim(),
+      featureClass: (c[6] ?? "").trim(),
+      featureCode: (c[7] ?? "").trim(),
     });
   }
   return out;

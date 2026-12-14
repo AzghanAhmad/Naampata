@@ -29,9 +29,14 @@ NODE_ENV=production
 DATABASE_URL=${{Postgres.DATABASE_URL}}
 JWT_ACCESS_SECRET=<generated, 32+ characters>
 JWT_REFRESH_SECRET=<a different generated value>
-CORS_ORIGINS=https://<frontend-user-domain>,https://<frontend-admin-domain>
-FRONTEND_USER_URL=https://<frontend-user-domain>
+# Must contain https://naampata.com (and https://www.naampata.com if used). CORS_ORIGINS is only for browsers; email links use PUBLIC_SITE_URL.
+CORS_ORIGINS=https://naampata.com,https://<frontend-admin-domain>
+# The one address every email link uses (also set in production by default). Must be the real public site, never *.up.railway.app.
+PUBLIC_SITE_URL=https://naampata.com
+FRONTEND_USER_URL=https://naampata.com
 FRONTEND_ADMIN_URL=https://<frontend-admin-domain>
+# Admin sign-in: false = email + password only (testing). Set true before launch.
+ADMIN_2FA_REQUIRED=false
 LOG_LEVEL=info
 
 # First admin (created once by the seed; the password must be 16+ characters in production)
@@ -143,12 +148,28 @@ so nobody receives anything. Railway also blocks SMTP on its smaller plans, so u
 EMAIL_PROVIDER=brevo
 EMAIL_API_KEY=<your new Brevo key, starts with xkeysib->
 EMAIL_FROM=NAAMPATA <an address you verified in Brevo>
+EMAIL_REPLY_TO=support@naampata.com
 ```
+
+`EMAIL_REPLY_TO` (default `support@naampata.com`) is set as the reply-to of every outgoing email, so replies never go to the
+account that sends the mail. The **From** address must also be moved off any personal account: verify a naampata.com sender in Brevo
+(or later Amazon SES, TS 7.1) and set `EMAIL_FROM=NAAMPATA <no-reply@naampata.com>`.
+
+Amazon SES (no SDK, SES v2 over HTTPS): `EMAIL_PROVIDER=ses`, `AWS_REGION=<e.g. eu-west-1>`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`
+(an IAM user allowed `ses:SendEmail`), and `EMAIL_FROM` on a domain or address verified in SES.
 
 5. Redeploy the backend. The log should say `Email provider: brevo`. Then use **Send again** on the "Verify to post" banner.
 
 If a mail does not arrive, the backend log shows `Sending "..." via brevo failed: brevo answered 400/401...`: 401 means a wrong key,
 400 usually means the sender address is not verified. Also check Brevo -> Transactional -> Logs and the spam folder.
+
+## Before launch (checklist)
+
+- `ADMIN_2FA_REQUIRED=true` (it is `false` while the client tests; the backend logs "Admin two-step sign-in is OFF" at every start until you change it).
+- `ALLOW_FREE_PLAN_SWITCH=false` and reset test Paid plans (see "Paid plan and the free test switch").
+- `PUBLIC_SITE_URL=https://naampata.com`, and `CORS_ORIGINS` lists `https://naampata.com`.
+- `EMAIL_FROM=NAAMPATA <no-reply@naampata.com>` on a verified naampata.com sender, `EMAIL_REPLY_TO=support@naampata.com`.
+- Real email delivery: Brevo with an authenticated domain, or Amazon SES (production access, not sandbox).
 
 ## 6. Quick checks
 
@@ -164,6 +185,9 @@ If a mail does not arrive, the backend log shows `Sending "..." via brevo failed
   automatically, but the frontend must be rebuilt.
 - If sign-in says the service is unavailable: check the frontend variables (`NEXT_PUBLIC_API_URL` must end in `/api/v1`) and
   that the frontend was redeployed after you set them.
+- If sign-in or sign-up says "We couldn't reach NAAMPATA" right after the code/password was accepted: the browser could not call
+  `GET {NEXT_PUBLIC_API_URL}/users/me`. That is almost always `CORS_ORIGINS` not containing the site's real address (for example after
+  moving the site to `https://naampata.com`) or a wrong `NEXT_PUBLIC_API_URL` baked into the frontend build (rebuild after changing it).
 - If the browser console shows a CORS error: the frontend address is missing or has a trailing slash in `CORS_ORIGINS`.
 - If the first sign-in fails after repeated tries: login is rate limited (about 5 a minute per visitor); wait a minute.
 
@@ -289,3 +313,16 @@ Alternatively open a one-off shell on the deployed backend (`railway ssh`, or th
 The first import takes a few minutes (about 150,000 rows in batches of 1,000).
 
 Searching the place list (`GET /places/countries/:code/cities?q=&region=&page=&limit=`) is paged and server-side, so the 150,000 rows are never sent at once.
+
+## Places: GeoNames auto-import and the map button
+
+**GEONAMES_AUTO_IMPORT** (backend). On start, about 20 seconds after the app is listening, a background job loads GeoNames regions and cities for the chosen countries, but only for a country that has no regions yet. Each city gets its region, so the picker reads "Wazirabad, Punjab".
+
+- Unset: the same as `PK` (Pakistan loads by itself, using the full per-country file `PK.zip`, every town).
+- `PK,IN,GB`: comma separated ISO codes, one per-country file each. To add a country, add its code and redeploy.
+- `ALL`: the worldwide `cities1000.zip` (towns over 1000 people); runs only while fewer than 1000 regions exist.
+- `off`: never import.
+
+It is safe to leave on: it takes a Postgres advisory lock (two instances never import together), upserts (re-running changes nothing), logs `GeoNames import ...` lines, and on any failure only logs and tries again on the next start. It needs outbound internet to download.geonames.org and the DB migration `20261207000100_geonames_places` applied. Manual run, with `DATABASE_URL` set: `npm run geonames:import -- --download --countries PK IN` (add `--dry-run` to count only; use `--dir <folder>` for files already downloaded). The same function (`src/places/geonames-import.ts`) is used by both.
+
+**Map (frontend-user).** The business page always shows the address, "Open in Google Maps" and the "Show map" button. With `NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY` set, a tap loads the keyed Maps Embed API; without it, the keyless Google embed. Both need `https://maps.google.com` and `https://www.google.com` in the CSP `frame-src` (already set in `next.config.ts`). `NEXT_PUBLIC_*` values are baked in at build time: redeploy the frontend after changing it.

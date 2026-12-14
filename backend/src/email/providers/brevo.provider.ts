@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { EmailMessage, EmailProvider } from "../email.provider";
-import { parseSender, postJson } from "./http-email";
+import { DEFAULT_REPLY_TO, parseSender, postJson } from "./http-email";
 
 /**
  * Brevo transactional email over HTTPS (free plan: 300 a day). Works where outbound SMTP is blocked (Railway Hobby).
@@ -12,6 +12,7 @@ export class BrevoProvider extends EmailProvider {
   constructor(
     private readonly apiKey: string,
     private readonly from: string,
+    private readonly replyTo: string = DEFAULT_REPLY_TO,
   ) {
     super();
   }
@@ -21,7 +22,7 @@ export class BrevoProvider extends EmailProvider {
     await postJson(
       "https://api.brevo.com/v3/smtp/email",
       { "api-key": this.apiKey },
-      { sender, to: [{ email: message.to }], subject: message.subject, textContent: message.text, ...(message.html ? { htmlContent: message.html } : {}) },
+      { sender, replyTo: { email: this.replyTo }, to: [{ email: message.to }], subject: message.subject, textContent: message.text, ...(message.html ? { htmlContent: message.html } : {}) },
       this.name,
     );
   }

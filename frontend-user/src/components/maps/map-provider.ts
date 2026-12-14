@@ -13,9 +13,18 @@ export function isValidPoint(p: { lat: number; lng: number } | null | undefined)
 export const mapProvider = {
   /** True when a browser key is configured. Without one, nothing is ever requested from Google. */
   hasKey: () => Boolean(env.googleMapsEmbedKey),
+  /**
+   * The embed URL for a tap on "Show map". With a key: the keyed Maps Embed API. Without one: the keyless Google
+   * embed (no key needed), so the button works on a deployment that has no key. Null only when there is nothing to show.
+   * Nothing is built into the page before the tap; this is only called from the click handler.
+   */
   embedUrl({ plusCode, point: rawPoint, approximate, address }: { plusCode?: string; point?: { lat: number; lng: number }; approximate?: boolean; address?: string }) {
-    if (!env.googleMapsEmbedKey) return null;
     const point = isValidPoint(rawPoint) ? rawPoint : undefined;
+    if (!env.googleMapsEmbedKey) {
+      // Home-based (approximate) maps use area and city text only (BL 4.4.7); others use the pin, else the address text.
+      const q = approximate ? address : point ? `${point.lat},${point.lng}` : address;
+      return q ? `https://maps.google.com/maps?q=${encodeURIComponent(q)}&z=15&output=embed` : null;
+    }
     const key = encodeURIComponent(env.googleMapsEmbedKey);
     if (approximate && point) return `https://www.google.com/maps/embed/v1/view?key=${key}&center=${point.lat},${point.lng}&zoom=14`;
     // The plus code is the query when there is one (ML 3.1.3); coordinates only when it is missing.

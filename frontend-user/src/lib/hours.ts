@@ -2,8 +2,11 @@ import type { OpeningHours } from "@/types/listing";
 
 type Range = { open: string; close: string };
 
+/** An empty zone means "unknown": read in the viewer's own zone (undefined = runtime zone). */
+const zoneOf = (tz: string) => normalizeZone(tz) || undefined;
+
 function partsIn(timezone: string, at: Date) {
-  const fmt = new Intl.DateTimeFormat("en-GB", { timeZone: timezone, weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+  const fmt = new Intl.DateTimeFormat("en-GB", { timeZone: zoneOf(timezone),  weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false });
   const parts = Object.fromEntries(fmt.formatToParts(at).map((p) => [p.type, p.value]));
   const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(parts.weekday);
   return { day, minutes: (Number(parts.hour) % 24) * 60 + Number(parts.minute) };
@@ -54,6 +57,21 @@ export function isOpenNow(hours: OpeningHours, at = new Date()) {
   return intervals(today.ranges).some((r) => minutes >= r.open && minutes < r.close);
 }
 
+const ZONE_ALIASES: Record<string, string> = {
+  pkt: "Asia/Karachi", "pakistan standard time": "Asia/Karachi", pakistan: "Asia/Karachi",
+  karachi: "Asia/Karachi", lahore: "Asia/Karachi", islamabad: "Asia/Karachi", rawalpindi: "Asia/Karachi", faisalabad: "Asia/Karachi", wazirabad: "Asia/Karachi",
+  "asia/lahore": "Asia/Karachi", "asia/islamabad": "Asia/Karachi", utc: "UTC", gmt: "UTC", z: "UTC",
+};
+
+/** Any stored zone spelling ("PKT", "Pakistan Standard Time", a city name) to an IANA name; "" when it cannot be resolved. */
+export function normalizeZone(tz: string | null | undefined): string {
+  const raw = (tz ?? "").trim();
+  if (!raw) return "";
+  const alias = ZONE_ALIASES[raw.toLowerCase()];
+  const candidate = alias ?? raw;
+  try { return new Intl.DateTimeFormat("en-US", { timeZone: candidate }).resolvedOptions().timeZone; } catch { return ""; }
+}
+
 /** UTC offset (minutes) of a zone at an instant, from its own wall-clock parts. */
 function offsetMinutes(tz: string, at: Date) {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(at).map((x) => [x.type, x.value]));
@@ -66,16 +84,17 @@ function offsetMinutes(tz: string, at: Date) {
  * (aliases such as Asia/Karachi vs its links resolve to one name) and then by actual UTC offset now and in January / July,
  * so two names for the same rules never show the note. Unknown or empty zone: no note.
  */
-export function viewerInOtherZone(timezone: string, at = new Date()) {
-  if (!timezone) return false;
+export function viewerInOtherZone(timezone: string, at = new Date(), viewerZone?: string) {
+  const listing = normalizeZone(timezone);
+  if (!listing) return false;
   try {
-    const viewer = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    // Only meaningful in the browser: on the server this would be the server's zone (UTC), so callers run it after hydration.
+    const viewer = normalizeZone(viewerZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
     if (!viewer) return false;
-    const canon = (tz: string) => new Intl.DateTimeFormat("en-US", { timeZone: tz }).resolvedOptions().timeZone;
-    if (canon(viewer) === canon(timezone)) return false;
+    if (viewer === listing) return false;
     const year = at.getUTCFullYear();
     const instants = [at, new Date(Date.UTC(year, 0, 1)), new Date(Date.UTC(year, 6, 1))];
-    return instants.some((i) => offsetMinutes(viewer, i) !== offsetMinutes(timezone, i));
+    return instants.some((i) => offsetMinutes(viewer, i) !== offsetMinutes(listing, i));
   } catch {
     return false;
   }

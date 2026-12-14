@@ -42,7 +42,7 @@ function useItemZone(kind: ItemKind, listing: OwnerListing, form: ReturnType<typ
   const cityId = usesVenue ? venueCityId : listing.address.cityId;
   const info = useCityInfo(cityId);
   // An item always runs on its listing's city zone (OF 5.6), never the opening-hours zone or the browser's. The server enforces it too.
-  const zone = info.data?.timezone ?? listing.hours?.timezone ?? browserZone();
+  const zone = info.data?.timezone || listing.hours?.timezone || browserZone();
   useEffect(() => {
     if (form.getValues("timezone") !== zone) form.setValue("timezone", zone);
   }, [zone, form]);

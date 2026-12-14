@@ -13,6 +13,9 @@ export function placeDisplay(p: SearchPlace, countryName?: string): string {
 
 export const WORLDWIDE: SearchPlace = { countryCode: "", placeName: "Worldwide" };
 
+/** A remembered place from an older build may lack placeKind; an id that is not marked REGION is a city. */
+export const isCityPlace = (p: SearchPlace) => !!p.placeId && p.placeKind !== "REGION";
+
 export interface WidenTarget {
   /** Name on the button: "Widen to Sindh". */
   label: string;
@@ -24,7 +27,7 @@ export interface WidenTarget {
  * A city without a known region goes straight to its country.
  */
 export function widenPlace(p: SearchPlace, countryName?: string): WidenTarget | null {
-  if (p.placeKind === "CITY" && p.regionId && p.regionName) {
+  if (isCityPlace(p) && p.regionId && p.regionName) {
     return { label: p.regionName, place: { countryCode: p.countryCode, placeId: p.regionId, placeName: p.regionName, placeKind: "REGION" } };
   }
   if (p.countryCode && (p.placeId || p.placeName)) return { label: countryName || p.countryCode, place: { countryCode: p.countryCode } };

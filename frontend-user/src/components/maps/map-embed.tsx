@@ -30,8 +30,8 @@ export function MapEmbed({ address, plusCode, point, approximate }: MapEmbedProp
   // The plus code is worked out by our own code from the pin, never fetched (ML 6.5.3). A home-based map uses the shown point.
   const code = approximate ? undefined : plusCode ?? (point ? encodePlusCode(point.lat, point.lng) : undefined);
   // Home-based: area and city text only, never a coordinate (BL 4.4.7).
-  const src = mapProvider.embedUrl(approximate ? { approximate, address } : { plusCode: code, point, address });
-  const canEmbed = Boolean(src);
+  // Built only after the tap, so nothing from Google is in the page before it. With no key the keyless embed is used (map-provider.ts).
+  const src = shown ? mapProvider.embedUrl(approximate ? { approximate, address } : { plusCode: code, point, address }) : null;
 
   useEffect(() => {
     if (!shown) return;
@@ -54,9 +54,8 @@ export function MapEmbed({ address, plusCode, point, approximate }: MapEmbedProp
     setRetries((r) => r + 1);
   }
 
-  // No key means the same as a map that cannot load: address plus the external link (ML 4.5).
-  const unavailable = shown && failed;
-  const showMap = shown && canEmbed && !failed;
+  const unavailable = shown && (failed || !src);
+  const showMap = shown && !!src && !failed;
   const outOfRetries = retries >= MAX_RETRIES;
   // A Google error is never shown; failed means address (+ link) only (ML 7.5). A home-based link carries area and city text only.
   const externalOk = Boolean(address) || (!approximate && Boolean(code || point));
@@ -83,16 +82,16 @@ export function MapEmbed({ address, plusCode, point, approximate }: MapEmbedProp
           ) : unavailable ? (
             <>
               <p className="text-meta" role="status">The map could not load. Here is the address.</p>
-              {canEmbed && !outOfRetries && (
+              {!!src && !outOfRetries && (
                 <Button variant="outline" size="sm" onClick={retry}>
                   <RotateCw className="h-4 w-4" /> Retry
                 </Button>
               )}
             </>
-          ) : canEmbed ? (
+          ) : (
             <Button variant="outline" size="sm" onClick={show}>Show map · the map service may set its own cookies</Button>
-          ) : null}
-          {approximate && !failed && <p className="text-caption">Approximate area</p>}
+          )}
+          {approximate && !unavailable && <p className="text-caption">Approximate area</p>}
         </div>
       )}
       <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-3">

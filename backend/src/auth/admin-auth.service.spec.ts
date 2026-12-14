@@ -23,7 +23,7 @@ const adminRow = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-function build() {
+function build(require2fa = true) {
   const tx: any = { adminUser: { update: jest.fn() }, loginAttempt: { create: jest.fn() } };
   const prisma: any = {
     adminUser: { findUnique: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
@@ -39,7 +39,7 @@ function build() {
     verifyAsync: jest.fn(async (t: string) => JSON.parse(t.replace("signed:", ""))),
   };
   const config: any = {
-    get: jest.fn((k: string) => (k === "adminLock" ? { attempts: 5, windowMinutes: 15, lockMinutes: 30, totpIssuer: "NAAMPATA Admin" } : { refreshSecret: "rs" })),
+    get: jest.fn((k: string) => (k === "adminLock" ? { attempts: 5, windowMinutes: 15, lockMinutes: 30, totpIssuer: "NAAMPATA Admin", require2fa } : { refreshSecret: "rs" })),
   };
   const svc = new AdminAuthService(prisma, passwords, sessions, principals, audit, jwt, config);
   return { svc, prisma, tx, passwords, sessions, audit, jwt };
@@ -97,6 +97,38 @@ describe("AdminAuthService login", () => {
     const { svc, prisma } = build();
     prisma.adminUser.findUnique.mockResolvedValue(null);
     await expect(svc.login({ email: "no@x.y", password: "pw" }, client)).rejects.toThrow("Invalid email or password.");
+  });
+});
+
+describe("AdminAuthService with ADMIN_2FA_REQUIRED=false", () => {
+  it("signs in with email and password only, even when 2FA is enrolled", async () => {
+    const { svc, prisma, passwords } = build(false);
+    prisma.adminUser.findUnique.mockResolvedValue(adminRow());
+    passwords.verify.mockResolvedValue(true);
+    const res: any = await svc.login({ email: "root@naampata.test", password: "pw" }, client);
+    expect(res.twoFactorRequired).toBeUndefined();
+    expect(res.accessToken).toBe("a");
+    expect(res.admin.email).toBe("root@naampata.test");
+  });
+
+  it("asks for a new password first when the password is temporary", async () => {
+    const { svc, prisma, passwords } = build(false);
+    prisma.adminUser.findUnique.mockResolvedValue(adminRow({ mustResetPassword: true }));
+    passwords.verify.mockResolvedValue(true);
+    const res: any = await svc.login({ email: "root@naampata.test", password: "pw" }, client);
+    expect(res.passwordResetRequired).toBe(true);
+    expect(res.accessToken).toBeUndefined();
+  });
+
+  it("accepting an invite signs in directly without 2FA setup", async () => {
+    const { svc, prisma, tx } = build(false);
+    prisma.verificationToken = { findUnique: jest.fn().mockResolvedValue({ id: "t1", purpose: "ADMIN_INVITE", adminId: "a1", usedAt: null, expiresAt: new Date(Date.now() + 60_000) }) };
+    tx.verificationToken = { updateMany: jest.fn().mockResolvedValue({ count: 1 }) };
+    tx.adminUser.updateMany = jest.fn().mockResolvedValue({ count: 1 });
+    prisma.adminUser.findUnique.mockResolvedValue(adminRow({ status: "ACTIVE" }));
+    const res: any = await svc.acceptInvite({ token: "tok", password: "a-long-password-123" }, client);
+    expect(res.accessToken).toBe("a");
+    expect(res.secret).toBeUndefined();
   });
 });
 

@@ -14,6 +14,7 @@ export const validationSchema = Joi.object({
   JWT_REFRESH_EXPIRES_IN: Joi.string().default("30d"),
 
   CORS_ORIGINS: Joi.string().allow("").default(""),
+  PUBLIC_SITE_URL: Joi.string().uri().allow("").default(""),
   FRONTEND_USER_URL: Joi.string().uri().default("http://localhost:3000"),
   FRONTEND_ADMIN_URL: Joi.string().uri().default("http://localhost:3001"),
 
@@ -23,6 +24,7 @@ export const validationSchema = Joi.object({
   ADMIN_LOCK_ATTEMPTS: Joi.number().integer().min(1).default(5),
   ADMIN_LOCK_WINDOW_MINUTES: Joi.number().integer().min(1).default(15),
   ADMIN_LOCK_MINUTES: Joi.number().integer().min(1).default(30),
+  ADMIN_2FA_REQUIRED: Joi.boolean().default(false),
   ADMIN_TOTP_ISSUER: Joi.string().default("NAAMPATA Admin"),
 
   SEARCH_PROVIDER: Joi.string().valid("database", "google", "opensearch").default("database"),
@@ -32,7 +34,7 @@ export const validationSchema = Joi.object({
   GOOGLE_SEARCH_ENGINE_ID: Joi.string().allow("").default(""),
   OPENSEARCH_URL: Joi.string().allow("").default(""),
 
-  EMAIL_PROVIDER: Joi.string().valid("", "brevo", "resend", "smtp", "console").default(""),
+  EMAIL_PROVIDER: Joi.string().valid("", "brevo", "resend", "ses", "smtp", "console").default(""),
   EMAIL_API_KEY: Joi.string().allow("").default(""),
   EMAIL_HOST: Joi.string().allow("").default(""),
   EMAIL_PORT: Joi.number().port().default(587),
@@ -40,6 +42,10 @@ export const validationSchema = Joi.object({
   EMAIL_USER: Joi.string().allow("").default(""),
   EMAIL_PASSWORD: Joi.string().allow("").default(""),
   SUPPORT_EMAIL: Joi.string().email().allow("").default(""),
+  EMAIL_REPLY_TO: Joi.string().allow("").default("support@naampata.com"),
+  AWS_REGION: Joi.string().allow("").default(""),
+  AWS_ACCESS_KEY_ID: Joi.string().allow("").default(""),
+  AWS_SECRET_ACCESS_KEY: Joi.string().allow("").default(""),
   EMAIL_FROM: Joi.string().default("NAAMPATA <no-reply@naampata.test>"),
 
   SEED_ADMIN_EMAIL: Joi.string().email().allow("").default(""),

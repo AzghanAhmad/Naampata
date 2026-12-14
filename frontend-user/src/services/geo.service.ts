@@ -79,7 +79,14 @@ export const geoService = {
     if (!isUuid(cityId)) return null;
     const c = await cached(`city:${cityId}`, () => api.get<ApiCity>(`/places/cities/${cityId}`, { anonymous: true }));
     if (c.latitude == null || c.longitude == null) return null;
-    return { lat: c.latitude, lng: c.longitude, timezone: c.timeZone ?? "UTC", radiusKm: c.radiusKm ?? 25, regionId: c.region?.id, regionName: c.region?.name };
+    return { lat: c.latitude, lng: c.longitude, timezone: c.timeZone ?? "", radiusKm: c.radiusKm ?? 25, regionId: c.region?.id, regionName: c.region?.name };
+  },
+
+  /** The region of one city as the API stores it, even when the city has no centre point; null region = the DB has none (R 4.11.4.2). */
+  async cityRegion(cityId: string): Promise<{ regionId?: string; regionName?: string } | null> {
+    if (!isUuid(cityId)) return null;
+    const c = await cached(`city:${cityId}`, () => api.get<ApiCity>(`/places/cities/${cityId}`, { anonymous: true }));
+    return { regionId: c.region?.id, regionName: c.region?.name };
   },
 
   /** Up to 5 stored areas of a city whose name matches `q` (BL 4.4.12). */

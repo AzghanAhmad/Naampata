@@ -50,7 +50,7 @@ function Editor({ l }: { l: OwnerListing }) {
     const newCity = next.address?.cityId;
     if (newCity && newCity !== l.address.cityId && l.hours) {
       const ctx = await businessService.cityContext(newCity);
-      if (ctx) return patch({ ...next, hours: { ...l.hours, timezone: ctx.timezone } });
+      if (ctx?.timezone) return patch({ ...next, hours: { ...l.hours, timezone: ctx.timezone } });
     }
     patch(next);
   }

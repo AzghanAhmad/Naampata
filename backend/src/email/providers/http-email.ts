@@ -1,3 +1,6 @@
+/** Replies go to the support inbox, never to the (possibly personal) sending account. */
+export const DEFAULT_REPLY_TO = "support@naampata.com";
+
 /** Shared by the API-based email providers: one JSON POST with a timeout, and an error that never contains the key. */
 export async function postJson(url: string, headers: Record<string, string>, body: unknown, provider: string): Promise<void> {
   const controller = new AbortController();

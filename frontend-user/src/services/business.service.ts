@@ -520,7 +520,7 @@ export const businessService = {
   /** City centre and time zone from NAAMPATA's city table; never geocoded (BL 4.0.1, 4.5.4, 4.9.10). */
   async cityContext(cityId: string): Promise<{ lat: number; lng: number; timezone: string } | null> {
     const c = await geoService.cityContext(cityId);
-    return c ? { lat: c.lat, lng: c.lng, timezone: c.timezone } : null;
+    return c ? { lat: c.lat, lng: c.lng, timezone: c.timezone } : null; // timezone is "" when the city has none
   },
   /** BL 4.4.12: up to 5 stored areas of the city. */
   areaSuggestions(cityId: string, q: string): Promise<string[]> {

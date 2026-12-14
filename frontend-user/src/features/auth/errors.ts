@@ -29,6 +29,8 @@ const TEXT: Record<string, string> = {
   PROVIDER_DOWN: AL_TEXT.providerDown,
   NETWORK_ERROR: "We couldn't reach NAAMPATA. Check your connection and try again.",
   SESSION_LOAD_FAILED: "You're signed in, but we couldn't load your account. Refresh the page.",
+  SESSION_SERVER_ERROR: "NAAMPATA had a problem on our side while loading your account. Please try again in a moment.",
+  SERVER_ERROR: "NAAMPATA had a problem on our side. Please try again in a moment.",
   COUNTRY_CHANGE_LIMIT: "You can change your country once every 24 hours.",
   NOT_AVAILABLE: "This isn't available yet.",
 };
@@ -41,6 +43,7 @@ export function authErrorText(err: unknown, fallback?: string) {
   const code = errorCode(err);
   if (code === "NAME_CHANGE_LIMIT" && err instanceof ApiError) return AL_TEXT.nameLimit(formatDate(err.message));
   if (code && TEXT[code]) return TEXT[code];
+  if (err instanceof ApiError && err.status >= 500 && !fallback) return TEXT.SERVER_ERROR;
   return errorMessage(err, fallback);
 }
 

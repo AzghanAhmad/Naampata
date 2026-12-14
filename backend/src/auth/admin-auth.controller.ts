@@ -8,6 +8,7 @@ import {
   AdminChallengeResponseDto,
   AdminInviteAcceptDto,
   AdminLoginDto,
+  AdminPasswordResetDto,
   AdminProfileDto,
   AdminRecoveryLoginDto,
   AdminRefreshDto,
@@ -36,6 +37,16 @@ export class AdminAuthController {
   @ApiResponse({ status: 423, description: "Account locked after repeated failures." })
   login(@Body() dto: AdminLoginDto, @ClientInfo() client: ClientInfoValue) {
     return this.admin.login(dto, client);
+  }
+
+  @Public()
+  @Throttle(strict)
+  @HttpCode(HttpStatus.OK)
+  @Post("password/reset")
+  @ApiOperation({ summary: "Two-step sign-in off: replace a temporary password, then sign in." })
+  @ApiResponse({ status: 200, type: AdminSessionResponseDto })
+  resetPassword(@Body() dto: AdminPasswordResetDto, @ClientInfo() client: ClientInfoValue) {
+    return this.admin.resetPassword(dto, client);
   }
 
   @Public()

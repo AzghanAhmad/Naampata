@@ -7,7 +7,7 @@ import { Button, EmptyState } from "@/components/ui";
 import { geoService } from "@/services/geo.service";
 import { isManualPlace, usePlaceStore } from "@/stores/place.store";
 import { useLocationStore } from "@/stores/location.store";
-import { placeDisplay, placeFilter, widenPlace, type WidenTarget } from "@/lib/place";
+import { isCityPlace, placeDisplay, placeFilter, widenPlace, type WidenTarget } from "@/lib/place";
 import type { SearchPlace } from "@/types/search";
 
 /**
@@ -39,12 +39,14 @@ export function usePlaceOrigin(place: SearchPlace) {
 
 /** The wider place for the empty screen. A city we only know by id gets its region from the API first. */
 export function useWidenTarget(place: SearchPlace, countryName?: string): WidenTarget | null {
-  const needsRegion = place.placeKind === "CITY" && !!place.placeId && !place.regionId;
-  const ctx = useQuery({ queryKey: ["geo", "city-context", place.placeId], queryFn: () => geoService.cityContext(place.placeId as string), enabled: needsRegion, staleTime: 10 * 60_000 });
+  // An old remembered place (no region, maybe no placeKind) gets its region from the API; only a city the DB has no region for goes straight to the country.
+  const needsRegion = isCityPlace(place) && !place.regionId;
+  const ctx = useQuery({ queryKey: ["geo", "city-region", place.placeId], queryFn: () => geoService.cityRegion(place.placeId as string), enabled: needsRegion, staleTime: 10 * 60_000 });
   return useMemo(() => {
-    const full = needsRegion && ctx.data?.regionId ? { ...place, regionId: ctx.data.regionId, regionName: ctx.data.regionName } : place;
+    if (needsRegion && ctx.isLoading) return null; // no flash of "Widen to Pakistan" while the region is on its way
+    const full: SearchPlace = needsRegion && ctx.data?.regionId ? { ...place, placeKind: "CITY", regionId: ctx.data.regionId, regionName: ctx.data.regionName } : place;
     return widenPlace(full, countryName);
-  }, [place, needsRegion, ctx.data, countryName]);
+  }, [place, needsRegion, ctx.data, ctx.isLoading, countryName]);
 }
 
 /** "Viewing [place] · Back to my area", shown while the place is chosen by hand (R 4.11.9); never for the detected one. */
