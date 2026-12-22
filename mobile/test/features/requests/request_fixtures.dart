@@ -1,0 +1,27 @@
+// Shape of `POST /requests` / `GET /requests/mine` rows (contract 3.10).
+Map<String, dynamic> requestJson({
+  String status = 'OPEN',
+  int matched = 3,
+  int responses = 2,
+  String? expiresAt,
+  String createdAt = '2026-12-01T08:00:00.000Z',
+}) => {
+  'id': 'q1',
+  'title': 'AC repair for split unit',
+  'description': 'Need someone this week.',
+  'categoryId': 'c1',
+  'cityId': 'city1',
+  'countryCode': 'PK',
+  'budget': '50-80 USD',
+  'status': status,
+  'createdAt': createdAt,
+  'scope': 'LOCAL',
+  'categoryIds': ['c1', 'c2'],
+  'cityIds': ['city1'],
+  'radiusKm': 10,
+  'matchedCount': matched,
+  'responseCount': responses,
+  'expiresAt': expiresAt,
+  'photos': <String>[],
+  'editedAt': null,
+};
