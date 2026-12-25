@@ -89,4 +89,36 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.text('Bakery'), findsOneWidget);
   });
+
+  test('category icons map by name, with a generic fallback', () {
+    expect(categoryIconFor('Restaurants & Cafes'), Icons.restaurant_rounded);
+    expect(categoryIconFor('Health & Medical'), Icons.medical_services_rounded);
+    expect(categoryIconFor('Home Services'), Icons.home_repair_service_rounded);
+    expect(categoryIconFor('Education'), Icons.school_rounded);
+    expect(categoryIconFor('Beauty & Wellness'), Icons.spa_rounded);
+    expect(categoryIconFor('Zzz'), Icons.category_rounded);
+  });
+
+  testWidgets('no overflow at 360x640 with large text and long category names', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    when(() => repo.categories()).thenAnswer(
+      (_) async => CategoryTree([
+        for (final n in ['Professional Services', 'Restaurants', 'Health', 'Home Services'])
+          CategoryNode.fromJson({'id': n, 'name': n, 'children': []}),
+      ]),
+    );
+    await pumpBrowse(
+      tester,
+      const HomeScreen(),
+      size: const Size(360, 640),
+      overrides: [searchRepositoryProvider.overrideWithValue(repo)],
+    );
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('Professional Services'), findsOneWidget);
+    expect(find.byKey(const Key('home-search')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

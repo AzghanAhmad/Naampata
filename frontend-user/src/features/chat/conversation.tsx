@@ -8,6 +8,7 @@ import Link from "next/link";
 import { errorMessage } from "@/lib/api-client";
 import { usePostGuard } from "@/features/account/use-post-guard";
 import { copyFiles } from "@/features/account/safety-agreement";
+import { useMocks } from "@/config/env";
 import { chatService } from "@/services/chat.service";
 import { LIMITS } from "@/constants/limits";
 import { formatDateTime } from "@/lib/format";
@@ -18,7 +19,9 @@ export function Conversation({ thread, onBack }: { thread: ChatThread; onBack: (
   const qc = useQueryClient();
   const { guard } = usePostGuard();
   const [text, setText] = useState("");
-  const photos = useImageAttachments(LIMITS.chat.images);
+  const maxPhotos = useMocks ? LIMITS.chat.images : LIMITS.chat.liveImages;
+  const photos = useImageAttachments(maxPhotos, LIMITS.chat.imageBytes);
+  const [failed, setFailed] = useState(false);
   const [viewer, setViewer] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const [safetyOpen, setSafetyOpen] = useState(false);
@@ -31,9 +34,9 @@ export function Conversation({ thread, onBack }: { thread: ChatThread; onBack: (
   const messages = useQuery({ queryKey: ["chat", thread.id], queryFn: () => chatService.messages(thread.id), refetchInterval: 5000 });
   const send = useMutation({
     mutationFn: (v: { text: string; files: File[] }) => chatService.send(thread.id, v.text, v.files),
-    onSuccess: () => { setText(""); photos.clear(); qc.invalidateQueries({ queryKey: ["chat", thread.id] }); qc.invalidateQueries({ queryKey: ["chats"] }); },
+    onSuccess: () => { setFailed(false); setText(""); photos.clear(); qc.invalidateQueries({ queryKey: ["chat", thread.id] }); qc.invalidateQueries({ queryKey: ["chats"] }); },
     // CH 4.2 / 6.2: the text stays in the box on every failure; nothing is queued.
-    onError: (e) => { const m = errorMessage(e); toast.error(m); if (m.startsWith("Please wait")) setWait(60); },
+    onError: (e) => { const m = errorMessage(e); setFailed(true); toast.error("Message not sent", m); if (m.startsWith("Please wait")) setWait(60); },
   });
   const archive = useMutation({
     mutationFn: () => chatService.setArchived(thread.id, !thread.archived),
@@ -106,9 +109,9 @@ export function Conversation({ thread, onBack }: { thread: ChatThread; onBack: (
                 {m.images.length > 0 && (
                   <div className={cn("mb-1.5 grid gap-1.5", m.images.length === 1 ? "grid-cols-1" : "grid-cols-2")}>
                     {m.images.map((src, i) => (
-                      <button key={src} type="button" onClick={() => setViewer(src)} className="overflow-hidden rounded-xl" aria-label={`Open photo ${i + 1}`}>
+                      <button key={src} type="button" onClick={() => setViewer(src)} className="block aspect-[4/3] w-full max-w-64 overflow-hidden rounded-xl bg-navy-50" aria-label={`Open photo ${i + 1} larger`}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={src} alt={`Photo ${i + 1} from ${m.fromMe ? "you" : thread.counterpartName}`} className="max-h-56 w-full object-cover" />
+                        <img src={src} alt="Photo sent in chat" loading="lazy" decoding="async" className="h-full w-full object-cover" />
                       </button>
                     ))}
                   </div>
@@ -134,8 +137,14 @@ export function Conversation({ thread, onBack }: { thread: ChatThread; onBack: (
           onSubmit={(e) => { e.preventDefault(); submit(); }}
         >
           <AttachmentStrip items={photos.items} onRemove={photos.remove} />
+          {failed && !send.isPending && (
+            <p role="alert" className="flex items-center gap-2 text-sm text-red-700">
+              Your message wasn&apos;t sent.
+              <button type="button" onClick={submit} className="font-semibold underline">Retry</button>
+            </p>
+          )}
           <div className="flex items-end gap-2">
-          <AttachButton onPick={(f) => { const kept = copyFiles(f); guard(() => photos.add(kept)); }} disabled={photos.full || wait > 0 || locked} />
+          <AttachButton multiple={maxPhotos > 1} onPick={(f) => { const kept = copyFiles(f); guard(() => photos.add(kept)); }} disabled={photos.full || wait > 0 || locked} />
           <Textarea
             aria-label="Message"
             rows={1}
@@ -153,15 +162,20 @@ export function Conversation({ thread, onBack }: { thread: ChatThread; onBack: (
         </form>
       )}
       {!readOnly && !locked && (
-        <p className="flex items-center gap-1.5 px-4 pb-2 text-caption">{wait > 0 ? `Please wait ${wait} seconds.` : <><ImageIcon className="h-3.5 w-3.5" /> {photos.error ?? `Up to ${LIMITS.chat.images} photos per message. JPG, PNG or WebP.`}</>}</p>
+        <p className="flex items-center gap-1.5 px-4 pb-2 text-caption">{wait > 0 ? `Please wait ${wait} seconds.` : <><ImageIcon className="h-3.5 w-3.5" /> {photos.error ?? `${maxPhotos === 1 ? "One photo per message" : `Up to ${maxPhotos} photos per message`}. JPG, PNG or WebP, 5 MB max.`}</>}</p>
       )}
       {/* TODO(spec): image button (1–5 per message) stays off until an approved upload-time scanner exists (CH 8.1). Heartbeat, typing and delivered ticks need the realtime API (CH 6.8). */}
       <Modal open={safetyOpen || (acked.data === false && !readOnly)} onClose={() => (acked.data === false ? undefined : setSafetyOpen(false))} title="Stay safe" footer={<Button loading={ack.isPending} onClick={() => { if (acked.data === false) ack.mutate(); setSafetyOpen(false); }}>I understand</Button>}>
         <p className="text-body">NAAMPATA is a directory. Deals, prices and payments are between you and the business. Please be careful with money and report anything suspicious.</p>
       </Modal>
       <Modal open={!!viewer} onClose={() => setViewer(null)} title="Photo" size="lg">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {viewer && <img src={viewer} alt="Full size" className="max-h-[70vh] w-full rounded-xl object-contain" />}
+        {viewer && (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={viewer} alt="Photo sent in chat, full size" className="max-h-[70vh] w-full rounded-xl object-contain" />
+            <a href={viewer} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm font-semibold text-brand-600 underline">Open in new tab</a>
+          </>
+        )}
       </Modal>
       <ConfirmDialog open={blocking} onClose={() => setBlocking(false)} title="Block this chat?" description="You will both be able to read this chat but neither of you can send." confirmLabel="Block" tone="danger" loading={block.isPending} onConfirm={() => block.mutate()} />
     </div>

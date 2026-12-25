@@ -1,5 +1,8 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException, Optional, ServiceUnavailableException } from "@nestjs/common";
 import { BusinessStatus, Prisma } from "@prisma/client";
+import { ConfigService } from "@nestjs/config";
+import type { AppConfig } from "../config/configuration";
+import { isOwnUploadUrl } from "../common/utils/own-upload-url";
 import { PrismaService } from "../prisma/prisma.service";
 import type { Principal } from "../common/interfaces/principal";
 import { PaginationQueryDto } from "../common/dto/pagination.dto";
@@ -33,10 +36,12 @@ export class ChatsService {
     private readonly prisma: PrismaService,
     private readonly access: BusinessAccessService,
     @Optional() private readonly emergency?: CatalogDocsService,
+    @Optional() private readonly config?: ConfigService<AppConfig, true>,
   ) {}
 
   /** Start a chat with a business, or add to the one already open (one thread per customer and business). */
-  async start(user: Principal, businessId: string, text: string) {
+  async start(user: Principal, businessId: string, text?: string, imageUrl?: string) {
+    this.check(text, imageUrl);
     const business = await this.prisma.business.findUnique({ where: { id: businessId }, select: { id: true, ownerId: true, status: true } });
     if (!business || business.status !== BusinessStatus.LIVE) throw new NotFoundException("Business not found.");
     const member = await this.prisma.businessMember.findUnique({ where: { businessId_userId: { businessId, userId: user.id } }, select: { id: true } });
@@ -47,7 +52,7 @@ export class ChatsService {
       update: {},
       select: { id: true },
     });
-    await this.post(thread.id, user.id, false, text);
+    await this.post(thread.id, user.id, false, text, imageUrl);
     const row = await this.prisma.chatThread.findUniqueOrThrow({ where: { id: thread.id } });
     return threadView(row, "USER", await this.names([row]));
   }
@@ -129,29 +134,43 @@ export class ChatsService {
     ]);
     await this.prisma.chatThread.update({ where: { id: threadId }, data: side === "USER" ? { userUnread: 0 } : { businessUnread: 0 } });
     return paginated(
-      rows.map((m) => ({ id: m.id, threadId: m.threadId, text: m.body, fromBusiness: m.fromBusiness, fromMe: m.fromBusiness === (side === "BUSINESS"), sentAt: m.createdAt })),
+      rows.map((m) => ({ id: m.id, threadId: m.threadId, text: m.body, imageUrl: m.imageUrl ?? null, fromBusiness: m.fromBusiness, fromMe: m.fromBusiness === (side === "BUSINESS"), sentAt: m.createdAt })),
       total,
       query,
     );
   }
 
-  async send(user: Principal, threadId: string, text: string) {
+  async send(user: Principal, threadId: string, text?: string, imageUrl?: string) {
+    this.check(text, imageUrl);
     const side = await this.sideOf(user, threadId);
-    return this.post(threadId, user.id, side === "BUSINESS", text);
+    return this.post(threadId, user.id, side === "BUSINESS", text, imageUrl);
   }
 
-  private async post(threadId: string, senderId: string, fromBusiness: boolean, text: string) {
+  /** A message needs text or one of our own uploaded photos (checked before anything is written). */
+  private check(text?: string, imageUrl?: string) {
+    const hasText = !!text?.trim();
+    const image = imageUrl?.trim();
+    if (!hasText && !image) throw new BadRequestException("Write a message or attach a photo.");
+    if (text && text.trim().length > 1000) throw new BadRequestException("Message is too long.");
+    if (image) {
+      const u = this.config?.get("uploads", { infer: true });
+      // Without config (tests) only the DTO's URL shape is checked.
+      if (u && !isOwnUploadUrl(image, u)) throw new BadRequestException("Photos must be uploaded through NAAMPATA.");
+    }
+  }
+
+  private async post(threadId: string, senderId: string, fromBusiness: boolean, text?: string, imageUrl?: string) {
     // Emergency switch (AP 11.4): no chat message goes out while chat sending is paused.
     if (await this.emergency?.isPaused("chat")) throw new ServiceUnavailableException("Chat is paused for a moment. Try again soon.");
-    const body = text.trim();
-    if (!body) throw new BadRequestException("Write a message.");
+    const body = (text ?? "").trim();
+    const image = imageUrl?.trim() || null;
     const [msg] = await this.prisma.$transaction([
-      this.prisma.chatMessage.create({ data: { threadId, senderId, fromBusiness, body } }),
+      this.prisma.chatMessage.create({ data: { threadId, senderId, fromBusiness, body, imageUrl: image } }),
       this.prisma.chatThread.update({
         where: { id: threadId },
-        data: { lastMessage: body.slice(0, 200), lastMessageAt: new Date(), ...(fromBusiness ? { userUnread: { increment: 1 } } : { businessUnread: { increment: 1 } }) },
+        data: { lastMessage: body ? body.slice(0, 200) : "Photo", lastMessageAt: new Date(), ...(fromBusiness ? { userUnread: { increment: 1 } } : { businessUnread: { increment: 1 } }) },
       }),
     ]);
-    return { id: msg.id, threadId, text: msg.body, fromBusiness, fromMe: true, sentAt: msg.createdAt };
+    return { id: msg.id, threadId, text: msg.body, imageUrl: msg.imageUrl ?? null, fromBusiness, fromMe: true, sentAt: msg.createdAt };
   }
 }

@@ -11,6 +11,7 @@ import '../../../shared/extensions/formatting.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../businesses/presentation/widgets/photo_viewer.dart';
+import '../../saved/presentation/saved_providers.dart';
 import '../../search/data/search_repository.dart';
 import '../data/listings_repository.dart';
 import '../domain/listing_details.dart';
@@ -273,6 +274,7 @@ class _SaveReportRowState extends ConsumerState<_SaveReportRow> {
     try {
       await ref.read(listingsRepositoryProvider).setSaved(widget.listing.id, !saved);
       ref.invalidate(listingSavedProvider(widget.listing.id));
+      invalidateEngagementLists(ref);
       if (mounted) AppToast.show(context, saved ? 'Removed from saved' : 'Saved');
     } catch (e) {
       if (mounted) AppToast.error(context, e);

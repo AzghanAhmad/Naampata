@@ -13,7 +13,10 @@ import 'chat_providers.dart';
 
 /// `/chat`: my conversations, refreshed every 10 s while visible.
 class ChatListScreen extends ConsumerStatefulWidget {
-  const ChatListScreen({super.key, this.pollInterval = const Duration(seconds: 10)});
+  const ChatListScreen({
+    super.key,
+    this.pollInterval = const Duration(seconds: 10),
+  });
   final Duration pollInterval;
 
   @override
@@ -58,7 +61,10 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
             onEmptyAction: () => context.go(Routes.search),
             itemBuilder: (context, t, i) => ThreadTile(
               thread: t,
-              onTap: () => context.push('/chat/${t.id}', extra: {'businessName': t.businessName}),
+              onTap: () => context.push(
+                '/chat/${t.id}',
+                extra: {'businessName': t.businessName},
+              ),
             ),
           ),
         ),
@@ -90,19 +96,37 @@ class ThreadTile extends StatelessWidget {
                 Text(
                   th.businessName,
                   style: t.titleSmall?.copyWith(
-                    fontWeight: th.hasUnread ? FontWeight.w700 : FontWeight.w600,
+                    fontWeight: th.hasUnread
+                        ? FontWeight.w700
+                        : FontWeight.w600,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                Text(
-                  (th.lastMessage ?? '').isEmpty ? 'No messages yet' : th.lastMessage!,
-                  style: t.bodySmall?.copyWith(
-                    color: th.hasUnread ? AppColors.ink : AppColors.muted,
-                    fontWeight: th.hasUnread ? FontWeight.w600 : null,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                Row(
+                  children: [
+                    if (th.lastIsPhoto) ...[
+                      Icon(
+                        Icons.photo_camera_outlined,
+                        size: 14,
+                        color: th.hasUnread ? AppColors.ink : AppColors.muted,
+                      ),
+                      const SizedBox(width: 4),
+                    ],
+                    Expanded(
+                      child: Text(
+                        (th.lastMessage ?? '').isEmpty
+                            ? 'No messages yet'
+                            : th.lastMessage!,
+                        style: t.bodySmall?.copyWith(
+                          color: th.hasUnread ? AppColors.ink : AppColors.muted,
+                          fontWeight: th.hasUnread ? FontWeight.w600 : null,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),

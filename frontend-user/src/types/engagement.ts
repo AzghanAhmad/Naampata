@@ -57,6 +57,7 @@ export interface ChatMessage {
   threadId: ID;
   fromMe: boolean;
   text: string;
+  /** Photo URLs (the live API sends at most one, as `imageUrl`). */
   images: string[];
   sentAt: ISODate;
   status: "SENT" | "DELIVERED";

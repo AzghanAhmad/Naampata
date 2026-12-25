@@ -122,6 +122,7 @@ class AppDrawer extends ConsumerWidget {
     (Icons.assignment_outlined, 'My requests', '/requests', true),
     (Icons.star_outline_rounded, 'My reviews', '/account/reviews', true),
     (Icons.storefront_outlined, 'My business', '/my-business', true),
+    (Icons.workspace_premium_outlined, 'Plans', '/plans', false),
     (Icons.support_agent_rounded, 'Support', '/support', false),
     (Icons.settings_outlined, 'Settings', '/settings', true),
     (Icons.person_outline_rounded, 'Profile', Routes.profile, false),

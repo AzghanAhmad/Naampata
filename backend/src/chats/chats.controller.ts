@@ -17,9 +17,9 @@ export class ChatsController {
 
   @Post()
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
-  @ApiOperation({ summary: "Start (or reuse) a chat with a business and send the first message" })
+  @ApiOperation({ summary: "Start (or reuse) a chat with a business and send the first message (text, one photo, or both)" })
   start(@CurrentUser() user: Principal, @Body() dto: StartChatDto) {
-    return this.chats.start(user, dto.businessId, dto.text);
+    return this.chats.start(user, dto.businessId, dto.text, dto.imageUrl);
   }
 
   @Get()
@@ -42,8 +42,8 @@ export class ChatsController {
 
   @Post(":id/messages")
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
-  @ApiOperation({ summary: "Send a message in a chat" })
+  @ApiOperation({ summary: "Send a message in a chat (text, one photo, or both)" })
   send(@CurrentUser() user: Principal, @Param("id", ParseUUIDPipe) id: string, @Body() dto: SendMessageDto) {
-    return this.chats.send(user, id, dto.text);
+    return this.chats.send(user, id, dto.text, dto.imageUrl);
   }
 }

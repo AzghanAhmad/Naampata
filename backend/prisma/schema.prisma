@@ -1339,6 +1339,8 @@ model ChatMessage {
   senderId     String   @db.Uuid
   fromBusiness Boolean  @default(false)
   body         String
+  /// One optional photo (our own upload URL). Photo-only messages store body = "".
+  imageUrl     String?
   createdAt    DateTime @default(now())
 
   thread ChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)

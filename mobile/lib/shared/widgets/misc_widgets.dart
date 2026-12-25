@@ -160,29 +160,50 @@ class OfflineBanner extends ConsumerWidget {
 // --------------------------------------------------------- section header --
 
 class SectionHeader extends StatelessWidget {
-  const SectionHeader(this.title, {super.key, this.actionLabel, this.onAction});
+  const SectionHeader(this.title, {super.key, this.subtitle, this.actionLabel, this.onAction});
   final String title;
+
+  /// Short muted line under the title.
+  final String? subtitle;
   final String? actionLabel;
   final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Row(
-      children: [
-        Expanded(
-          child: Semantics(
-            header: true,
-            child: Text(
-              title,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    style: t.titleLarge?.copyWith(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3,
+                      color: AppColors.navy900,
+                    ),
+                  ),
+                ),
+                if (subtitle != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(subtitle!, style: t.bodySmall?.copyWith(color: AppColors.muted)),
+                  ),
+              ],
             ),
           ),
-        ),
-        if (actionLabel != null) TextButton(onPressed: onAction, child: Text(actionLabel!)),
-      ],
-    ),
-  );
+          if (actionLabel != null) TextButton(onPressed: onAction, child: Text(actionLabel!)),
+        ],
+      ),
+    );
+  }
 }
 
 // ------------------------------------------------------ feature placeholder --

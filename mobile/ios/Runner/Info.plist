@@ -74,6 +74,10 @@
 	</dict>
 	<key>GMSApiKey</key>
 	<string>$(GOOGLE_MAPS_API_KEY)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>NAAMPATA uses the camera only when you choose Take a photo to send a picture in a chat or add it to a review or request.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>NAAMPATA reads a photo only when you pick one to send in a chat or add to a review or request.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>NAAMPATA uses your location only when you tap Use my location, to find the nearest city. Your exact position is never stored.</string>
 </dict>

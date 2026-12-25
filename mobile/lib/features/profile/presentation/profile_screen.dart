@@ -193,6 +193,11 @@ class _SignedInBody extends ConsumerWidget {
               'Notification settings',
               onTap: () => context.push('/settings/notifications'),
             ),
+            _MenuItem(
+              Icons.workspace_premium_outlined,
+              'Plans',
+              onTap: () => context.push('/plans'),
+            ),
             _MenuItem(Icons.settings_outlined, 'Settings', onTap: () => context.push('/settings')),
             _MenuItem(
               Icons.support_agent_rounded,

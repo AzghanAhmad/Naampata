@@ -2,6 +2,8 @@ import { api } from "@/lib/api-client";
 import { useMocks } from "@/config/env";
 import { delay, fail } from "./mock/delay";
 import { appNotifications, messages, threads } from "./mock/account.data";
+import { absoluteMediaUrl } from "./mappers";
+import { uploadService } from "./upload.service";
 import type { ChatMessage, ChatThread, Review } from "@/types/engagement";
 
 /** Illustrative stand-in for the chat subset of the banned-word list (CH 8.1); the real list lives on the server. */
@@ -38,7 +40,7 @@ interface ApiThread {
   lastMessageAt: string;
   unread: number;
 }
-interface ApiMessage { id: string; threadId: string; text: string; fromMe: boolean; sentAt: string }
+interface ApiMessage { id: string; threadId: string; text: string | null; imageUrl?: string | null; fromMe: boolean; sentAt: string }
 
 const toThread = (t: ApiThread): ChatThread => ({
   id: t.id,
@@ -52,7 +54,7 @@ const toThread = (t: ApiThread): ChatThread => ({
   archived: false,
   state: "OPEN",
 });
-const toMessage = (m: ApiMessage): ChatMessage => ({ id: m.id, threadId: m.threadId, fromMe: m.fromMe, text: m.text, images: [], sentAt: m.sentAt, status: "SENT" });
+const toMessage = (m: ApiMessage): ChatMessage => ({ id: m.id, threadId: m.threadId, fromMe: m.fromMe, text: m.text ?? "", images: m.imageUrl ? [absoluteMediaUrl(m.imageUrl)] : [], sentAt: m.sentAt, status: "SENT" });
 const noBackend = <T>(what: string): Promise<T> => fail(501, "NOT_AVAILABLE", `${what} is not available yet.`);
 const ACK_KEY = "naampata:chat-safety";
 
@@ -61,10 +63,13 @@ export const chatService = {
    * Starts (or continues) a chat with a business with a first message. Real API: `POST /chats`, one thread per
    * customer and business. Guests must sign in before calling it.
    */
-  async startChat(input: { businessId: string; businessName: string; text: string }): Promise<ChatThread> {
+  async startChat(input: { businessId: string; businessName: string; text: string; file?: File }): Promise<ChatThread> {
     const text = input.text.trim();
-    if (!text) return fail(400, "EMPTY", "Write a message.");
-    if (!useMocks) return toThread(await api.post<ApiThread>("/chats", { businessId: input.businessId, text }));
+    if (!text && !input.file) return fail(400, "EMPTY", "Write a message or add a photo.");
+    if (!useMocks) {
+      const imageUrl = input.file ? (await uploadService.image(input.file)).url : undefined;
+      return toThread(await api.post<ApiThread>("/chats", { businessId: input.businessId, ...(text ? { text } : {}), ...(imageUrl ? { imageUrl } : {}) }));
+    }
     const existing = threads.find((t) => t.listingId === input.businessId);
     const now = new Date().toISOString();
     const t: ChatThread = existing ?? { id: `t-${Date.now()}`, listingId: input.businessId, listingName: input.businessName, counterpartName: input.businessName, lastMessage: text, lastMessageAt: now, unread: 0, archived: false, state: "OPEN" };
@@ -173,7 +178,7 @@ export const chatService = {
       if (sent.length >= 20) return fail(429, "RATE", "Please wait 60 seconds.");
       sent.push(now);
     }
-    // CH: 1-5 photos per message.
+    // CH: 1-5 photos per message (mocks); the live API takes one.
     if (files.length > 5) return fail(422, "IMAGES", "You can send up to 5 photos at once.");
     const images = useMocks ? files.map((f) => URL.createObjectURL(f)) : [];
     const msg: ChatMessage = { id: `m-${Date.now()}`, threadId, fromMe: true, text, images, sentAt: new Date().toISOString(), status: "SENT" };
@@ -187,8 +192,12 @@ export const chatService = {
       }
       return delay(msg, 200);
     }
-    if (files.length > 0) return fail(422, "IMAGES", "Photos in chat are not available yet.");
-    return toMessage(await api.post<ApiMessage>(`/chats/${threadId}/messages`, { text }));
+    // Live API: one photo per message, uploaded first (`POST /uploads`), then sent as `imageUrl`.
+    if (files.length > 1) return fail(422, "IMAGES", "You can send one photo per message.");
+    const body = text.trim();
+    if (!body && files.length === 0) return fail(400, "EMPTY", "Write a message or add a photo.");
+    const imageUrl = files[0] ? (await uploadService.image(files[0])).url : undefined;
+    return toMessage(await api.post<ApiMessage>(`/chats/${threadId}/messages`, { ...(body ? { text: body } : {}), ...(imageUrl ? { imageUrl } : {}) }));
   },
   setArchived(threadId: string, archived: boolean): Promise<void> {
     if (useMocks) {

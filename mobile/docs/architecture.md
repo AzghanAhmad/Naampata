@@ -348,3 +348,47 @@ Saved cards open `/business/<slug>` (slug = last segment of the API `href`) and 
   returns several. Empty state opens SITE_URL/account/business/new.
 * My business screen: fixed 150 cover, 72 dp overlapping avatar, equal-width stats grid,
   52 dp action buttons.
+
+## Revision 3 (more phone testing)
+
+* **Chat thread**: full-screen on the root navigator. `Scaffold(resizeToAvoidBottomInset)`
+  + `Column(Expanded(reverse ListView, keyboardDismissBehavior: onDrag), composer)`; the
+  composer is a pinned `SafeArea(top:false)` bar (1 to 4 lines, send always visible).
+  Opens on the newest message and animates to it after a send. Own bubbles navy
+  #112d4e right, others white with border left, timestamps `d MMM yyyy, HH:mm`.
+* **Saved / Following freshness**: `savedProvider` / `followingProvider` are cached by the
+  IndexedStack, so every mutation calls `invalidateEngagementLists(ref)`
+  (`saved_providers.dart`) and the per-item providers; `SavedNotifier.remove/clearAll`
+  and `FollowingNotifier.unfollow` also invalidate the item state. `AppShell` also
+  invalidates them when the Saved tab is selected and on app resume (with
+  `myBusinessProvider`; Home re-invalidates it when selected).
+* **Back / exit**: `AppShell` wraps the Scaffold in `PopScope(canPop:false)`. Pushed
+  screens are popped by their own navigators before the shell sees the event. In the
+  shell: drawer open -> close it; non-Home tab -> `goBranch(0)`; Home -> "Exit NAAMPATA?"
+  (Stay / Exit), Exit calls `SystemNavigator.pop()`. Never exits without the dialog.
+* **Home redesign**: hero 30/w800, `SectionHeader(title, subtitle:)` (20/w700 navy,
+  muted subtitle; used by other screens too), 56 dp search bar with orange button,
+  white pill trending chips, 2-column category grid with tinted icon squares
+  (`categoryIconFor`), horizontal post-kind cards. Headings use Plus Jakarta Sans via
+  google_fonts (body stays Inter; plain fonts in tests).
+* **Notification preferences** explain themselves (top note + a line per category).
+* **Plans** `/plans` (root navigator; drawer, Profile and My business 'Plan' button):
+  Free vs Paid text from the website, prices from public `GET /plans/prices?country=`
+  (country = account country, else chosen place). Read-only: there is no store-receipt
+  endpoint, so no purchase UI; a note says paid plans are bought in the app store.
+* **List your business** opens `SITE_URL/account/business/new` externally; a note says
+  the website asks you to sign in the first time.
+
+## Chat photos
+
+* A message has `text` (may be empty) and `imageUrl` (nullable). `ChatRepository.send(threadId, {text, imageUrl})` and
+  `start(businessId, {text, imageUrl})` send only the fields that are set; text OR image is required
+  (`ChatValidation.compose`). `imageUrl` always comes from `POST /uploads` (`ChatPhotoPicker`, `chat_photo.dart`:
+  image_picker gallery/camera, `compressImageForUpload` to JPEG <= 5 MB, overridable via `chatPhotoPickerProvider`).
+* Composer: attach button -> Gallery / Take a photo sheet, preview chip with remove above the field, Send enabled with
+  only a photo. Denied permission shows a readable toast; iOS `Info.plist` has the camera/photo usage texts.
+* Optimistic bubble shows the local bytes with a spinner while uploading; on failure it shows Retry/Delete. The uploaded
+  URL is kept on the local message, so Retry does not upload twice. Polling merges by id, and a local photo whose URL
+  already arrived from the server is hidden (`Conversation.all`), so photos never appear twice.
+* Bubbles: `ChatBubbleImage` (cached_network_image, rounded, 4:3, max 70% width, tap = zoomable `showPhotoViewer`).
+  The thread list shows 'Photo' with a camera icon when `lastMessage == 'Photo'`.

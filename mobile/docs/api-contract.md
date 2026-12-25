@@ -203,13 +203,13 @@ Businesses' replies arrive as **chat threads** (`GET /chats`); there is no "list
 ### 3.11 Chats — `/chats` (User)
 | Method path | Request | Response | Status |
 |---|---|---|---|
-| POST `/chats` (20/min) | `{businessId, text(1–1000)}` | thread `{id,businessId,businessName,userName,side:"USER"|"BUSINESS",lastMessage,lastMessageAt,unread}` | REAL |
+| POST `/chats` (20/min) | `{businessId, text?(1–1000), imageUrl?}` (text OR imageUrl required) | thread `{id,businessId,businessName,userName,side:"USER"|"BUSINESS",lastMessage,lastMessageAt,unread}` | REAL |
 | GET `/chats` | Page | my threads | REAL |
 | GET `/chats/business` | Page + `businessId?`,`tab?` | my business's threads | REAL |
-| GET `/chats/:id/messages` | Page (web limit 100) | Page of `{id,threadId,text,fromMe,sentAt}` | REAL |
-| POST `/chats/:id/messages` (20/min) | `{text(1–1000)}` | message | REAL |
+| GET `/chats/:id/messages` | Page (web limit 100) | Page of `{id,threadId,text,imageUrl,fromMe,sentAt}` (`imageUrl: string\|null`) | REAL |
+| POST `/chats/:id/messages` (20/min) | `{text?(1–1000), imageUrl?}` (text OR imageUrl required) | message | REAL |
 
-Text only. No attachments, archive, block, typing or receipts (web `noBackend()`).
+`imageUrl` must be a URL returned by `POST /uploads` (multipart field `file`, JPEG/PNG/WebP, max 5 MB, returns `{url}`). A thread's `lastMessage` is `'Photo'` when the last message is a photo without text. No archive, block, typing or receipts (web `noBackend()`).
 
 ### 3.12 Notifications — `/notifications` (User)
 | Method path | Request | Response |

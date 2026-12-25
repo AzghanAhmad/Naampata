@@ -11,6 +11,7 @@ import '../../features/home/home_routes.dart';
 import '../../features/listings/listings_routes.dart';
 import '../../features/maps/maps_routes.dart';
 import '../../features/notifications/notifications_routes.dart';
+import '../../features/plans/plans_routes.dart';
 import '../../features/profile/profile_routes.dart';
 import '../../features/requests/requests_routes.dart';
 import '../../features/reviews/reviews_routes.dart';
@@ -67,6 +68,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ...requestsRoutes,
       ...chatRoutes,
       ...mapsRoutes,
+      ...plansRoutes,
       ...settingsRoutes,
     ],
   );

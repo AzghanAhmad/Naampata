@@ -106,6 +106,13 @@ class _NoBusiness extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         const Text(
+          'You will be asked to sign in on the website the first time.',
+          key: Key('list-business-note'),
+          textAlign: TextAlign.center,
+          style: TextStyle(color: AppColors.muted),
+        ),
+        const SizedBox(height: 8),
+        const Text(
           'Creating and editing a business is done on the website for now.',
           textAlign: TextAlign.center,
           style: TextStyle(color: AppColors.muted),
@@ -230,6 +237,14 @@ class _Summary extends ConsumerWidget {
           ),
           icon: Icons.assignment_outlined,
           onPressed: () => onOpen(siteRequestsPath),
+        ),
+        const SizedBox(height: 12),
+        _ActionButton(
+          key: const Key('plan-button'),
+          label: 'Plan',
+          icon: Icons.workspace_premium_outlined,
+          style: _ActionStyle.tonal,
+          onPressed: () => context.push('/plans'),
         ),
         const SizedBox(height: 12),
         _ActionButton(

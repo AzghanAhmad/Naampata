@@ -50,7 +50,16 @@ abstract final class AppTheme {
     TextTheme text = base.textTheme;
     if (useGoogleFonts) {
       try {
-        text = GoogleFonts.interTextTheme(base.textTheme);
+        final inter = GoogleFonts.interTextTheme(base.textTheme);
+        // Headings use Plus Jakarta Sans; body text stays Inter.
+        TextStyle? head(TextStyle? s) =>
+            s == null ? null : GoogleFonts.plusJakartaSans(textStyle: s);
+        text = inter.copyWith(
+          headlineLarge: head(inter.headlineLarge),
+          headlineMedium: head(inter.headlineMedium),
+          headlineSmall: head(inter.headlineSmall),
+          titleLarge: head(inter.titleLarge),
+        );
       } catch (_) {
         text = base.textTheme;
       }

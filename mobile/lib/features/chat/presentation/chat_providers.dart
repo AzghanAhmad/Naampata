@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/api_exception.dart';
@@ -5,6 +7,7 @@ import '../../../core/network/paged.dart';
 import '../../../core/providers.dart';
 import '../../../shared/models/paged_state.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../data/chat_photo.dart';
 import '../data/chat_repository.dart';
 import '../domain/chat_models.dart';
 
@@ -28,10 +31,14 @@ class ChatThreadsNotifier extends PagedNotifier<ChatThread> {
         fresh.copyWith(
           items: [
             ...first.items,
-            ...fresh.items.skip(first.items.length).where((e) => !ids.contains(e.id)),
+            ...fresh.items
+                .skip(first.items.length)
+                .where((e) => !ids.contains(e.id)),
           ],
           total: first.total,
-          totalPages: first.totalPages < fresh.page ? fresh.totalPages : first.totalPages,
+          totalPages: first.totalPages < fresh.page
+              ? fresh.totalPages
+              : first.totalPages,
         ),
       );
     } catch (_) {}
@@ -42,31 +49,58 @@ class ChatThreadsNotifier extends PagedNotifier<ChatThread> {
     if (cur == null) return;
     state = AsyncData(
       cur.copyWith(
-        items: [for (final t in cur.items) t.id == threadId ? t.copyWith(unread: 0) : t],
+        items: [
+          for (final t in cur.items)
+            t.id == threadId ? t.copyWith(unread: 0) : t,
+        ],
       ),
     );
   }
 }
 
-final chatThreadsProvider = AsyncNotifierProvider<ChatThreadsNotifier, PagedState<ChatThread>>(
-  ChatThreadsNotifier.new,
-);
+final chatThreadsProvider =
+    AsyncNotifierProvider<ChatThreadsNotifier, PagedState<ChatThread>>(
+      ChatThreadsNotifier.new,
+    );
 
 /// Server messages plus local (sending / failed) ones.
 class Conversation {
-  const Conversation({this.server = const [], this.local = const [], this.totalPages = 1});
+  const Conversation({
+    this.server = const [],
+    this.local = const [],
+    this.totalPages = 1,
+  });
   final List<ChatMessage> server;
   final List<ChatMessage> local;
   final int totalPages;
 
-  List<ChatMessage> get all => [...server, ...local];
+  /// Server messages then local ones. A local photo that is already uploaded
+  /// and shows up in [server] (a poll landed before the send response) is
+  /// hidden, so a photo never appears twice.
+  List<ChatMessage> get all {
+    final mine = {
+      for (final m in server)
+        if (m.fromMe && m.imageUrl != null) m.imageUrl,
+    };
+    return [
+      ...server,
+      for (final m in local)
+        if (!(m.state == SendState.sending &&
+            m.imageUrl != null &&
+            mine.contains(m.imageUrl)))
+          m,
+    ];
+  }
 
-  Conversation copyWith({List<ChatMessage>? server, List<ChatMessage>? local, int? totalPages}) =>
-      Conversation(
-        server: server ?? this.server,
-        local: local ?? this.local,
-        totalPages: totalPages ?? this.totalPages,
-      );
+  Conversation copyWith({
+    List<ChatMessage>? server,
+    List<ChatMessage>? local,
+    int? totalPages,
+  }) => Conversation(
+    server: server ?? this.server,
+    local: local ?? this.local,
+    totalPages: totalPages ?? this.totalPages,
+  );
 }
 
 class ChatMessagesNotifier extends AsyncNotifier<Conversation> {
@@ -105,22 +139,30 @@ class ChatMessagesNotifier extends AsyncNotifier<Conversation> {
       final add = incoming.where((m) => !known.contains(m.id)).toList();
       if (add.isEmpty && page.totalPages == latest.totalPages) return;
       state = AsyncData(
-        latest.copyWith(server: [...latest.server, ...add], totalPages: page.totalPages),
+        latest.copyWith(
+          server: [...latest.server, ...add],
+          totalPages: page.totalPages,
+        ),
       );
     } catch (_) {}
   }
 
-  /// Optimistic send: the bubble shows at once, then is confirmed or marked
-  /// failed (tap to retry).
-  Future<void> send(String text) async {
+  /// Optimistic send: the bubble shows at once (with the local photo while it
+  /// uploads), then is confirmed or marked failed (tap to retry). Needs text,
+  /// a photo, or both.
+  Future<void> send(String? text, {Uint8List? image}) async {
     final cur = state.value;
-    if (cur == null || ChatValidation.message(text) != null) return;
+    if (cur == null ||
+        ChatValidation.compose(text, hasImage: image != null) != null) {
+      return;
+    }
     final local = ChatMessage(
       id: 'local-${_localSeq++}',
-      text: text.trim(),
+      text: (text ?? '').trim(),
       fromMe: true,
       sentAt: DateTime.now(),
       state: SendState.sending,
+      localImage: image,
     );
     state = AsyncData(cur.copyWith(local: [...cur.local, local]));
     await _deliver(local);
@@ -130,8 +172,9 @@ class ChatMessagesNotifier extends AsyncNotifier<Conversation> {
     final cur = state.value;
     final m = cur?.local.where((e) => e.id == localId).firstOrNull;
     if (cur == null || m == null || m.state != SendState.failed) return;
-    _replaceLocal(localId, m.withState(SendState.sending));
-    await _deliver(m);
+    final again = m.withState(SendState.sending);
+    _replaceLocal(localId, again);
+    await _deliver(again);
   }
 
   void discard(String localId) {
@@ -150,13 +193,30 @@ class ChatMessagesNotifier extends AsyncNotifier<Conversation> {
   void _replaceLocal(String id, ChatMessage next) {
     final cur = state.value;
     if (cur == null) return;
-    state = AsyncData(cur.copyWith(local: [for (final m in cur.local) m.id == id ? next : m]));
+    state = AsyncData(
+      cur.copyWith(local: [for (final m in cur.local) m.id == id ? next : m]),
+    );
   }
 
   Future<void> _deliver(ChatMessage local) async {
+    var msg = local;
     try {
       if (!ref.read(isOnlineProvider)) throw ApiException.noNetwork;
-      final sent = await ref.read(chatRepositoryProvider).send(threadId, local.text);
+      if (msg.localImage != null && msg.imageUrl == null) {
+        // Upload once; a failed send keeps the URL so Retry does not re-upload.
+        final url = await ref
+            .read(chatPhotoPickerProvider)
+            .upload(msg.localImage!);
+        msg = msg.copyWith(imageUrl: url);
+        _replaceLocal(local.id, msg);
+      }
+      final sent = await ref
+          .read(chatRepositoryProvider)
+          .send(
+            threadId,
+            text: msg.text.isEmpty ? null : msg.text,
+            imageUrl: msg.imageUrl,
+          );
       final cur = state.value;
       if (cur == null) return;
       final already = cur.server.any((m) => m.id == sent.id);
@@ -171,7 +231,7 @@ class ChatMessagesNotifier extends AsyncNotifier<Conversation> {
       );
     } catch (e) {
       _lastError = friendlyError(e);
-      _replaceLocal(local.id, local.withState(SendState.failed));
+      _replaceLocal(local.id, msg.withState(SendState.failed));
     }
   }
 

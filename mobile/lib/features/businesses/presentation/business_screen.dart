@@ -10,6 +10,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../shared/extensions/formatting.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../saved/presentation/saved_providers.dart';
 import '../../search/data/search_repository.dart';
 import '../data/business_repository.dart';
 import '../domain/business_models.dart';
@@ -269,6 +270,7 @@ class _BusinessActionsState extends ConsumerState<BusinessActions> {
         await repo.setSaved(widget.business.id, !current);
       }
       ref.invalidate(businessEngagementProvider(widget.business.id));
+      invalidateEngagementLists(ref);
       if (mounted) {
         AppToast.show(
           context,

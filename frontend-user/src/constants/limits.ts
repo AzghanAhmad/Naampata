@@ -10,7 +10,7 @@ export const LIMITS = {
   contact: { subject: 120, message: 2000 },
   copyright: { what: 2000 },
   review: { text: 2000, photos: 5, reply: 1000 },
-  chat: { text: 2000, images: 5 },
+  chat: { text: 1000, images: 5, liveImages: 1, imageBytes: 5 * 1024 * 1024 },
   request: { title: { min: 5, max: 80 }, description: { min: 20, max: 500 }, budget: 100, photos: 3, categories: 3, cities: 3 },
   listing: {
     name: 100,

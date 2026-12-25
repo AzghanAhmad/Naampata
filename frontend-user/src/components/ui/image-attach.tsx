@@ -14,7 +14,7 @@ export interface Attachment {
 }
 
 /** Picks photos from the device, checks type, size and count, and keeps previews until sent or removed. */
-export function useImageAttachments(max: number) {
+export function useImageAttachments(max: number, maxBytes: number = IMAGE_MAX_BYTES) {
   const [items, setItems] = useState<Attachment[]>([]);
   const [error, setError] = useState<string | null>(null);
   const ref = useRef<Attachment[]>([]);
@@ -28,7 +28,7 @@ export function useImageAttachments(max: number) {
     let problem: string | null = null;
     for (const file of Array.from(list)) {
       if (!IMAGE_TYPES.includes(file.type)) problem = "Photos must be JPG, PNG or WebP.";
-      else if (file.size > IMAGE_MAX_BYTES) problem = "Each photo must be 10 MB or smaller.";
+      else if (file.size > maxBytes) problem = `Each photo must be ${Math.round(maxBytes / 1048576)} MB or smaller.`;
       else if (next.length >= max) problem = `You can attach up to ${max} photos.`;
       else next.push({ file, url: URL.createObjectURL(file) });
     }
@@ -50,7 +50,7 @@ export function useImageAttachments(max: number) {
   return { items, files: items.map((i) => i.file), error, add, remove, clear, full: items.length >= max };
 }
 
-export function AttachButton({ onPick, disabled, label = "Attach photos" }: { onPick: (files: FileList | null) => void; disabled?: boolean; label?: string }) {
+export function AttachButton({ onPick, disabled, label = "Attach photos", multiple = true }: { onPick: (files: FileList | null) => void; disabled?: boolean; label?: string; multiple?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
@@ -58,7 +58,7 @@ export function AttachButton({ onPick, disabled, label = "Attach photos" }: { on
         ref={input}
         type="file"
         accept={IMAGE_TYPES.join(",")}
-        multiple
+        multiple={multiple}
         hidden
         onChange={(e) => {
           onPick(e.target.files);

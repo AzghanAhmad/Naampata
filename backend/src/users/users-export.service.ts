@@ -57,7 +57,7 @@ export class UsersExportService {
   }
 
   /** Emails a 24-hour download link. One emailed export every 7 days. */
-  async emailLink(userId: string, client: ClientInfoValue) {
+  async emailLink(userId: string, client: ClientInfoValue, requestOrigin?: string) {
     const last = await this.prisma.auditLog.findFirst({ where: { actorId: userId, action: "DATA_EXPORT_EMAILED" }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
     if (last) {
       const next = last.createdAt.getTime() + EXPORT_COOLDOWN_DAYS * 86_400_000;
@@ -66,7 +66,10 @@ export class UsersExportService {
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
     if (!user) throw new NotFoundException("Account not found.");
     const exp = Date.now() + LINK_TTL_MS;
-    const base = this.config.get("uploads", { infer: true }).publicBase.replace(/\/+$/, "");
+    // PUBLIC_API_URL wins when it is set. Without it the configured value is a localhost default that
+    // is useless in an email, so use the address this request arrived on instead.
+    const configured = process.env.PUBLIC_API_URL?.trim();
+    const base = (configured || requestOrigin || this.config.get("uploads", { infer: true }).publicBase).replace(/\/+$/, "");
     const link = `${base}/api/v1/users/export/download?token=${encodeURIComponent(`${userId}.${exp}.${this.sign(userId, exp)}`)}`;
     const sent = await this.email.send({ to: user.email, subject: "Your NAAMPATA data export", text: `You asked for a copy of your NAAMPATA data.\n\nDownload it here (the link works for 24 hours):\n${link}\n\nIf you did not ask for this, you can ignore this message.` });
     await this.audit.record({ actorId: userId, actorType: ActorType.USER, action: "DATA_EXPORT_EMAILED", resourceType: "User", resourceId: userId, ipAddress: client.ipAddress, userAgent: client.userAgent });

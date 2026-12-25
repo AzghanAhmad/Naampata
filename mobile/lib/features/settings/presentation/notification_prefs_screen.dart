@@ -5,8 +5,23 @@ import '../../../core/errors/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../notifications/presentation/notifications_screen.dart' show notificationIcon;
+import '../../notifications/domain/notification_models.dart';
 import '../domain/settings_models.dart';
 import 'settings_providers.dart';
+
+/// Plain-words description shown under each category.
+String notificationCategoryDescription(NotificationCategory c) => switch (c) {
+  NotificationCategory.account => 'Sign-in, your profile and anything about your account.',
+  NotificationCategory.security => 'Password changes and sign-ins from new devices.',
+  NotificationCategory.reviews => 'New reviews on your business and replies to yours.',
+  NotificationCategory.reports => 'Updates on reports you sent or that were made about you.',
+  NotificationCategory.appeals => 'Decisions on appeals you filed.',
+  NotificationCategory.support => 'Replies to your support tickets.',
+  NotificationCategory.business => 'Approval and status changes for your business page.',
+  NotificationCategory.listings => 'Offers, events and other posts you follow or have posted.',
+  NotificationCategory.marketing => 'Tips, news and promotions from NAAMPATA.',
+  NotificationCategory.system => 'Maintenance and service announcements.',
+};
 
 /// `/settings/notifications`. In-app and email per category; ACCOUNT and
 /// SECURITY are always on. There is no push channel (the backend has none).
@@ -37,7 +52,8 @@ class NotificationPrefsScreen extends ConsumerWidget {
               padding: const EdgeInsets.all(16),
               children: [
                 Text(
-                  'Choose how we tell you about each kind of update. Account and security messages are always on.',
+                  "Choose how NAAMPATA contacts you: in the app (the bell) and by email, for each type of update. Account and security messages can't be turned off.",
+                  key: const Key('prefs-explainer'),
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.muted),
                 ),
                 const SizedBox(height: 12),
@@ -77,7 +93,11 @@ class _PrefCard extends ConsumerWidget {
             minTileHeight: 48,
             leading: Icon(notificationIcon(pref.category), color: AppColors.navy700),
             title: Text(pref.category.label, style: const TextStyle(fontWeight: FontWeight.w600)),
-            subtitle: locked ? const Text('Always on') : null,
+            subtitle: Text(
+              locked
+                  ? '${notificationCategoryDescription(pref.category)} Always on.'
+                  : notificationCategoryDescription(pref.category),
+            ),
           ),
           SwitchListTile(
             title: const Text('In the app'),

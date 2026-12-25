@@ -72,9 +72,19 @@ class MyBusinessesSection extends ConsumerWidget {
                         Icon(Icons.add_business_outlined, color: AppColors.brand600),
                         SizedBox(width: 12),
                         Expanded(
-                          child: Text(
-                            'List your business',
-                            style: TextStyle(fontWeight: FontWeight.w700),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'List your business',
+                                style: TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                              Text(
+                                'You will be asked to sign in on the website the first time.',
+                                key: Key('list-business-note'),
+                                style: TextStyle(color: AppColors.muted, fontSize: 12.5),
+                              ),
+                            ],
                           ),
                         ),
                         Icon(Icons.open_in_new_rounded, color: AppColors.muted, size: 18),

@@ -318,6 +318,13 @@ void main() {
         overrides: [settingsRepositoryProvider.overrideWithValue(repo)],
       );
       await tester.pump();
+      expect(find.byKey(const Key('prefs-explainer')), findsOneWidget);
+      expect(
+        find.textContaining("Account and security messages can't be turned off"),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Sign-in, your profile'), findsOneWidget);
+      expect(find.textContaining('New reviews on your business'), findsOneWidget);
       final switches = tester.widgetList<SwitchListTile>(find.byType(SwitchListTile)).toList();
       expect(switches, hasLength(4));
       expect(switches[0].onChanged, isNull);

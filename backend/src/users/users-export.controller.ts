@@ -1,7 +1,7 @@
-import { Controller, Get, HttpCode, HttpStatus, Post, Query, Res } from "@nestjs/common";
+import { Controller, Get, HttpCode, HttpStatus, Post, Query, Req, Res } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
-import type { Response } from "express";
+import type { Request, Response } from "express";
 import { Audience, ClientInfo, ClientInfoValue, CurrentUser, Public } from "../common/decorators";
 import type { Principal } from "../common/interfaces/principal";
 import { UsersExportService } from "./users-export.service";
@@ -32,8 +32,10 @@ export class UsersExportController {
   @ApiBearerAuth()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Email me a 24-hour link to download my data. One per 7 days." })
-  emailLink(@CurrentUser() principal: Principal, @ClientInfo() client: ClientInfoValue) {
-    return this.exports.emailLink(principal.id, client);
+  emailLink(@CurrentUser() principal: Principal, @ClientInfo() client: ClientInfoValue, @Req() req: Request) {
+    // Used only when PUBLIC_API_URL is not configured: the address the caller reached us on (https behind the proxy).
+    const origin = `${req.protocol}://${req.get("host")}`;
+    return this.exports.emailLink(principal.id, client, origin);
   }
 
   @Get("export/download")

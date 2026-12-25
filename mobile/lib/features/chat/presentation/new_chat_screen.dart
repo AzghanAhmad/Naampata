@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,8 +9,10 @@ import '../../../core/providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../auth/presentation/widgets/auth_gate.dart';
+import '../data/chat_photo.dart';
 import '../data/chat_repository.dart';
 import '../domain/chat_models.dart';
+import 'chat_photo_widgets.dart';
 import 'chat_providers.dart';
 
 /// `/chat/new?businessId=&businessName=`: writes the first message, then
@@ -27,6 +31,8 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
   bool _busy = false;
   bool _showError = false;
   String? _apiError;
+  Uint8List? _photo;
+  String? _uploadedUrl; // kept so a failed send does not upload twice
 
   @override
   void dispose() {
@@ -39,22 +45,47 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
       _showError = true;
       _apiError = null;
     });
-    if (ChatValidation.message(_text.text) != null) return;
+    if (ChatValidation.compose(_text.text, hasImage: _photo != null) != null) {
+      return;
+    }
     if (!ref.read(isOnlineProvider)) {
       setState(() => _apiError = 'You need internet to send a message.');
       return;
     }
     setState(() => _busy = true);
     try {
-      final thread = await ref.read(chatRepositoryProvider).start(widget.businessId!, _text.text);
+      if (_photo != null) {
+        _uploadedUrl ??= await ref
+            .read(chatPhotoPickerProvider)
+            .upload(_photo!);
+      }
+      final thread = await ref
+          .read(chatRepositoryProvider)
+          .start(widget.businessId!, text: _text.text, imageUrl: _uploadedUrl);
       ref.invalidate(chatThreadsProvider);
       ref.invalidate(chatMessagesProvider(thread.id));
       if (!mounted) return;
-      context.replace('/chat/${thread.id}', extra: {'businessName': thread.businessName});
+      context.replace(
+        '/chat/${thread.id}',
+        extra: {'businessName': thread.businessName},
+      );
     } catch (e) {
       if (mounted) setState(() => _apiError = friendlyError(e));
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _attach() async {
+    final bytes = await pickChatPhoto(
+      context,
+      ref.read(chatPhotoPickerProvider),
+    );
+    if (bytes != null && mounted) {
+      setState(() {
+        _photo = bytes;
+        _uploadedUrl = null;
+      });
     }
   }
 
@@ -71,13 +102,21 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
     } else {
       body = SingleChildScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: EdgeInsets.fromLTRB(16, 16, 16, 24 + MediaQuery.viewInsetsOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          16,
+          16,
+          24 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              name == null || name.isEmpty ? 'Send your first message' : 'Message $name',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+              name == null || name.isEmpty
+                  ? 'Send your first message'
+                  : 'Message $name',
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 12),
             AppTextField(
@@ -90,9 +129,29 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
               enabled: !_busy,
               keyboardType: TextInputType.multiline,
               textCapitalization: TextCapitalization.sentences,
-              errorText: _showError ? ChatValidation.message(_text.text) : null,
+              errorText: _showError
+                  ? ChatValidation.compose(_text.text, hasImage: _photo != null)
+                  : null,
               onChanged: (_) => setState(() {}),
             ),
+            const SizedBox(height: 8),
+            if (_photo != null)
+              PendingPhotoChip(
+                bytes: _photo!,
+                onRemove: () => setState(() {
+                  _photo = null;
+                  _uploadedUrl = null;
+                }),
+              )
+            else
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: _busy ? null : _attach,
+                  icon: const Icon(Icons.add_photo_alternate_outlined),
+                  label: const Text('Attach photo'),
+                ),
+              ),
             const SizedBox(height: 8),
             const Text(
               'Never send goods or money before you have agreed terms directly.',
@@ -108,7 +167,10 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
                     color: const Color(0xFFFEF2F2),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Text(_apiError!, style: const TextStyle(color: Color(0xFFB91C1C))),
+                  child: Text(
+                    _apiError!,
+                    style: const TextStyle(color: Color(0xFFB91C1C)),
+                  ),
                 ),
               ),
             ],
